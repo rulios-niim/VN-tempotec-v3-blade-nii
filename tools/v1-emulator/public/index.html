@@ -14,7 +14,7 @@
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="styles.css">
-	<link rel="stylesheet" href="sonix-theme.css?v=37">
+	<link rel="stylesheet" href="sonix-theme.css?v=39">
 </head>
 <body class="public-demo-mode" data-mobile-view="device">
 	<div class="app-shell">
@@ -289,6 +289,7 @@
 				<section class="panel controls-panel">
 					<div class="panel-tabs" role="tablist">
 						<button class="tab-btn active" id="credits-tab-btn" data-tab="credits" role="tab" aria-selected="true" data-i18n="tab_credits">Giới thiệu &amp; Tính năng</button>
+						<button class="tab-btn tab-showcase-btn" id="showcase-tab-btn" data-tab="showcase" role="tab" aria-selected="false" data-i18n="tab_showcase">&#x2726; Showcase</button>
 						<button class="tab-btn" id="guide-tab-btn" data-tab="guide" role="tab" aria-selected="false" data-i18n="tab_guide">Hướng dẫn</button>
 						<button class="tab-btn tab-donate-btn" id="donate-tab-btn" data-tab="donate" role="tab" aria-selected="false" data-i18n="tab_donate">&#x2665; Ủng hộ</button>
 						<button class="tab-btn" data-tab="hardware" role="tab" aria-selected="false" data-i18n="tab_hardware">Phần cứng</button>
@@ -475,6 +476,14 @@
 							</div>
 						</div>
 
+						<div class="sd-storage-bar hidden" id="sd-storage-bar">
+							<span class="sd-storage-info" id="sd-storage-info" data-i18n="sd_local_badge">Lưu cục bộ trên trình duyệt (IndexedDB · không tải lên server)</span>
+							<div class="sd-storage-actions">
+								<button type="button" id="btn-sd-mkdir" class="btn btn-ghost btn-xs" data-i18n="sd_new_folder">+ Thư mục</button>
+								<button type="button" id="btn-sd-clear-all" class="btn btn-danger-soft btn-xs" data-i18n="sd_clear_all">Xóa hết</button>
+							</div>
+						</div>
+
 						<div class="sd-quick-dirs">
 							<button class="chip" data-sd-dir="">/ (gốc)</button>
 							<button class="chip" data-sd-dir="Music">Music</button>
@@ -625,6 +634,25 @@
 						</div>
 					</div>
 
+					<!-- Tab: Real-Device Showcase Gallery -->
+					<div class="tab-content" id="tab-showcase">
+						<div class="card showcase-hero-card">
+							<div class="card-head">
+								<h2 data-i18n="showcase_hero_title">&#x2726; Trải nghiệm thực tế V3 Blade Nii 2.4.1</h2>
+								<span class="card-badge mono">11 PNG &middot; 320&times;480</span>
+							</div>
+							<div data-i18n-html="showcase_hero_html"></div>
+							<div class="showcase-filters" role="group" aria-label="Showcase category filter">
+								<button type="button" class="chip showcase-filter-btn active" data-showcase-cat="all" data-i18n="showcase_cat_all">Tất cả (11)</button>
+								<button type="button" class="chip showcase-filter-btn" data-showcase-cat="audio" data-i18n="showcase_cat_audio">Âm thanh &amp; Giao diện</button>
+								<button type="button" class="chip showcase-filter-btn" data-showcase-cat="streaming" data-i18n="showcase_cat_streaming">Nhạc trực tuyến</button>
+								<button type="button" class="chip showcase-filter-btn" data-showcase-cat="games" data-i18n="showcase_cat_games">Giả lập &amp; Game</button>
+								<button type="button" class="chip showcase-filter-btn" data-showcase-cat="personal" data-i18n="showcase_cat_personal">Pet &amp; Hệ thống</button>
+							</div>
+						</div>
+						<div class="showcase-grid" id="showcase-grid"></div>
+					</div>
+
 					<!-- Tab: User Guide (Install, OTA, Usage & microSD Layout) -->
 					<div class="tab-content" id="tab-guide">
 						<div class="card">
@@ -767,6 +795,10 @@
 				<span class="mobile-nav-icon" aria-hidden="true">&#x2139;</span>
 				<span class="mobile-nav-label" data-i18n="mob_credits">Tính năng</span>
 			</button>
+			<button type="button" class="mobile-nav-btn mobile-nav-showcase" data-mobile-nav="showcase">
+				<span class="mobile-nav-icon" aria-hidden="true">&#x2726;</span>
+				<span class="mobile-nav-label" data-i18n="mob_showcase">Ảnh</span>
+			</button>
 			<button type="button" class="mobile-nav-btn" data-mobile-nav="guide">
 				<span class="mobile-nav-icon" aria-hidden="true">&#x2630;</span>
 				<span class="mobile-nav-label" data-i18n="mob_guide">H.dẫn</span>
@@ -798,7 +830,7 @@
 	<div class="real-size-probe" id="real-size-probe" aria-hidden="true"></div>
 	<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
-	<script type="module" src="app.js?v=37"></script>
-	<script type="module" src="remote-ui.js?v=37"></script>
+	<script type="module" src="app.js?v=39"></script>
+	<script type="module" src="remote-ui.js?v=39"></script>
 </body>
 </html>

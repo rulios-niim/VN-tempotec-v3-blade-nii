@@ -14,7 +14,7 @@
 
 **🇻🇳 Tiếng Việt** · **[🌐 English Version Below ↓](#english-version)**
 
-[Cảnh báo](#-cảnh-báo-quan-trọng--miễn-trừ-trách-nhiệm) · [Tính năng](#-tính-năng-nổi-bật) · [Firmware gốc](#-tự-tìm--chuẩn-bị-firmware-gốc) · [Cài đặt & OTA](#-cài-đặt-ota--khôi-phục-firmware) · [Tự Build](#-hướng-dẫn-tự-build-trên-ubuntu) · [Hướng dẫn thêm nội dung](#-hướng-dẫn-thêm-game-pet-youtube-music--tiện-ích) · [Thẻ nhớ](#-cấu-trúc-thẻ-nhớ-microsd) · [Credits](#-credits--giấy-phép)
+[Cảnh báo](#-cảnh-báo-quan-trọng--miễn-trừ-trách-nhiệm) · [Showcase](#-hình-ảnh-thực-tế-showcase) · [Tính năng](#-tính-năng-nổi-bật) · [Firmware gốc](#-tự-tìm--chuẩn-bị-firmware-gốc) · [Cài đặt & OTA](#-cài-đặt-ota--khôi-phục-firmware) · [Tự Build](#-hướng-dẫn-tự-build-trên-ubuntu) · [Hướng dẫn thêm nội dung](#-hướng-dẫn-thêm-game-pet-youtube-music--tiện-ích) · [Thẻ nhớ](#-cấu-trúc-thẻ-nhớ-microsd) · [Credits](#-credits--giấy-phép)
 
 </div>
 
@@ -36,6 +36,88 @@
 > - Trước khi bắt đầu, hãy **đọc kỹ toàn bộ hướng dẫn**, luôn chuẩn bị sẵn **bản sao lưu firmware gốc (`v3_analog_2025.upt`)** và **sao lưu dữ liệu quan trọng trên thẻ nhớ microSD**.
 > - Đảm bảo pin thiết bị **≥ 50%** và tuyệt đối không tắt nguồn hoặc rút thẻ nhớ trong lúc cập nhật.
 > - Người dùng hoàn toàn tự chịu trách nhiệm với mọi rủi ro phát sinh khi flash firmware tùy biến lên thiết bị của mình.
+
+---
+
+## 📸 Hình ảnh thực tế (Showcase)
+
+*Toàn bộ **11 ảnh chụp màn hình 320×480** trực tiếp trên **TempoTec V3 Blaze** chạy **V3 Blade Nii 2.4.1** — khai thác trọn vẹn màn hình 3.2" và cụm DAC kép AK4493SEQ, kết hợp giải trí đa năng từ nhạc trực tuyến đến game cổ điển & thú cưng ảo.*
+
+### 🎧 Trình phát nhạc, Giao diện & Âm thanh Hi-Res
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-player-aura.png" width="200" alt="Aura Player Theme" /><br />
+      <strong>Aura Player (Đĩa tròn xoay)</strong><br />
+      <sub>Bìa album tròn xoay mượt 30 FPS trên nền mờ, sóng nhạc kép, thanh âm lượng trượt dọc &amp; nút đổi Sáng/Tối tức thì (1 trong 13 Player Themes).</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-lockscreen.png" width="200" alt="Lock Screen OLED" /><br />
+      <strong>Màn hình khóa cá nhân hóa</strong><br />
+      <sub>Nền đen OLED tiết kiệm pin, phông chữ đồng hồ nghệ thuật, châm ngôn mỗi ngày &amp; mini-player đồng bộ theo giao diện đang phát.</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-eq.png" width="200" alt="10-Band EQ & Presets" /><br />
+      <strong>Equalizer 10 dải &amp; Preset nhanh</strong><br />
+      <sub>Kéo chỉnh đường đáp tuyến 31 Hz – 16 kHz cùng 10 Preset một chạm ngay trên đầu trang EQ, hỗ trợ PEQ, MSEB &amp; Auto-EQ theo cổng ra.</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-dac.png" width="200" alt="USB DAC Mode" /><br />
+      <strong>USB DAC kép AK4493SEQ</strong><br />
+      <sub>Biến V3 Blaze thành card âm thanh Hi-Res cho PC &amp; điện thoại chỉ bằng một chạm, kèm chế độ Độ trễ thấp (Low Latency).</sub>
+    </td>
+  </tr>
+</table>
+
+### 🌐 Nhạc trực tuyến & Thông tin hệ thống
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="tools/v1-emulator/public/showcase/showcase-streaming-hub.png" width="210" alt="Streaming Hub" /><br />
+      <strong>Kho nhạc trực tuyến đa nền tảng</strong><br />
+      <sub>SoundCloud, YouTube Music, Qobuz, Tidal, Radio &amp; Podcast (cùng Jellyfin / Subsonic) trong bố cục lưới ô lớn dễ bấm bằng một tay.</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="tools/v1-emulator/public/showcase/showcase-streaming-search.png" width="210" alt="Streaming Search Results" /><br />
+      <strong>Tìm kiếm nhanh, ảnh bìa HD</strong><br />
+      <sub>Hiển thị chuẩn tiếng Việt có dấu, thumbnail sắc nét cùng menu thao tác nhanh để phát ngay hoặc quản lý danh sách phát.</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="tools/v1-emulator/public/showcase/showcase-about.png" width="210" alt="System Info V3 Blade Nii" /><br />
+      <strong>Thông tin V3 Blade Nii 2.4.1</strong><br />
+      <sub>Logo thương hiệu nổi bật, nhận diện chuẩn TempoTec V3 Blaze · Dual AKM AK4493SEQ, thanh dung lượng microSD &amp; cập nhật OTA.</sub>
+    </td>
+  </tr>
+</table>
+
+### 🎮 Giả lập GBA, Java J2ME, Mini-Game & Thú cưng ảo
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-gba.png" width="200" alt="GBA Emulator Pokemon Emerald" /><br />
+      <strong>Giả lập GBA (gpSP)</strong><br />
+      <sub>Chạy mượt Pokémon Emerald, Save/Load State có ảnh thu nhỏ, lưu SRAM an toàn ra microSD &amp; tùy chỉnh nút cứng / phím ảo.</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-j2me.png" width="200" alt="Java J2ME Emulator" /><br />
+      <strong>Game Java .jar / .jad</strong><br />
+      <sub>Sống lại ký ức Nokia 6300 (Loạn 12 Sứ Quân…) với lõi nano_j2me tích hợp sẵn — không cần JVM rời, lưu RMS trực tiếp ra thẻ nhớ.</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-flappy.png" width="200" alt="Flappy Bird Mini Game" /><br />
+      <strong>Mini-Game giải trí sẵn có</strong><br />
+      <sub>Flappy Bird, Sudoku (5 độ khó + thử sai không giới hạn), Rắn săn mồi vuốt rẽ hướng, 2048 &amp; Dino siêu nhẹ ngay trên máy.</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-pet.png" width="200" alt="Virtual Pet Kanna" /><br />
+      <strong>Thú cưng ảo Kanna (HD/Pixel)</strong><br />
+      <sub>Phát nhạc để nuôi pet &amp; giữ chuỗi nghe mỗi ngày! Dễ dàng thêm nhân vật và nền động tùy chỉnh từ thư mục <code>/Pets/</code>.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -290,7 +372,7 @@ Phát hành theo giấy phép **[GPL-3.0](LICENSE)** giống như dự án gốc
 > **V3 Blade Nii 2.4.1** — Custom Open-Source Firmware exclusively for **TempoTec V3 Blaze**  
 > *(3.2" `320×480` LCD · Dual AK4493SEQ · Ingenic X1600E MIPS32r2 · 64 MB RAM)*
 
-[Warnings & Disclaimer](#en-warnings) · [Features](#en-features) · [Stock Firmware](#en-stock) · [Install & OTA](#en-install) · [Build on Ubuntu](#en-build) · [Usage Guides](#en-guides) · [microSD Layout](#en-sd) · [Credits & License](#en-credits)
+[Warnings & Disclaimer](#en-warnings) · [Showcase](#en-showcase) · [Features](#en-features) · [Stock Firmware](#en-stock) · [Install & OTA](#en-install) · [Build on Ubuntu](#en-build) · [Usage Guides](#en-guides) · [microSD Layout](#en-sd) · [Credits & License](#en-credits)
 
 ---
 
@@ -308,6 +390,90 @@ Phát hành theo giấy phép **[GPL-3.0](LICENSE)** giống như dự án gốc
 > - Before starting, **read the entire guide carefully**, and always keep a **full stock firmware backup (`v3_analog_2025.upt`)** along with a backup of important data on your microSD card.
 > - Ensure battery level is **≥ 50%**, and never power off or remove the microSD card during an update.
 > - You assume full responsibility for any risks involved when flashing custom firmware onto your device.
+
+---
+
+<a id="en-showcase"></a>
+
+### 📸 Real Device Showcase
+
+*All **11 real 320×480 screenshots** captured directly on **TempoTec V3 Blaze** running **V3 Blade Nii 2.4.1** — unlocking the full potential of the 3.2" display and Dual AK4493SEQ DAC, paired with streaming, retro emulators, and virtual pets.*
+
+#### 🎧 Player Themes, Lock Screen & Hi-Res Audio
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-player-aura.png" width="200" alt="Aura Player Theme" /><br />
+      <strong>Aura Player (Spinning Disc)</strong><br />
+      <sub>30 FPS spinning circular cover art over a blurred backdrop, dual waveforms, left vertical volume rail &amp; instant Light/Dark toggle (1 of 13 Player Themes).</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-lockscreen.png" width="200" alt="Lock Screen OLED" /><br />
+      <strong>OLED Lock Screen</strong><br />
+      <sub>Battery-saving true-black layout, custom clock typography, daily quote &amp; a pill mini-player synced with the active Player theme.</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-eq.png" width="200" alt="10-Band EQ & Presets" /><br />
+      <strong>10-Band EQ &amp; Quick Presets</strong><br />
+      <sub>Visual 31 Hz – 16 kHz curve editor with 10 instant presets right on screen, plus PEQ, MSEB &amp; per-output Auto-EQ.</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-dac.png" width="200" alt="USB DAC Mode" /><br />
+      <strong>Dual AK4493SEQ USB DAC</strong><br />
+      <sub>Turn V3 Blaze into a Hi-Res USB sound card for PCs and phones in one tap, complete with a Low Latency toggle.</sub>
+    </td>
+  </tr>
+</table>
+
+#### 🌐 Streaming Hub & System Info
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="tools/v1-emulator/public/showcase/showcase-streaming-hub.png" width="210" alt="Streaming Hub" /><br />
+      <strong>All-in-One Streaming Hub</strong><br />
+      <sub>SoundCloud, YouTube Music, Qobuz, Tidal, Radio &amp; Podcasts (plus Jellyfin / Subsonic) in a clean one-handed tile grid.</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="tools/v1-emulator/public/showcase/showcase-streaming-search.png" width="210" alt="Streaming Search Results" /><br />
+      <strong>Fast Search &amp; HD Covers</strong><br />
+      <sub>Crisp Unicode typography, sharp album thumbnails &amp; quick three-dot menus for instant playback and queue control.</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="tools/v1-emulator/public/showcase/showcase-about.png" width="210" alt="System Info V3 Blade Nii" /><br />
+      <strong>V3 Blade Nii 2.4.1 About Page</strong><br />
+      <sub>Bold branding banner, accurate TempoTec V3 Blaze &amp; Dual AKM AK4493SEQ info, microSD usage bar &amp; Wi-Fi OTA updates.</sub>
+    </td>
+  </tr>
+</table>
+
+#### 🎮 GBA, Java J2ME, Mini-Games & Virtual Pet
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-gba.png" width="200" alt="GBA Emulator Pokemon Emerald" /><br />
+      <strong>GBA Emulator (gpSP)</strong><br />
+      <sub>Smooth Pokémon Emerald gameplay, thumbnail Save/Load states, safe microSD SRAM saves &amp; hardware/touch key mapping.</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-j2me.png" width="200" alt="Java J2ME Emulator" /><br />
+      <strong>Java J2ME .jar / .jad</strong><br />
+      <sub>Play nostalgic Nokia-era titles via the built-in nano_j2me engine — no external JVM needed, with persistent RMS saves on microSD.</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-flappy.png" width="200" alt="Flappy Bird Mini Game" /><br />
+      <strong>Built-in Mini-Games</strong><br />
+      <sub>Flappy Bird, Sudoku (5 difficulties + unlimited mistakes), swipe-steered Snake, 2048 &amp; Dino built right into the firmware.</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="tools/v1-emulator/public/showcase/showcase-pet.png" width="200" alt="Virtual Pet Kanna" /><br />
+      <strong>Virtual Pet Kanna (HD/Pixel)</strong><br />
+      <sub>Listen to music daily to feed your pet &amp; build streaks! Drop custom sprites and animated rooms straight into <code>/Pets/</code>.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 

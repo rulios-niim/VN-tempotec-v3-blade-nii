@@ -20,6 +20,23 @@ const IDB_STORE_BUILDS = "builds";
 const IDB_STORE_SD = "sd_files";
 const IDB_STORE_META = "meta";
 
+const DEFAULT_SD_DIRS = [
+	"Music",
+	"bg",
+	"Fonts",
+	"Pets",
+	"Pets/bg",
+	"Games/GB",
+	"Games/GBC",
+	"Games/GBA",
+	"Games/J2ME",
+	"Books",
+	"Themes",
+	"Notes",
+	"PEQ",
+	"Screenshots",
+];
+
 // In-memory fallback used automatically when IndexedDB is unavailable or restricted
 // (e.g., iOS Safari Private Browsing or embedded mobile WebViews).
 const memFallback = {
@@ -118,6 +135,20 @@ async function idbDelete(storeName, key) {
 		await new Promise((resolve, reject) => {
 			const tx = db.transaction(storeName, "readwrite");
 			tx.objectStore(storeName).delete(key);
+			tx.oncomplete = () => resolve();
+			tx.onerror = tx.onabort = () => reject(tx.error);
+		});
+	} catch {}
+}
+
+async function idbClear(storeName) {
+	memFallback[storeName]?.clear();
+	const db = await openDb();
+	if (!db) return;
+	try {
+		await new Promise((resolve, reject) => {
+			const tx = db.transaction(storeName, "readwrite");
+			tx.objectStore(storeName).clear();
 			tx.oncomplete = () => resolve();
 			tx.onerror = tx.onabort = () => reject(tx.error);
 		});
@@ -339,12 +370,16 @@ export class SonixWasmBackend {
 		if (savedCfg && typeof savedCfg.value === "string") {
 			this._lastConfigText = savedCfg.value;
 		}
-		const existingSd = await idbGetAll(IDB_STORE_SD);
-		if (existingSd.length === 0) {
-			const demos = createDemoTracks();
-			for (const track of demos) {
-				await idbPut(IDB_STORE_SD, { path: track.path, data: track.data, mtime: Date.now() });
+		const seeded = await idbGet(IDB_STORE_META, "sd_seeded");
+		if (!seeded) {
+			const existingSd = await idbGetAll(IDB_STORE_SD);
+			if (existingSd.length === 0) {
+				const demos = createDemoTracks();
+				for (const track of demos) {
+					await idbPut(IDB_STORE_SD, { path: track.path, data: track.data, mtime: Date.now() });
+				}
 			}
+			await idbPut(IDB_STORE_META, { key: "sd_seeded", value: true });
 		}
 	}
 
@@ -654,11 +689,9 @@ export class SonixWasmBackend {
 					}
 
 					// Populate virtual microSD + config + battery sysfs files
-					mkdirpFS(M.FS, "/sd/Music");
-					mkdirpFS(M.FS, "/sd/Books");
-					mkdirpFS(M.FS, "/sd/Themes");
-					mkdirpFS(M.FS, "/sd/Fonts");
-					mkdirpFS(M.FS, "/sd/Screenshots");
+					for (const dir of DEFAULT_SD_DIRS) {
+						mkdirpFS(M.FS, `/sd/${dir}`);
+					}
 					mkdirpFS(M.FS, "/config");
 					mkdirpFS(M.FS, "/tmp/sonix-emu");
 
@@ -902,7 +935,8 @@ export class SonixWasmBackend {
 	}
 
 	async deleteSdFile(relPath) {
-		const clean = String(relPath || "").replace(/^\/+/, "");
+		const clean = String(relPath || "").replace(/^\/+|\/+$/g, "");
+		if (!clean) return;
 		if (this.module && this.module.FS) {
 			const full = `/sd/${clean}`;
 			try {
@@ -915,6 +949,59 @@ export class SonixWasmBackend {
 			} catch {}
 		}
 		await idbDelete(IDB_STORE_SD, clean);
+		const prefix = `${clean}/`;
+		const all = await idbGetAll(IDB_STORE_SD);
+		for (const rec of all) {
+			if (typeof rec?.path === "string" && rec.path.startsWith(prefix)) {
+				await idbDelete(IDB_STORE_SD, rec.path);
+			}
+		}
+		this.cb.onSdChanged?.();
+	}
+
+	mkdirSd(parentDir, folderName) {
+		const cleanParent = String(parentDir || "").replace(/^\/+|\/+$/g, "");
+		const safeName = String(folderName || "").trim().replace(/[\\/]/g, "_").replace(/^\.+$/, "");
+		if (!safeName) return null;
+		const relPath = cleanParent ? `${cleanParent}/${safeName}` : safeName;
+		if (this.module && this.module.FS) {
+			mkdirpFS(this.module.FS, `/sd/${relPath}`);
+		}
+		this.cb.onSdChanged?.();
+		return relPath;
+	}
+
+	async getSdStats() {
+		const all = await idbGetAll(IDB_STORE_SD);
+		let totalBytes = 0;
+		for (const rec of all) {
+			if (rec?.data) {
+				totalBytes += rec.data.byteLength ?? rec.data.length ?? 0;
+			}
+		}
+		return { fileCount: all.length, totalBytes };
+	}
+
+	async clearAllSd() {
+		await idbPut(IDB_STORE_META, { key: "sd_seeded", value: true });
+		await idbClear(IDB_STORE_SD);
+		if (this.module && this.module.FS) {
+			const FS = this.module.FS;
+			try {
+				for (const name of FS.readdir("/sd")) {
+					if (name === "." || name === "..") continue;
+					const child = `/sd/${name}`;
+					try {
+						const st = FS.stat(child);
+						if (FS.isDir(st.mode)) this._rmrfFS(child);
+						else FS.unlink(child);
+					} catch {}
+				}
+			} catch {}
+			for (const dir of DEFAULT_SD_DIRS) {
+				mkdirpFS(FS, `/sd/${dir}`);
+			}
+		}
 		this.cb.onSdChanged?.();
 	}
 

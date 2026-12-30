@@ -1720,6 +1720,9 @@ bool wifi_interface_address(char *out, size_t size) {
 	if (out && size) {
 		out[0] = '\0';
 	}
+#ifdef __EMSCRIPTEN__
+	return false;
+#endif
 
 	int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
 	if (fd < 0) {

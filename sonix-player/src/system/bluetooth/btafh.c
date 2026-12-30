@@ -63,6 +63,10 @@ static void report_hci_error(unsigned stage, const char *action, int error) {
 }
 
 bool btafh_apply_for_wifi(int wifi_freq_mhz) {
+#ifdef __EMSCRIPTEN__
+	(void)wifi_freq_mhz;
+	return false;
+#endif
 	uint8_t packet[4 + 10];
 	uint8_t map[10];
 	int masked = btafh_map_for_wifi(wifi_freq_mhz, map);

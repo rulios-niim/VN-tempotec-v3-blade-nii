@@ -509,6 +509,12 @@ static void read_device_name(char *out, size_t out_size) {
 // list is the fallback, which is also what makes this work on a desktop where
 // there is no wlan0 to ask about.
 static bool local_address(char *out, size_t out_size) {
+#ifdef __EMSCRIPTEN__
+	if (out && out_size) {
+		out[0] = '\0';
+	}
+	return false;
+#endif
 	wifi_status_t status;
 	wifi_get_status(&status);
 	if (status.ip[0]) {

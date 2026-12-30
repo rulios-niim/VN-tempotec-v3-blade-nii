@@ -12,7 +12,7 @@
 
 import { publishedBuilds } from "./build-catalog.js";
 import { WEB_BUILD_HINT } from "./firmware-bundle.js";
-import { SonixWasmBackend } from "./wasm-runtime.js";
+import { SonixWasmBackend } from "./wasm-runtime.js?v=38";
 
 /* --------------------------------------------------------------------------
  * Fast RGB565 lookup tables
@@ -127,6 +127,10 @@ const el = {
 	sdDropzone: document.getElementById("sd-dropzone"),
 	sdUploadInput: document.getElementById("sd-upload-input"),
 	sdRefreshBtn: document.getElementById("btn-sd-refresh"),
+	sdStorageBar: document.getElementById("sd-storage-bar"),
+	sdStorageInfo: document.getElementById("sd-storage-info"),
+	sdMkdirBtn: document.getElementById("btn-sd-mkdir"),
+	sdClearAllBtn: document.getElementById("btn-sd-clear-all"),
 
 	logBody: document.getElementById("log-body"),
 	logCount: document.getElementById("log-count"),
@@ -141,6 +145,7 @@ const el = {
 	shotModalTitle: document.getElementById("shot-modal-title"),
 	shotModalImg: document.getElementById("shot-modal-img"),
 	shotModalDownload: document.getElementById("shot-modal-download"),
+	showcaseGrid: document.getElementById("showcase-grid"),
 
 	toastStack: document.getElementById("toast-stack"),
 };
@@ -490,6 +495,7 @@ function syncUiFromState() {
 	if (el.rebuildWebBtn) {
 		el.rebuildWebBtn.disabled = !localServerAvailable || Boolean(buildBusyText) || (runtimeMode === "native" && deviceState.lifecycle === "building");
 	}
+	updateSdStorageBar();
 	// Runtime & build header pills
 	if (runtimeMode === "wasm") {
 		el.runtimePill.className = "pill pill-info";
@@ -1339,7 +1345,7 @@ function setMobileView(view) {
 	document.querySelectorAll("[data-mobile-nav]").forEach((b) => {
 		b.classList.toggle("active", b.dataset.mobileNav === view);
 	});
-	if (view === "builds" || view === "hardware" || view === "sd" || view === "remote" || view === "credits" || view === "guide" || view === "donate") {
+	if (view === "builds" || view === "hardware" || view === "sd" || view === "remote" || view === "credits" || view === "showcase" || view === "guide" || view === "donate") {
 		activateTab(view, false);
 	}
 	if (view === "device" && activeScaleMode === "fit") {
@@ -1510,6 +1516,14 @@ const EMU_I18N = {
 		sd_upload: "Tải tệp lên",
 		sd_refresh: "Làm mới",
 		sd_dropzone: "Bấm hoặc kéo thả nhạc (.mp3, .flac, .wav, .ogg, .m4a), game (.gba, .gb/.gbc, .jar/.jad), ảnh nền, phông chữ (.ttf/.otf), sách (.epub) hoặc theme vào đây",
+		sd_local_badge: "💾 Lưu cục bộ trên trình duyệt (IndexedDB · không tải lên server)",
+		sd_local_stats: "💾 Lưu trên trình duyệt (IndexedDB) · {count} tệp ({size})",
+		sd_new_folder: "+ Thư mục",
+		sd_clear_all: "Xóa hết",
+		sd_mkdir_prompt: "Nhập tên thư mục mới:",
+		sd_clear_confirm: "Xóa toàn bộ tệp trên thẻ nhớ ảo (lưu cục bộ trên trình duyệt)?",
+		sd_cleared_toast: "Đã xóa hết tệp trên thẻ nhớ ảo!",
+		sd_empty: "Thư mục trống. Tải tệp lên hoặc kéo thả vào khung phía trên.",
 		usb_title: "Điều khiển USB trực tiếp (V3 Blade Nii)",
 		usb_desc_html: "Tính năng này kết nối với máy <strong>TempoTec V3 Blaze</strong> thật qua cáp USB (WebUSB). Hãy bật <strong>Tùy chọn nhà phát triển → ADB</strong> trên máy và cắm thẻ microSD.",
 		usb_connect: "Kết nối V3",
@@ -1582,11 +1596,21 @@ const EMU_I18N = {
 		tab_keys: "Phím tắt",
 		tab_video: "Video",
 		tab_credits: "Giới thiệu & Tính năng",
+		tab_showcase: "✦ Showcase",
 		tab_guide: "Hướng dẫn",
 		tab_donate: "♥ Ủng hộ",
 		mob_credits: "Tính năng",
+		mob_showcase: "Ảnh",
 		mob_guide: "H.dẫn",
 		mob_donate: "Ủng hộ",
+		showcase_hero_title: "✦ Trải nghiệm thực tế V3 Blade Nii 2.4.1",
+		showcase_hero_html: `<p class="showcase-hero-prose">Khám phá <strong>11 ảnh chụp màn hình thật 320×480</strong> trên <strong>TempoTec V3 Blaze</strong> — từ giao diện phát nhạc Aura xoay đĩa mượt mà, EQ 10 dải có Preset nhanh, USB DAC kép AK4493SEQ, kho Streaming trực tuyến đến giả lập GBA, Java J2ME &amp; thú cưng ảo Kanna. <strong>Bấm vào bất kỳ ảnh nào để phóng to!</strong></p>`,
+		showcase_cat_all: "Tất cả (11)",
+		showcase_cat_audio: "Âm thanh & Giao diện",
+		showcase_cat_streaming: "Nhạc trực tuyến",
+		showcase_cat_games: "Giả lập & Game",
+		showcase_cat_personal: "Pet & Hệ thống",
+		showcase_zoom_hint: "Bấm để phóng to ↗",
 		donate_thanks_title: "♥ Lời cảm ơn chân thành",
 		donate_thanks_body_html: `
 			<p class="donate-thanks-prose">
@@ -1928,6 +1952,14 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 		sd_upload: "Upload Files",
 		sd_refresh: "Refresh",
 		sd_dropzone: "Click or drop audio (.mp3, .flac, .wav, .ogg, .m4a), games (.gba, .gb/.gbc, .jar/.jad), wallpapers, fonts (.ttf/.otf), books (.epub), or theme files here",
+		sd_local_badge: "💾 Saved locally in browser (IndexedDB · never uploaded)",
+		sd_local_stats: "💾 Browser storage (IndexedDB) · {count} files ({size})",
+		sd_new_folder: "+ Folder",
+		sd_clear_all: "Clear all",
+		sd_mkdir_prompt: "New folder name:",
+		sd_clear_confirm: "Delete all files from the virtual microSD (browser storage)?",
+		sd_cleared_toast: "Cleared all virtual microSD files!",
+		sd_empty: "Folder is empty. Upload files or drop them above.",
 		usb_title: "Live USB Remote (V3 Blade Nii)",
 		usb_desc_html: "Connects to a physical <strong>TempoTec V3 Blaze</strong> over WebUSB. Enable <strong>Developer options → ADB</strong> on the player and keep the microSD card inserted.",
 		usb_connect: "Connect V3",
@@ -2000,11 +2032,21 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 		tab_keys: "Keys",
 		tab_video: "Video",
 		tab_credits: "Overview & Features",
+		tab_showcase: "✦ Showcase",
 		tab_guide: "User Guide",
 		tab_donate: "♥ Donate",
 		mob_credits: "Features",
+		mob_showcase: "Gallery",
 		mob_guide: "Guide",
 		mob_donate: "Donate",
+		showcase_hero_title: "✦ V3 Blade Nii 2.4.1 in Action",
+		showcase_hero_html: `<p class="showcase-hero-prose">Explore <strong>11 real 320×480 screenshots</strong> captured on <strong>TempoTec V3 Blaze</strong> — featuring the Aura spinning-disc player, 10-band EQ with 1-tap presets, Dual AK4493SEQ USB DAC mode, online streaming hub, GBA &amp; Java J2ME emulators, mini-games, and virtual pet Kanna. <strong>Click any screenshot to zoom in!</strong></p>`,
+		showcase_cat_all: "All (11)",
+		showcase_cat_audio: "Audio & UI",
+		showcase_cat_streaming: "Streaming",
+		showcase_cat_games: "Emulators & Games",
+		showcase_cat_personal: "Pet & System",
+		showcase_zoom_hint: "Click to zoom ↗",
 		donate_thanks_title: "♥ Sincere Thank You",
 		donate_thanks_body_html: `
 			<p class="donate-thanks-prose">
@@ -2306,8 +2348,181 @@ function applyEmuLanguage(lang) {
 	if (el.audioBtnLabel) el.audioBtnLabel.textContent = audioEnabled ? emuT("audio_on") : emuT("audio_off");
 	if (el.flipDeviceBtn) el.flipDeviceBtn.textContent = el.v1Assembly?.classList.contains("flipped") ? emuT("btn_front_view") : emuT("btn_back_view");
 	renderFwStatus(fwStatus);
+	renderShowcaseGrid();
 	syncUiFromState();
 }
+
+const SHOWCASE_ITEMS = [
+	{
+		src: "showcase/showcase-player-aura.png",
+		cat: "audio",
+		badge: { vi: "Player Theme", en: "Player Theme" },
+		title: { vi: "Aura Player — Đĩa tròn nghệ thuật", en: "Aura Player — Circular Disc UI" },
+		desc: {
+			vi: "Bìa album bo tròn tự xoay mượt mà 30 FPS trên nền mờ tinh tế, thanh sóng nhạc kép, thanh âm lượng trượt dọc bên trái và nút đổi nhanh chế độ Sáng/Tối ngay trong 13 Player Themes.",
+			en: "Smooth 30 FPS spinning circular album art over a blurred backdrop, dual waveform ribbons, left-edge vertical volume rail, and instant Light/Dark toggle — one of 13 built-in Player Themes.",
+		},
+	},
+	{
+		src: "showcase/showcase-lockscreen.png",
+		cat: "audio",
+		badge: { vi: "Màn hình chờ", en: "Lock Screen" },
+		title: { vi: "Màn hình khóa cá nhân hóa", en: "Customizable OLED Lock Screen" },
+		desc: {
+			vi: "Tông đen OLED tiết kiệm pin, tùy biến phông chữ đồng hồ nghệ thuật, châm ngôn truyền cảm hứng mỗi ngày và mini-player bo tròn đồng bộ trực tiếp với giao diện đang phát.",
+			en: "Battery-friendly true-black canvas with custom clock typography, daily motivational quotes, and a sleek pill mini-player synced live with the active Player theme.",
+		},
+	},
+	{
+		src: "showcase/showcase-eq.png",
+		cat: "audio",
+		badge: { vi: "Âm thanh", en: "Audio" },
+		title: { vi: "Equalizer 10 dải & Preset nhanh", en: "10-Band EQ & Quick Presets" },
+		desc: {
+			vi: "Kéo chỉnh trực quan đường đáp tuyến 10 dải tần (31 Hz – 16 kHz) và dải 10 Preset tích hợp sẵn (Giọng hát, Acoustic, Rock, Bass…) ngay trên đầu trang EQ, kết hợp PEQ, MSEB & Auto-EQ theo cổng ra.",
+			en: "Touch-friendly 10-band curve (31 Hz – 16 kHz) with 10 instant quick presets (Vocal, Acoustic, Rock, Bass…) right on screen — alongside PEQ, MSEB, and per-output Auto-EQ.",
+		},
+	},
+	{
+		src: "showcase/showcase-dac.png",
+		cat: "audio",
+		badge: { vi: "USB DAC", en: "USB DAC" },
+		title: { vi: "Chế độ USB DAC kép AK4493SEQ", en: "Dual AK4493SEQ USB DAC Mode" },
+		desc: {
+			vi: "Biến TempoTec V3 Blaze thành card âm thanh Hi-Res cao cấp cho máy tính và điện thoại chỉ với một chạm, kèm tùy chọn Độ trễ thấp (Low Latency) để xem phim và chơi game.",
+			en: "Turn your TempoTec V3 Blaze into a dedicated Hi-Res external sound card with a single tap, complete with a Low Latency switch for video and gaming.",
+		},
+	},
+	{
+		src: "showcase/showcase-streaming-hub.png",
+		cat: "streaming",
+		badge: { vi: "Streaming", en: "Streaming" },
+		title: { vi: "Kho nhạc trực tuyến tất cả trong một", en: "All-in-One Streaming Hub" },
+		desc: {
+			vi: "Truy cập gọn gàng SoundCloud, YouTube Music, Qobuz, Tidal, Radio & Podcast (cùng Jellyfin / Subsonic) qua Wi-Fi — bố cục lưới ô lớn tối ưu cho thao tác một tay trên màn 3.2\".",
+			en: "Clean one-handed grid hub for SoundCloud, YouTube Music, Qobuz, Tidal, Radio & Podcasts (plus Jellyfin / Subsonic) over Wi-Fi, tailored for the 3.2\" display.",
+		},
+	},
+	{
+		src: "showcase/showcase-streaming-search.png",
+		cat: "streaming",
+		badge: { vi: "Tìm kiếm", en: "Search" },
+		title: { vi: "Tìm kiếm nhanh có ảnh bìa HD", en: "Fast Search with HD Cover Art" },
+		desc: {
+			vi: "Tìm bài hát trực tuyến mượt mà, hiển thị chuẩn tiếng Việt có dấu, ảnh bìa sắc nét và menu thao tác nhanh ba chấm — nghe ngay, thêm yêu thích hoặc quản lý hàng chờ tức thì.",
+			en: "Snappy online track search with full Vietnamese diacritics, crisp album art thumbnails, and quick context menus to play, favorite, or queue tracks immediately.",
+		},
+	},
+	{
+		src: "showcase/showcase-gba.png",
+		cat: "games",
+		badge: { vi: "GBA · gpSP", en: "GBA · gpSP" },
+		title: { vi: "Giả lập Game Boy Advance", en: "Game Boy Advance Emulator" },
+		desc: {
+			vi: "Chiến mượt các siêu phẩm kinh điển như Pokémon Emerald ngay trên máy nghe nhạc, hỗ trợ Save/Load State có ảnh thu nhỏ, ghi SRAM an toàn ra microSD và tùy chỉnh gán nút cứng / ẩn hiện phím ảo.",
+			en: "Play classics like Pokémon Emerald smoothly on your DAP with thumbnail Save/Load states, FAT32/exFAT-safe microSD SRAM saves, V3 hardware button mapping, and resizable touch controls.",
+		},
+	},
+	{
+		src: "showcase/showcase-j2me.png",
+		cat: "games",
+		badge: { vi: "Java J2ME", en: "Java J2ME" },
+		title: { vi: "Giả lập Game Java .jar / .jad", en: "Java J2ME .jar / .jad Emulator" },
+		desc: {
+			vi: "Sống lại tuổi thơ Nokia 6300 với các tựa game huyền thoại như Loạn 12 Sứ Quân nhờ lõi nano_j2me tích hợp sẵn — không cần cài JVM rời, lưu RMS trực tiếp ra thẻ nhớ microSD.",
+			en: "Relive the golden Nokia era with legendary .jar/.jad titles via the built-in nano_j2me engine — no external JVM required, with persistent per-game RMS saves on microSD.",
+		},
+	},
+	{
+		src: "showcase/showcase-flappy.png",
+		cat: "games",
+		badge: { vi: "Mini-Game", en: "Mini-Game" },
+		title: { vi: "Kho Mini-Game giải trí sẵn có", en: "Built-in Mini-Games" },
+		desc: {
+			vi: "Thư giãn nhanh giữa các album với Flappy Bird, Sudoku (5 độ khó + chế độ thử sai không giới hạn), Rắn săn mồi (vuốt đổi hướng), 2048 và Dino — chạy siêu nhẹ trực tiếp trên firmware.",
+			en: "Unwind between albums with Flappy Bird, Sudoku (5 difficulties + unlimited-mistakes mode), swipe-steered Snake, 2048, and Dino — built right into the firmware.",
+		},
+	},
+	{
+		src: "showcase/showcase-pet.png",
+		cat: "personal",
+		badge: { vi: "Thú cưng ảo", en: "Virtual Pet" },
+		title: { vi: "Nuôi thú cưng ảo gắn liền nghe nhạc", en: "Music-Powered Virtual Pet" },
+		desc: {
+			vi: "Mỗi phút nghe nhạc giúp thú cưng Kanna (sprite HD sắc nét) vui khỏe và lên chuỗi ngày! Tùy biến không giới hạn nhân vật & phòng nền động từ thư mục /Pets/ trên thẻ nhớ.",
+			en: "Every minute of music feeds and cheers up Kanna (crisp HD sprite)! Add unlimited custom characters and animated room backgrounds straight from /Pets/ on microSD.",
+		},
+	},
+	{
+		src: "showcase/showcase-about.png",
+		cat: "personal",
+		badge: { vi: "Hệ thống", en: "System Info" },
+		title: { vi: "Thông tin V3 Blade Nii 2.4.1", en: "V3 Blade Nii 2.4.1 System Info" },
+		desc: {
+			vi: "Logo thương hiệu nổi bật, nhận diện chuẩn phần cứng TempoTec V3 Blaze & Dual AKM AK4493SEQ, theo dõi dung lượng thẻ nhớ trực quan và hỗ trợ cập nhật OTA qua Wi-Fi.",
+			en: "Signature branding banner, accurate TempoTec V3 Blaze & Dual AKM AK4493SEQ detection, live microSD usage bar, and built-in Wi-Fi OTA update support.",
+		},
+	},
+];
+
+let activeShowcaseCat = "all";
+
+function renderShowcaseGrid() {
+	if (!el.showcaseGrid) return;
+	const lang = emuLang === "en" ? "en" : "vi";
+	const filtered = activeShowcaseCat === "all"
+		? SHOWCASE_ITEMS
+		: SHOWCASE_ITEMS.filter((item) => item.cat === activeShowcaseCat);
+	el.showcaseGrid.innerHTML = "";
+	for (const item of filtered) {
+		const card = document.createElement("button");
+		card.type = "button";
+		card.className = "showcase-card";
+		const title = item.title[lang];
+		const desc = item.desc[lang];
+		const badge = item.badge[lang];
+
+		const frame = document.createElement("div");
+		frame.className = "showcase-screen-frame";
+		const img = document.createElement("img");
+		img.src = item.src;
+		img.alt = title;
+		img.loading = "lazy";
+		frame.appendChild(img);
+
+		const body = document.createElement("div");
+		body.className = "showcase-card-body";
+		const badgeEl = document.createElement("span");
+		badgeEl.className = "showcase-badge";
+		badgeEl.textContent = badge;
+		const titleEl = document.createElement("h3");
+		titleEl.className = "showcase-card-title";
+		titleEl.textContent = title;
+		const descEl = document.createElement("p");
+		descEl.className = "showcase-card-desc";
+		descEl.textContent = desc;
+		const hintEl = document.createElement("span");
+		hintEl.className = "showcase-zoom-hint";
+		hintEl.textContent = emuT("showcase_zoom_hint");
+
+		body.append(badgeEl, titleEl, descEl, hintEl);
+		card.append(frame, body);
+		card.addEventListener("click", () => {
+			openShotModal(title, item.src);
+		});
+		el.showcaseGrid.appendChild(card);
+	}
+	document.querySelectorAll(".showcase-filter-btn").forEach((b) => {
+		b.classList.toggle("active", b.dataset.showcaseCat === activeShowcaseCat);
+	});
+}
+
+document.querySelectorAll(".showcase-filter-btn").forEach((btn) => {
+	btn.addEventListener("click", () => {
+		activeShowcaseCat = btn.dataset.showcaseCat || "all";
+		renderShowcaseGrid();
+	});
+});
 
 function renderFwStatus(fw) {
 	if (fw) fwStatus = fw;
@@ -2644,7 +2859,7 @@ function activateTab(target, syncMobile = true) {
 	document.querySelectorAll(".tab-content").forEach((pane) => {
 		pane.classList.toggle("active", pane.id === `tab-${target}`);
 	});
-	if (syncMobile && isMobileViewport() && (target === "builds" || target === "hardware" || target === "sd" || target === "remote" || target === "credits" || target === "guide")) {
+	if (syncMobile && isMobileViewport() && (target === "builds" || target === "hardware" || target === "sd" || target === "remote" || target === "credits" || target === "showcase" || target === "guide" || target === "donate")) {
 		document.body.dataset.mobileView = target;
 		document.querySelectorAll("[data-mobile-nav]").forEach((b) => {
 			b.classList.toggle("active", b.dataset.mobileNav === target);
@@ -2673,9 +2888,29 @@ function formatSize(bytes) {
 	return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+async function updateSdStorageBar() {
+	if (!el.sdStorageBar) return;
+	const show = runtimeMode === "wasm";
+	el.sdStorageBar.classList.toggle("hidden", !show);
+	if (!show || !el.sdStorageInfo) return;
+	if (!wasmBackend) {
+		el.sdStorageInfo.textContent = emuT("sd_local_badge");
+		return;
+	}
+	try {
+		const { fileCount, totalBytes } = await wasmBackend.getSdStats();
+		el.sdStorageInfo.textContent = emuT("sd_local_stats")
+			.replace("{count}", String(fileCount))
+			.replace("{size}", formatSize(totalBytes));
+	} catch {
+		el.sdStorageInfo.textContent = emuT("sd_local_badge");
+	}
+}
+
 async function refreshSdList(dir = currentSdDir) {
 	currentSdDir = dir;
 	el.sdCrumbs.textContent = `/${dir}`;
+	updateSdStorageBar();
 	try {
 		if (runtimeMode === "wasm") {
 			if (!wasmBackend) {
@@ -2720,7 +2955,7 @@ function renderSdEntries(items) {
 		const empty = document.createElement("div");
 		empty.className = "sd-row";
 		empty.style.color = "var(--text-muted)";
-		empty.textContent = "Folder is empty. Upload files or drop them above.";
+		empty.textContent = emuT("sd_empty");
 		el.sdList.appendChild(empty);
 		return;
 	}
@@ -2841,8 +3076,8 @@ async function uploadFilesToSd(fileList) {
 		try {
 			const buf = new Uint8Array(await file.arrayBuffer());
 			if (runtimeMode === "wasm") {
-				await wasmBackend.uploadSdFile(targetDir || "Music", file.name, buf.buffer);
-				showToast(`Copied ${file.name} -> /${targetDir || "Music"}/`);
+				await wasmBackend.uploadSdFile(targetDir, file.name, buf.buffer);
+				showToast(`Copied ${file.name} -> ${displayDir}`);
 			} else {
 				const total = buf.byteLength;
 				if (total === 0) {
@@ -2893,6 +3128,22 @@ el.sdUploadInput.addEventListener("change", async () => {
 });
 
 el.sdRefreshBtn.addEventListener("click", () => refreshSdList());
+
+el.sdMkdirBtn?.addEventListener("click", () => {
+	if (runtimeMode !== "wasm" || !wasmBackend) return;
+	const name = prompt(emuT("sd_mkdir_prompt"));
+	if (!name) return;
+	const created = wasmBackend.mkdirSd(currentSdDir, name);
+	if (created) refreshSdList(created);
+});
+
+el.sdClearAllBtn?.addEventListener("click", async () => {
+	if (runtimeMode !== "wasm" || !wasmBackend) return;
+	if (!confirm(emuT("sd_clear_confirm"))) return;
+	await wasmBackend.clearAllSd();
+	await refreshSdList("");
+	showToast(emuT("sd_cleared_toast"));
+});
 
 document.querySelectorAll("[data-sd-dir]").forEach((chip) => {
 	chip.addEventListener("click", () => refreshSdList(chip.dataset.sdDir));

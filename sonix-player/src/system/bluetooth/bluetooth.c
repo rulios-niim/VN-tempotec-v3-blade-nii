@@ -772,6 +772,11 @@ static int run_and_wait(const char *path, char *const argv[], int timeout_ms) {
 #define BT_HCI_DEVICE 0
 
 static int hci_ioctl(unsigned long request) {
+#ifdef __EMSCRIPTEN__
+	(void)request;
+	errno = EAFNOSUPPORT;
+	return -1;
+#endif
 	int fd = socket(BT_AF_BLUETOOTH, SOCK_RAW, BT_PROTO_HCI);
 	if (fd < 0) {
 		return -1; // no Bluetooth in this kernel at all

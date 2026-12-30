@@ -648,6 +648,11 @@ nj_ref nj_datagram_new(nj_vm *vm, const char *url)
     socklen_t bound_len = sizeof(bound);
     int local_port = 0;
 
+#ifdef __EMSCRIPTEN__
+    (void)nj_throw(vm, "javax/microedition/io/ConnectionNotFoundException",
+                   url ? url : "(null)");
+    return NULL;
+#endif
     if (!url || dg_split(url, host, sizeof(host), port, sizeof(port)) != 0 ||
         dg_resolve(host, port, 1, &ss, &slen) != 0) {
         (void)nj_throw(vm, "javax/microedition/io/ConnectionNotFoundException",

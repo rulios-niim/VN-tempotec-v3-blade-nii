@@ -207,6 +207,13 @@ static void dns_follow_resolv_conf(void) {
 // is what keeps a station that goes quiet from holding the radio thread: the
 // read comes back EAGAIN and the caller can give up.
 static int connect_to(const char *host, int port, int timeout_secs, http_socket_cb observe, void *user) {
+#ifdef __EMSCRIPTEN__
+	(void)timeout_secs;
+	(void)observe;
+	(void)user;
+	set_last_error(tr("http_connect_failed"), host, port);
+	return -1;
+#endif
 	char service[16];
 	snprintf(service, sizeof(service), "%d", port);
 

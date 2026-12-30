@@ -239,13 +239,21 @@ function main() {
 		const buildsDir = path.join(siteDir, "builds");
 		fs.mkdirSync(buildsDir, { recursive: true });
 
-		// Copy static frontend assets
-		for (const file of fs.readdirSync(PUBLIC_DIR)) {
-			const src = path.join(PUBLIC_DIR, file);
-			if (fs.statSync(src).isFile()) {
-				fs.copyFileSync(src, path.join(siteDir, file));
+		// Copy static frontend assets (including subdirectories like showcase/)
+		const copyPublicDir = (srcDir, dstDir) => {
+			fs.mkdirSync(dstDir, { recursive: true });
+			for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+				if (srcDir === PUBLIC_DIR && entry.name === "builds") continue;
+				const src = path.join(srcDir, entry.name);
+				const dst = path.join(dstDir, entry.name);
+				if (entry.isDirectory()) {
+					copyPublicDir(src, dst);
+				} else if (entry.isFile()) {
+					fs.copyFileSync(src, dst);
+				}
 			}
-		}
+		};
+		copyPublicDir(PUBLIC_DIR, siteDir);
 		fs.writeFileSync(path.join(siteDir, ".nojekyll"), "");
 
 		// Copy bundle into builds/

@@ -8,7 +8,7 @@
 #ifndef HOST_BUILD
 #include <sys/reboot.h>
 #endif
-#ifdef HOST_BUILD
+#if defined(HOST_BUILD) && !defined(__EMSCRIPTEN__)
 #include <arpa/inet.h>
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -94,7 +94,9 @@ static bool wifi_is_connected(void) {
 // Something the phone can reach the player over: the Wi-Fi network, or
 // Bluetooth for a phone paired with it (sonixlink_bt.h).
 static bool link_available(void) {
-#ifdef HOST_BUILD
+#ifdef __EMSCRIPTEN__
+	return false;
+#elif defined(HOST_BUILD)
 	return true;
 #else
 	return wifi_is_connected() || bluetooth_get_enabled();
@@ -1004,7 +1006,7 @@ static bool current_device_ip(char *out, size_t out_sz) {
 		snprintf(out, out_sz, "%s", wst.ip);
 		return true;
 	}
-#ifdef HOST_BUILD
+#if defined(HOST_BUILD) && !defined(__EMSCRIPTEN__)
 	struct ifaddrs *ifaddr = NULL;
 	if (getifaddrs(&ifaddr) == 0) {
 		for (struct ifaddrs *ifa = ifaddr; ifa; ifa = ifa->ifa_next) {

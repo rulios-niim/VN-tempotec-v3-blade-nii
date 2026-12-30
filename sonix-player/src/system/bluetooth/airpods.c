@@ -578,6 +578,10 @@ static bool handle_packet(const uint8_t *data, size_t len) {
 // ---------------------------------------------------------------------------
 
 static int aap_connect(const char *mac) {
+#ifdef __EMSCRIPTEN__
+	(void)mac;
+	return -1;
+#endif
 	struct sockaddr_l2 addr;
 	memset(&addr, 0, sizeof(addr));
 	addr.l2_family = AF_BLUETOOTH;

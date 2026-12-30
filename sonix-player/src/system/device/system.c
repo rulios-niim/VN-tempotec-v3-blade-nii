@@ -2999,6 +2999,7 @@ void system_start_services(system_config_t *cfg, system_notification_cb_t notifi
 		printf("storage: card supervisor watching %s\n", sd_root);
 	}
 
+#ifndef __EMSCRIPTEN__
 	pthread_t sd_thread;
 	if (pthread_create(&sd_thread, NULL, sd_hotplug_thread, &runtime) != 0) {
 		fprintf(stderr, "Failed to start SD hotplug thread :(\n");
@@ -3006,6 +3007,7 @@ void system_start_services(system_config_t *cfg, system_notification_cb_t notifi
 		printf("Started SD hotplug thread :)\n");
 		pthread_detach(sd_thread);
 	}
+#endif
 
 	log_input_devices();
 
