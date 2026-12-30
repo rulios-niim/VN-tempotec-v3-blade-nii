@@ -159,6 +159,7 @@
 - **YouTube Music**: nạp cookie nhanh qua trình duyệt máy tính (`cookies.txt` hoặc chuỗi `Cookie:`), kiểm tra phiên thực tế, nút Hủy khi tải lâu, hỗ trợ client `ANDROID_VR` & tùy chọn LAN Relay có mật khẩu bảo vệ.
 - **SonixLink Web UI** (`http://<IP-V3>:7800`, lưu tại `/SonixLink/` trên thẻ nhớ):
   - Hiển thị IP & mã QR ngay trên V3, tương thích Safari iPhone (*Add to Home Screen*).
+  - Điều khiển trực tiếp **DAC Gain, bộ lọc số (Digital Filter), bù âm lượng DSD (DSD Gain)**, **xoay màn hình, vị trí đồng hồ, % pin, màn hình chờ** đồng bộ tức thì lên V3, quản lý **MSEB / EQ 10 dải / DSP**, Plugin, tệp, nhật ký và **trích xuất khóa Tidal/Qobuz ngoại tuyến 1 chạm** từ thẻ microSD.
   - **Bảo mật nhiều lớp cho Wi-Fi công cộng**: công tắc **Cho phép điều khiển qua Web** (mặc định TẮT — chỉ xem), mã ghép nối 6 ký tự ngẫu nhiên mỗi lần bật, tự khóa 60 giây nếu sai 5 lần (`429`).
 
 ### 📚 Sách nói (Audiobooks), Podcasts & Sách điện tử (EPUB)
@@ -274,7 +275,13 @@ Kết quả nằm trong `dist/`:
 2. Mở **SonixLink Web UI → YouTube Music**, dán nội dung cookie và lưu lại.
 3. Trên V3, bấm **Kiểm tra phiên đăng nhập** để xác nhận đồng hồ hệ thống và cookie hợp lệ. Dùng nút **Hủy** nếu bài tải lâu.
 
-### 3. Thêm & chơi Game (GB / GBC / GBA / Java J2ME)
+### 3. Thiết lập Tidal & Qobuz (Trích xuất khóa từ `v3_analog_2025.upt.stock`)
+Vì lý do bản quyền, V3 Blade Nii **không phát tán khóa độc quyền** của HiBy và **không tải firmware gốc từ internet**. Bạn tự trích xuất ngoại tuyến ngay trên máy từ chính tệp firmware gốc của bạn:
+1. Chép tệp firmware gốc **`v3_analog_2025.upt.stock`** vào **thư mục gốc** thẻ nhớ microSD (`/v3_analog_2025.upt.stock`) hoặc vào **`/stock/v3_analog_2025.upt.stock`** *(cũng hỗ trợ tên `v3_stock.upt`, `v3_original.upt`, `v3_blaze_stock.upt`, hoặc `v3_analog_2025.upt` nằm trong `/stock/` / `/firmware/`)*.
+2. Trên V3 Blaze, mở **Tidal** hoặc **Qobuz** rồi bấm **Thiết lập từ firmware gốc** — *hoặc* thao tác từ xa tại **SonixLink Web UI → Cài đặt → Tidal & Qobuz → Trích xuất khóa từ thẻ microSD**.
+3. Máy sẽ tự đọc `/usr/bin/hiby_player` trực tiếp ngoại tuyến từ tệp `.upt.stock` trên thẻ nhớ, tách cặp khóa Tidal & Qobuz và lưu vào `streaming-keys.ini` (dùng được ngay, không cần khởi động lại). Sau khi xong, bạn có thể xóa tệp `v3_analog_2025.upt.stock` trên thẻ để tiết kiệm ~44 MB.
+
+### 4. Thêm & chơi Game (GB / GBC / GBA / Java J2ME)
 - Chép ROM đúng thư mục trên thẻ nhớ:
   - `/Games/GB/` → Game Boy (`.gb`)
   - `/Games/GBC/` → Game Boy Color (`.gbc`)
@@ -283,7 +290,7 @@ Kết quả nằm trong `dist/`:
 - Trong game, mở menu để **Save/Load State**, chọn bảng màu / lọc LCD-grid, **gán nút cứng V3** hoặc **ẩn/hiện & di chuyển phím ảo**.
 - Dữ liệu lưu tự ghi an toàn (`fsync`) vào `/Games/Saves/` (GB/GBC/GBA) và `/Games/J2ME/Saves/` (RMS Java).
 
-### 4. Tạo & thêm Thú cưng ảo (Virtual Pet) mới
+### 5. Tạo & thêm Thú cưng ảo (Virtual Pet) mới
 1. Tạo thư mục `/Pets/<ten_pet>/` trên microSD (ví dụ `/Pets/kanna/`).
 2. Đặt ảnh **PNG nền trong suốt (RGBA)** theo tên hoạt ảnh:
    - **Nhiều frame rời**: `idle_0.png`..`idle_3.png`, `walk_0.png`..`walk_3.png`, `happy_0.png`..`happy_3.png`, `sleep_0.png`..`sleep_3.png`.
@@ -300,7 +307,7 @@ Kết quả nằm trong `dist/`:
    - Nền động: tạo thư mục `/Pets/bg/<ten_nen>/` gồm tối đa 6 ảnh + file `bg.ini` chứa `fps=4` (từ `1` đến `8`).
 5. Mở app **Pet → Tùy chỉnh** trên V3 để chọn pet hoặc nền mới (có sẵn `/Pets/pikachu/` để bạn tự chỉnh màu).
 
-### 5. Podcasts, Radio, Sách nói (Audiobooks), EPUB, Ảnh nền & Font
+### 6. Podcasts, Radio, Sách nói (Audiobooks), EPUB, Ảnh nền & Font
 - **Podcasts**: vào *Nhạc trực tuyến → Podcasts* để duyệt show, thêm RSS feed, tải offline và đặt hẹn giờ ngủ.
 - **Radio tùy chỉnh**: tạo file `/radio.txt` trên gốc thẻ nhớ (mỗi dòng gồm tên đài & URL stream).
 - **Sách nói (Audiobooks)**: chép thư mục sách nói (MP3/M4B/M4A…) vào thẻ nhớ rồi vào *Sách nói → Quét thư viện*.
@@ -336,6 +343,7 @@ Kết quả nằm trong `dist/`:
 ├── PEQ/                # Preset Parametric EQ (.txt định dạng APO)
 ├── Notes/              # Ghi chú
 ├── Screenshots/        # Ảnh chụp màn hình trên thiết bị
+├── v3_analog_2025.upt.stock # (Tùy chọn) FW gốc để trích xuất khóa Tidal/Qobuz — xóa sau khi xong
 └── SonixLink/          # Giao diện Web UI (tự đồng bộ khi khởi động)
 ```
 
@@ -517,6 +525,7 @@ Phát hành theo giấy phép **[GPL-3.0](LICENSE)** giống như dự án gốc
 - **YouTube Music**: quick desktop cookie import (`cookies.txt` or `Cookie:` header), live session verification, Cancel button for slow loads, `ANDROID_VR` client support & optional password-protected LAN Relay.
 - **SonixLink Web UI** (`http://<V3-IP>:7800`, stored in `/SonixLink/` on microSD):
   - Displays IP address & QR code on the V3, optimized for iPhone Safari (*Add to Home Screen* PWA).
+  - Live controls for **DAC Gain, Digital Filter, DSD Gain**, **screen rotation, clock position, battery %, screensaver** applied instantly on the V3, plus **MSEB / 10-band EQ / DSP**, plugins, files, logs, and **one-click offline Tidal/Qobuz key extraction** from microSD.
   - **Multi-layer public Wi-Fi security**: **Allow Web Control** toggle (defaults OFF — read-only mode), random 6-character pairing PIN regenerated every launch, automatic 60-second lockout after 5 wrong attempts (`429`).
 
 #### 📚 Audiobooks, Podcasts & E-Books (EPUB)
@@ -640,7 +649,13 @@ Output files in `dist/`:
 2. Open **SonixLink Web UI → YouTube Music**, paste the cookie data, and save it.
 3. On V3, tap **Verify session** to confirm device date/time and cookie validity. Use the **Cancel** button if a track takes too long to load.
 
-#### 3. Adding & Playing Games (GB / GBC / GBA / Java J2ME)
+#### 3. Tidal & Qobuz Setup (Extract Keys from `v3_analog_2025.upt.stock`)
+For copyright reasons, V3 Blade Nii **does not ship proprietary HiBy keys** and **does not download stock firmware from the internet**. Extract them offline directly on the player from your own stock firmware file:
+1. Copy your stock firmware file **`v3_analog_2025.upt.stock`** to the **root** of your microSD card (`/v3_analog_2025.upt.stock`) or **`/stock/v3_analog_2025.upt.stock`** *(also accepted: `v3_stock.upt`, `v3_original.upt`, `v3_blaze_stock.upt`, or `v3_analog_2025.upt` inside `/stock/` or `/firmware/`)*.
+2. On the V3 Blaze, open **Tidal** or **Qobuz** and tap **Set up from stock firmware** — *or* trigger it remotely from **SonixLink Web UI → Settings → Tidal & Qobuz → Extract keys from microSD**.
+3. The device reads `/usr/bin/hiby_player` locally offline from your `.upt.stock` file, extracts the Tidal & Qobuz keys, and saves them to `streaming-keys.ini` (ready immediately without rebooting). Afterward you can delete `v3_analog_2025.upt.stock` from the card to free ~44 MB.
+
+#### 4. Adding & Playing Games (GB / GBC / GBA / Java J2ME)
 - Copy ROMs into the matching folders on your microSD card:
   - `/Games/GB/` → Game Boy (`.gb`)
   - `/Games/GBC/` → Game Boy Color (`.gbc`)
@@ -649,7 +664,7 @@ Output files in `dist/`:
 - Open the in-game menu to **Save/Load State**, toggle palettes / LCD-grid filter, **map V3 hardware buttons**, or **hide/reposition touch controls**.
 - All saves flush safely (`fsync`) to `/Games/Saves/` (GB/GBC/GBA) and `/Games/J2ME/Saves/` (Java RMS).
 
-#### 4. Creating & Adding Custom Virtual Pets
+#### 5. Creating & Adding Custom Virtual Pets
 1. Create `/Pets/<pet_name>/` on your microSD card (e.g., `/Pets/kanna/`).
 2. Place transparent **RGBA PNG** sprites matching the animation names:
    - **Individual frames**: `idle_0.png`..`idle_3.png`, `walk_0.png`..`walk_3.png`, `happy_0.png`..`happy_3.png`, `sleep_0.png`..`sleep_3.png`.
@@ -666,7 +681,7 @@ Output files in `dist/`:
    - Animated background: create `/Pets/bg/<bg_name>/` with up to 6 frames + `bg.ini` containing `fps=4` (`1`–`8`).
 5. Open **Pet → Customize** on V3 to select your new pet or background (the built-in `/Pets/pikachu/` is also exported so you can recolor it).
 
-#### 5. Podcasts, Radio, Audiobooks, EPUB, Wallpapers & Fonts
+#### 6. Podcasts, Radio, Audiobooks, EPUB, Wallpapers & Fonts
 - **Podcasts**: open *Streaming → Podcasts* to browse shows, add RSS feeds, download offline episodes, and set a sleep timer.
 - **Custom Radio**: create `/radio.txt` at the root of your microSD card (station name & stream URL per line).
 - **Audiobooks**: copy audiobook folders (MP3/M4B/M4A...) onto the card and open *Audiobooks → Scan library*.
@@ -704,6 +719,7 @@ Output files in `dist/`:
 ├── PEQ/                # Parametric EQ presets (APO .txt format)
 ├── Notes/              # Notes
 ├── Screenshots/        # On-device screenshots
+├── v3_analog_2025.upt.stock # (Optional) Stock FW for Tidal/Qobuz key extraction — safe to delete after
 └── SonixLink/          # Web UI assets (auto-synced on boot)
 ```
 
