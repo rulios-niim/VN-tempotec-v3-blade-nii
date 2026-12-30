@@ -2224,7 +2224,7 @@ uint32_t mp4_frame_at_time(const mp4_file_t *m, double secs) {
 		// Parse ahead only while bytes are already buffered so seeking never
 		// blocks waiting for undownloaded tail fragments.
 		while (want >= m->fmp4_total_ticks && !m->fmp4_eof) {
-			if (m->growing) {
+			if (m->growing && growfile_active(m->growing)) {
 				long done = 0, total = 0;
 				if (growfile_span(m->growing, &done, &total)) {
 					if ((uint64_t)done <= m->fmp4_scan_pos + 4096) {

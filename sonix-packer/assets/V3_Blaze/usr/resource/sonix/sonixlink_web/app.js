@@ -764,7 +764,7 @@
     try {
       const info = await apiGet("/api/info");
       el.devName.textContent = info.brand || "V3 Blade Nii";
-      if (el.infoOs) el.infoOs.textContent = info.os_version || info.firmware || "V3 Blade Nii 2.4.1";
+      if (el.infoOs) el.infoOs.textContent = info.os_version || info.firmware || "V3 Blade Nii 2.4.2";
       el.infoModel.textContent = info.model || "TempoTec V3 Blaze";
     } catch {
       // ignore

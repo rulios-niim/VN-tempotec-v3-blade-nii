@@ -1021,10 +1021,10 @@ static void route_info(client_t *c) {
 	const char *model_name = sysinfo_device_name();
 	buf_json_field(&j, "model", (model_name && model_name[0]) ? model_name : "TempoTec V3 Blaze", true);
 	const char *os_ver = sysinfo_os_version();
-	buf_json_field(&j, "firmware", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.4.1", true);
-	buf_json_field(&j, "os_version", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.4.1", true);
+	buf_json_field(&j, "firmware", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.4.2", true);
+	buf_json_field(&j, "os_version", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.4.2", true);
 	const char *build_ver = sysinfo_build_version();
-	buf_json_field(&j, "build_version", (build_ver && build_ver[0]) ? build_ver : "2.4.1", true);
+	buf_json_field(&j, "build_version", (build_ver && build_ver[0]) ? build_ver : "2.4.2", true);
 	buf_json_field(&j, "serial", sysinfo_serial_number(), true);
 	buf_fmt(&j, "\"api\":1,\"port\":%d,", SONIXLINK_PORT);
 	buf_fmt(&j, "\"tracks\":%u,", s.track_count);
@@ -2537,7 +2537,7 @@ static void export_web_ui_to_sd(const char *root) {
 	if (snprintf(dir, sizeof(dir), "%s/SonixLink", root) >= (int)sizeof(dir)) return;
 	mkdir(dir, 0755);
 	bool refresh = false;
-	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v9", dir) < (int)sizeof(marker)) {
+	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v10", dir) < (int)sizeof(marker)) {
 		if (access(marker, F_OK) != 0) refresh = true;
 	}
 	bool have_index = false;

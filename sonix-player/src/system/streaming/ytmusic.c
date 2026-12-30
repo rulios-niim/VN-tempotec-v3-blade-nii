@@ -2719,7 +2719,9 @@ int ytmusic_explore_sections(ytmusic_section_t *sections, int limit,
 // The audio stream to download: the AAC track with the highest bitrate that
 // the reply gives a plain URL for. Opus is skipped -- there is an Opus decoder
 // but it reads Ogg, not the WebM container YouTube puts Opus in.
-static bool pick_audio_format(const json_doc_t *doc, int root, char *url, size_t url_size) {
+static bool pick_audio_format(const json_doc_t *doc, int root, char *url, size_t url_size,
+							  uint64_t *expected_bytes) {
+	if (expected_bytes) *expected_bytes = 0;
 	int best = -1;
 	long best_bitrate = -1;
 	int formats = json_path(doc, root, "streamingData.adaptiveFormats");
@@ -2759,6 +2761,16 @@ static bool pick_audio_format(const json_doc_t *doc, int root, char *url, size_t
 	}
 	bool ok = json_obj_str(doc, best, "url", url, url_size) && url[0];
 	if (ok) {
+		if (expected_bytes) {
+			char cl_str[32] = "";
+			if (json_obj_str(doc, best, "contentLength", cl_str, sizeof(cl_str)) && cl_str[0]) {
+				unsigned long long cl = strtoull(cl_str, NULL, 10);
+				if (cl > 0) *expected_bytes = (uint64_t)cl;
+			} else {
+				long long cl = json_obj_llong(doc, best, "contentLength", 0);
+				if (cl > 0) *expected_bytes = (uint64_t)cl;
+			}
+		}
 		fprintf(stderr, "ytmusic: selected audio url (%zu chars)\n", strlen(url));
 	}
 	return ok;
@@ -2769,6 +2781,7 @@ static bool pick_audio_format(const json_doc_t *doc, int root, char *url, size_t
 static bool player_reply_media(const char *body, const char *video_id, char *url, size_t url_size,
 							   int *duration, char *title, size_t title_size,
 							   char *artist, size_t artist_size,
+							   uint64_t *expected_bytes,
 							   char *error, size_t error_size) {
 	json_doc_t doc;
 	if (!body || !json_parse_limited(youtubei_json_start(body), &doc, YTMUSIC_PLAYER_TOKEN_LIMIT)) {
@@ -2784,7 +2797,7 @@ static bool player_reply_media(const char *body, const char *video_id, char *url
 	if (duration) *duration = (int)json_obj_long(&doc, details, "lengthSeconds", 0);
 	if (title && title_size) json_obj_str(&doc, details, "title", title, title_size);
 	if (artist && artist_size) json_obj_str(&doc, details, "author", artist, artist_size);
-	bool ok = pick_audio_format(&doc, root, url, url_size);
+	bool ok = pick_audio_format(&doc, root, url, url_size, expected_bytes);
 	json_free(&doc);
 	if (!ok) set_error(error, error_size, "ytmusic_aac_stream_unavailable");
 	return ok;
@@ -2802,8 +2815,9 @@ static bool player_reply_media(const char *body, const char *video_id, char *url
 // this client, so it is asked only when a cookie was imported.
 static bool web_session_audio_url(const char *video_id, char *url, size_t url_size,
 								  int *duration, char *title, size_t title_size,
-								  char *artist, size_t artist_size, char *error,
-								  size_t error_size) {
+								  char *artist, size_t artist_size,
+								  uint64_t *expected_bytes,
+								  char *error, size_t error_size) {
 	char cookie[YTMUSIC_COOKIE_MAX];
 	ytmusic_session_cookie(cookie, sizeof(cookie));
 	bool have = cookie[0] != '\0';
@@ -2817,7 +2831,7 @@ static bool web_session_audio_url(const char *video_id, char *url, size_t url_si
 	char *body = NULL;
 	bool ok = youtubei_post("player", request, true, &body, NULL, error, error_size) &&
 		player_reply_media(body, video_id, url, url_size, duration, title, title_size, artist,
-						   artist_size, error, error_size);
+						   artist_size, expected_bytes, error, error_size);
 	free(body);
 	return ok;
 }
@@ -2837,13 +2851,14 @@ static bool resolve_via(const char *source, const char *video_id, char *url, siz
 	if (expected_bytes) *expected_bytes = 0;
 	if (strcmp(source, YTMUSIC_VIA_WEB) == 0) {
 		return web_session_audio_url(video_id, url, url_size, duration, title, title_size, artist,
-									 artist_size, error, error_size);
+									 artist_size, expected_bytes, error, error_size);
 	}
 	if (strcmp(source, YTMUSIC_VIA_DIRECT) == 0) {
 		char *body = NULL;
 		bool asked = inner_player(video_id, &body, cancel_gen, error, error_size);
 		bool ok = asked && player_reply_media(body, video_id, url, url_size, duration, title,
-											  title_size, artist, artist_size, error, error_size);
+											  title_size, artist, artist_size, expected_bytes,
+											  error, error_size);
 		free(body);
 		return ok;
 	}
@@ -3151,12 +3166,13 @@ static void mark_complete(const char *path, bool done) {
 }
 
 // Google throttles one long transfer of a media URL to about 32 KB/s, while
-// Range requests arrive at full Wi-Fi speed. 1 MiB chunks avoid throttling
-// while cutting per-track TLS handshakes by 4x compared to 256 KiB chunks.
-#define YTMUSIC_CHUNK (1024 * 1024)
-// First chunk (192 KiB ≈ 10-12 s of AAC-128): large enough to hold ftyp +
-// moov + sidx + the first moof/mdat fragment so playback begins immediately.
-#define YTMUSIC_FIRST_CHUNK (192 * 1024)
+// Range requests arrive at full Wi-Fi speed. 256 KiB chunks match
+// sonix-player-tempotec-v1-main for 64 MB RAM stability and public Invidious
+// proxy reliability.
+#define YTMUSIC_CHUNK (256 * 1024)
+// First chunk (128 KiB): large enough to hold ftyp + moov + sidx + the first
+// moof/mdat fragment so playback begins in under a second.
+#define YTMUSIC_FIRST_CHUNK (128 * 1024)
 // How long the transfer tolerates a server that answers but sends nothing.
 // A 206 with an empty body is the instance's own upstream pausing, not the end
 // of the file: a minute of it is a failure, anything shorter is buffering.
@@ -3617,7 +3633,7 @@ static bool download_ranged(const char *url, const char *part, uint64_t from, ui
 // The same file in one transfer, for a server that does not answer Range. This
 // is what the download always did, and the reason for the chunked path above.
 static bool download_streamed(const char *url, const char *part, uint64_t *downloaded, bool *complete,
-							  stream_hook_t *hook, unsigned cancel_gen) {
+							  uint64_t *total_out, stream_hook_t *hook, unsigned cancel_gen) {
 	*downloaded = 0;
 	*complete = false;
 	http_stream_t stream;
@@ -3626,12 +3642,21 @@ static bool download_streamed(const char *url, const char *part, uint64_t *downl
 	http_stream_options_t options = {
 		.no_icy = true,
 		.no_https_downgrade = true,
+		.user_agent = media_user_agent_for_url(url),
 		.extra_headers = has_tok ? tok_hdr : NULL,
 	};
 	if (!http_stream_open_ex(&stream, url, YTMUSIC_RELAY_TIMEOUT, &options)) {
 		return false;
 	}
-	if (stream.content_length64) progress_expected = stream.content_length64;
+	if (stream.content_length64 > 0) {
+		progress_expected = stream.content_length64;
+		if (total_out && stream.content_length64 > *total_out) {
+			*total_out = stream.content_length64;
+		}
+		if (hook && hook->path) {
+			growfile_set_total(hook->path, (long)stream.content_length64);
+		}
+	}
 	FILE *f = fopen(part, "wb");
 	if (!f) {
 		http_stream_close(&stream);
@@ -3658,6 +3683,10 @@ static bool download_streamed(const char *url, const char *part, uint64_t *downl
 		if (hook) fflush(f);
 		progress_note(*downloaded);
 		stream_note(hook, *downloaded);
+		if (hook && hook->called) {
+			usleep(4 * 1000);
+		}
+		cpupower_yield_if_stressed();
 	}
 	free(buffer);
 	if (fclose(f) != 0) ok = false;
@@ -4049,7 +4078,7 @@ static bool download_for_playback(const ytmusic_track_t *track, char *path, size
 				printf("ytmusic: %.11s: %s serves a %llu-byte stream, not the %llu-byte one being continued\n",
 					   track->id, label, (unsigned long long)expected,
 					   (unsigned long long)resume_expected);
-				break;
+				continue;
 			}
 			printf("ytmusic: %.11s: %s carries on from byte %llu\n", track->id, label,
 				   (unsigned long long)resume_from);
@@ -4059,7 +4088,12 @@ static bool download_for_playback(const ytmusic_track_t *track, char *path, size
 		// when its API did not name one.
 		uint64_t stated_total = expected;
 		bool http_refused = false;
-		bool ok = download_ranged(url, target, from, &downloaded, &complete, &stated_total, &http_refused, hook, cancel_gen);
+		// Google's c=IOS endpoint rejects the 2nd Range request with HTTP 403
+		// (PO-token check), so use one continuous stream with the iOS UA.
+		bool single_stream_first = (from == 0 && strstr(url, "c=IOS") != NULL);
+		bool ok = single_stream_first
+					  ? download_streamed(url, target, &downloaded, &complete, &stated_total, hook, cancel_gen)
+					  : download_ranged(url, target, from, &downloaded, &complete, &stated_total, &http_refused, hook, cancel_gen);
 		if (cancel_gen_now() != cancel_gen) {
 			memset(url, 0, sizeof(url));
 			if (streaming) growfile_finish(final, false);
@@ -4077,7 +4111,7 @@ static bool download_for_playback(const ytmusic_track_t *track, char *path, size
 				   (unsigned long long)expected);
 			if (streaming) growfile_set_total(final, (long)expected);
 		}
-		if (!ok && !http_refused && from == 0 && !(hook && hook->called)) {
+		if (!single_stream_first && !ok && !http_refused && from == 0 && !(hook && hook->called)) {
 			// A server that will not answer a Range keeps the old behaviour: one
 			// transfer, started over, with the signature problem to live with.
 			// Not once playback has begun: starting the file over would truncate
@@ -4093,7 +4127,7 @@ static bool download_for_playback(const ytmusic_track_t *track, char *path, size
 				hook->have_moov = false;
 				growfile_announce(final, (long)expected);
 			}
-			ok = download_streamed(url, target, &downloaded, &complete, hook, cancel_gen);
+			ok = download_streamed(url, target, &downloaded, &complete, &stated_total, hook, cancel_gen);
 			if (cancel_gen_now() != cancel_gen) {
 				memset(url, 0, sizeof(url));
 				if (streaming) growfile_finish(final, false);

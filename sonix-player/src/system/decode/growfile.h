@@ -105,4 +105,8 @@ bool growfile_take_starved(growfile_t *g);
 // thread.
 bool growfile_span(growfile_t *g, long *done, long *total);
 
+// True while the file backing `g` is still actively being written (regardless
+// of whether the total size is known). False once growfile_finish() has run.
+bool growfile_active(growfile_t *g);
+
 #endif /* GROWFILE_H */

@@ -406,3 +406,13 @@ bool growfile_span(growfile_t *g, long *done, long *total) {
 	pthread_mutex_unlock(&lock);
 	return growing;
 }
+
+bool growfile_active(growfile_t *g) {
+	if (!g) {
+		return false;
+	}
+	pthread_mutex_lock(&lock);
+	bool active = find_locked(g->path) != NULL;
+	pthread_mutex_unlock(&lock);
+	return active;
+}
