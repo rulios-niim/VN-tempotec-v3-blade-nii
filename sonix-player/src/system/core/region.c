@@ -20,6 +20,7 @@
 // is a word of the interface rather than the name of a language.
 static const region_t REGIONS[] = {
 	{"worldwide", "", "", "region_worldwide", true},
+	{"vn", "VN", "vi", "Vi\u1ec7t Nam", false},
 	{"gb", "GB", "en", "English", false},
 	{"it", "IT", "it", "Italiano", false},
 	{"de", "DE", "de", "Deutsch", false},
@@ -115,6 +116,7 @@ static void seed_from_old_keys(void) {
 		const char *name;
 		const char *id;
 	} RADIO_NAMES[] = {
+		{"Vietnam", "vn"},
 		{"Poland", "pl"},	  {"United Kingdom", "gb"}, {"Italy", "it"},
 		{"Germany", "de"},	  {"Spain", "es"},	  {"France", "fr"},
 		{"Netherlands", "nl"}, {"Brazil", "br"},	  {"Ukraine", "ua"},

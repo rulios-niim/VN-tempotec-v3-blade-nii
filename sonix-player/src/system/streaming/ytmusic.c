@@ -1197,8 +1197,8 @@ bool ytmusic_relay_stream_url(const char *base, const char *video_id, long itag,
 // of these fail, the player fetches a fresh list from api.invidious.io.
 static const char *const builtin_instances[] = {
 	// Invidious: /api/v1/videos endpoint + /latest_version?local=true proxy
-	"https://iv.catgirl.cloud",
 	"https://invidious.ritoge.com",
+	"https://iv.catgirl.cloud",
 	"https://inv.thepixora.com",
 	"https://inv.nadeko.net",
 	"https://invidious.nerdvpn.de",
@@ -2903,12 +2903,20 @@ static int play_sources(char out[][YTMUSIC_SOURCE_MAX], int limit) {
 		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_DIRECT);
 		return count;
 	}
-	// 1. Direct InnerTube (ANDROID_VR / IOS / TV embedded / ANDROID): fastest path,
-	//    returns direct googlevideo.com URLs without slow public proxy hops.
-	if (count < limit) {
-		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_DIRECT);
+	// 1. Optional self-hosted LAN relay (fastest & most reliable when configured).
+	char relay_base[256] = "";
+	if (relay_base_address(relay_base, sizeof(relay_base)) && count < limit) {
+		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_RELAY);
 	}
-	// 2. Imported browser cookie session (WEB_REMIX).
+	// 2. Invidious / Piped instances (pinned/custom first, then built-ins starting
+	//    with invidious.ritoge.com). Proxied streams avoid Google's 403 PO-token cutoff
+	//    and start playing immediately after the first 192 KiB fMP4 chunk arrives.
+	char bases[YTMUSIC_SOURCES_MAX][YTMUSIC_SOURCE_MAX];
+	int instances = ytmusic_instance_bases(bases, YTMUSIC_SOURCES_MAX);
+	for (int i = 0; i < instances && count < limit; i++) {
+		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%.*s", YTMUSIC_SOURCE_MAX - 1, bases[i]);
+	}
+	// 3. Imported browser cookie session (WEB_REMIX).
 	char cookie[YTMUSIC_COOKIE_MAX];
 	ytmusic_session_cookie(cookie, sizeof(cookie));
 	bool have_session = cookie[0] != '\0';
@@ -2916,22 +2924,9 @@ static int play_sources(char out[][YTMUSIC_SOURCE_MAX], int limit) {
 	if (have_session && count < limit) {
 		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_WEB);
 	}
-	// 3. Optional self-hosted LAN relay (only if configured).
-	char relay_base[256] = "";
-	if (relay_base_address(relay_base, sizeof(relay_base)) && count < limit) {
-		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_RELAY);
-	}
-	// 4. Custom Invidious instances ONLY if the user explicitly configured or pinned them.
-	//    Dead public built-in Invidious servers are skipped by default to avoid long stalls.
-	bool custom_instances = config_get("ytmusic", "instances", "")[0] != '\0';
-	bool pinned_instance = (source[0] != '\0' && strcmp(source, "auto") != 0 &&
-							strcmp(source, "direct") != 0 && strcmp(source, "relay") != 0);
-	if (custom_instances || pinned_instance) {
-		char bases[YTMUSIC_SOURCES_MAX][YTMUSIC_SOURCE_MAX];
-		int instances = ytmusic_instance_bases(bases, YTMUSIC_SOURCES_MAX);
-		for (int i = 0; i < instances && count < limit; i++) {
-			snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%.*s", YTMUSIC_SOURCE_MAX - 1, bases[i]);
-		}
+	// 4. Direct InnerTube (ANDROID_VR / IOS / TV embedded / ANDROID) as final fallback.
+	if (count < limit) {
+		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_DIRECT);
 	}
 	return count;
 }
@@ -2976,8 +2971,9 @@ bool ytmusic_audio_url(const char *video_id, char *url, size_t url_size,
 		fprintf(stderr, "ytmusic: %.11s: %s had nothing (%s)\n", video_id, label,
 				reason[0] ? reason : "no reason given");
 	}
-	// Only query the live Invidious directory if the user explicitly configured custom instances.
-	if (config_get("ytmusic", "instances", "")[0] != '\0') {
+	// Auto-recover via the live Invidious directory if built-in/custom hosts all fail.
+	const char *src_pin = source_value();
+	if (strcmp(src_pin, "direct") != 0 && strcmp(src_pin, "relay") != 0) {
 		int dir_count = fetch_directory_instances();
 		if (dir_count > 0) {
 			pthread_mutex_lock(&directory_lock);
