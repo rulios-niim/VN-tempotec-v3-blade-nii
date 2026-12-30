@@ -45,6 +45,9 @@ void mp4_close(mp4_file_t *m);
 // Which decoder this file needs.
 mp4_codec_t mp4_audio_codec(const mp4_file_t *m);
 
+// True when the container is a fragmented MP4 (DASH fMP4: mvex/moof+mdat).
+bool mp4_is_fragmented(const mp4_file_t *m);
+
 // Whether the file holds real video.
 //
 // The MP4 container is the same for an ALAC album and for a film: the

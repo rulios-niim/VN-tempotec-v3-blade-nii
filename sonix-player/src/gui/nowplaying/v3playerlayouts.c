@@ -146,6 +146,25 @@ static lv_obj_t *make_micro_wave(lv_obj_t *parent) {
 	return row;
 }
 
+static const char *aura_tab_label(const char *tr_key) {
+	const char *s = tr(tr_key);
+	if (s && s[0] && strcmp(s, tr_key) != 0) {
+		return s;
+	}
+	const char *lang = lang_current();
+	bool is_vi = (lang && strcmp(lang, "Vietnamese") == 0);
+	if (strcmp(tr_key, "player_aura_list") == 0) {
+		return is_vi ? "Danh sách" : "Queue";
+	}
+	if (strcmp(tr_key, "player_aura_lyrics") == 0) {
+		return is_vi ? "Lời" : "Lyrics";
+	}
+	if (strcmp(tr_key, "details") == 0) {
+		return is_vi ? "Chi tiết" : "Details";
+	}
+	return s ? s : tr_key;
+}
+
 static lv_obj_t *make_text_tab(lv_obj_t *parent, const char *tr_key, lv_event_cb_t cb, void *user) {
 	lv_obj_t *btn = lv_btn_create(parent);
 	lv_obj_remove_style_all(btn);
@@ -156,7 +175,7 @@ static lv_obj_t *make_text_tab(lv_obj_t *parent, const char *tr_key, lv_event_cb
 	lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, user);
 
 	lv_obj_t *lbl = lv_label_create(btn);
-	lv_label_set_text(lbl, tr(tr_key));
+	lv_label_set_text(lbl, aura_tab_label(tr_key));
 	lv_obj_set_style_text_font(lbl, &font_ui_14, 0);
 	lv_obj_set_style_text_color(lbl, lv_color_white(), 0);
 	return btn;

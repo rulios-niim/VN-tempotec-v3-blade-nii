@@ -1759,14 +1759,20 @@ const EMU_I18N = {
 				<li>Mở <strong>SonixLink Web UI → YouTube Music</strong>, dán nội dung cookie và lưu lại (lưu trực tiếp vào máy V3).</li>
 				<li>Trên V3, bấm <strong>Kiểm tra phiên đăng nhập</strong> để xác nhận ngày giờ máy chuẩn và cookie hợp lệ. Nếu bài hát tải lâu, bấm nút <strong>Hủy</strong> để tránh treo.</li>
 			</ol>
-			<h3 class="guide-subhead">4. Podcasts, Radio, Sách nói (Audiobooks) &amp; EPUB</h3>
+			<h3 class="guide-subhead">4. Thiết lập Tidal &amp; Qobuz từ firmware gốc (<code>v3_analog_2025.upt.stock</code>)</h3>
+			<ol class="guide-steps">
+				<li>Dự án <strong>không kèm sẵn khóa độc quyền</strong> và <strong>không tải firmware gốc từ internet</strong>. Hãy chép tệp firmware gốc <code>v3_analog_2025.upt.stock</code> vào <strong>thư mục gốc thẻ nhớ microSD</strong> hoặc <code>/stock/v3_analog_2025.upt.stock</code> (cũng hỗ trợ <code>v3_stock.upt</code>, <code>v3_original.upt</code>, <code>v3_analog_2025.upt</code> trong <code>/stock/</code> hoặc <code>/firmware/</code>).</li>
+				<li>Trên V3 Blaze, mở <strong>Tidal</strong> hoặc <strong>Qobuz</strong> rồi bấm <strong>Thiết lập từ firmware gốc</strong> — hoặc vào <strong>SonixLink Web UI → Cài đặt → Tidal &amp; Qobuz → Trích xuất khóa từ thẻ microSD</strong>.</li>
+				<li>Máy sẽ đọc trực tiếp <code>/usr/bin/hiby_player</code> ngoại tuyến từ tệp gốc trên thẻ nhớ, lưu khóa vào <code>streaming-keys.ini</code> và áp dụng ngay. Sau khi xong có thể xóa tệp <code>v3_analog_2025.upt.stock</code> để tiết kiệm ~44 MB.</li>
+			</ol>
+			<h3 class="guide-subhead">5. Podcasts, Radio, Sách nói (Audiobooks) &amp; EPUB</h3>
 			<ul class="guide-steps">
 				<li><strong>Podcasts:</strong> vào <em>Nhạc trực tuyến → Podcasts</em> để duyệt top show, tìm kiếm hoặc đăng ký nguồn RSS; hỗ trợ tải tập nghe offline và hẹn giờ ngủ riêng.</li>
 				<li><strong>Radio tùy chỉnh:</strong> tạo file <code>/radio.txt</code> trên thẻ nhớ (mỗi dòng gồm tên đài &amp; URL stream) để nghe trong mục <em>Radio → Danh sách riêng</em>.</li>
 				<li><strong>Sách nói (Audiobooks):</strong> chép thư mục sách nói (MP3/M4B/M4A…) vào thẻ nhớ rồi vào <em>Sách nói → Quét thư viện</em>. Máy tự nhớ vị trí nghe, hỗ trợ bookmark và hẹn giờ ngủ.</li>
 				<li><strong>Sách điện tử (EPUB):</strong> chép file <code>.epub</code> vào <code>/Books/</code> và mở từ mục <em>Đọc sách</em>.</li>
 			</ul>
-			<h3 class="guide-subhead">5. Hướng dẫn thêm &amp; chơi Game (GB / GBC / GBA / Java)</h3>
+			<h3 class="guide-subhead">6. Hướng dẫn thêm &amp; chơi Game (GB / GBC / GBA / Java)</h3>
 			<ol class="guide-steps">
 				<li>Chép file game đúng định dạng vào thư mục tương ứng trên microSD:
 					<ul>
@@ -1779,7 +1785,7 @@ const EMU_I18N = {
 				<li>Mở mục <strong>Khác → Game</strong> trên V3 để chọn và chơi. Nhấn nút menu trong game để <strong>Save/Load State</strong>, bật lọc LCD-grid, <strong>gán nút cứng V3</strong> (Play/Vol/Prev/Next) hoặc <strong>ẩn/hiện &amp; di chuyển phím ảo</strong>.</li>
 				<li>Mọi dữ liệu lưu đều ghi an toàn (<code>fsync</code>) vào <code>/Games/Saves/</code> (GB/GBC/GBA) và <code>/Games/J2ME/Saves/</code> (RMS Java).</li>
 			</ol>
-			<h3 class="guide-subhead">6. Hướng dẫn tạo &amp; thêm Thú cưng ảo (Virtual Pet) mới</h3>
+			<h3 class="guide-subhead">7. Hướng dẫn tạo &amp; thêm Thú cưng ảo (Virtual Pet) mới</h3>
 			<ol class="guide-steps">
 				<li>Tạo thư mục mới theo dạng <code>/Pets/&lt;ten_pet&gt;/</code> trên thẻ nhớ microSD (ví dụ <code>/Pets/kanna/</code>).</li>
 				<li>Đặt các file ảnh <strong>PNG nền trong suốt (RGBA)</strong> theo tên hoạt ảnh:
@@ -1797,7 +1803,7 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 				<li><strong>Thêm nền phòng Pet riêng:</strong> chép ảnh <code>.png/.jpg</code> vào <code>/Pets/bg/</code> (nền tĩnh), hoặc tạo thư mục con <code>/Pets/bg/&lt;ten_nen&gt;/</code> chứa tối đa 6 frame + file <code>bg.ini</code> ghi <code>fps=4</code> (từ 1–8).</li>
 				<li>Mở app <strong>Pet</strong> → <strong>Tùy chỉnh</strong> để chọn pet hoặc nền mới. Bạn cũng có thể sửa trực tiếp thư mục pet gốc được xuất sẵn tại <code>/Pets/pikachu/</code> để phối lại màu sắc!</li>
 			</ol>
-			<h3 class="guide-subhead">7. Thêm ảnh nền, Phông chữ, PEQ &amp; Theme</h3>
+			<h3 class="guide-subhead">8. Thêm ảnh nền, Phông chữ, PEQ &amp; Theme</h3>
 			<ul class="guide-steps">
 				<li><strong>Ảnh nền:</strong> chép ảnh <code>.jpg/.png</code> (chuẩn <code>320×480</code>) vào <code>/bg/</code> rồi chọn trong <em>Cài đặt → Giao diện</em> (có xem trước ảnh).</li>
 				<li><strong>Phông chữ:</strong> chép <code>.ttf/.otf</code> vào <code>/Fonts/</code> rồi bấm <em>Quét lại phông chữ</em> (mặc định là <code>Nunito-Regular</code>).</li>
@@ -1825,6 +1831,7 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 ├── PEQ/                # Preset Parametric EQ (.txt định dạng APO)
 ├── Notes/              # Ghi chú
 ├── Screenshots/        # Ảnh chụp màn hình
+├── v3_analog_2025.upt.stock # (Tùy chọn) FW gốc để trích xuất khóa Tidal/Qobuz — xóa sau khi xong
 └── SonixLink/          # Giao diện Web UI (tự đồng bộ khi khởi động)</pre>`,
 		credits_title: "Thông tin & Đóng góp nguồn (Credits)",
 		credits_body_html: `
@@ -2195,14 +2202,20 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 				<li>In <strong>SonixLink Web UI → YouTube Music</strong>, paste and save the cookie directly onto the V3.</li>
 				<li>Tap <strong>Verify session</strong> on V3 to check device clock and cookie validity. Use the <strong>Cancel</strong> button if a track takes too long to buffer.</li>
 			</ol>
-			<h3 class="guide-subhead">4. Podcasts, Radio, Audiobooks &amp; EPUB</h3>
+			<h3 class="guide-subhead">4. Tidal &amp; Qobuz Setup from Stock Firmware (<code>v3_analog_2025.upt.stock</code>)</h3>
+			<ol class="guide-steps">
+				<li>No proprietary keys are bundled and <strong>stock firmware is never downloaded from the internet</strong>. Copy your official <code>v3_analog_2025.upt.stock</code> file to the <strong>microSD root</strong> or <code>/stock/v3_analog_2025.upt.stock</code> (also supports <code>v3_stock.upt</code>, <code>v3_original.upt</code>, <code>v3_analog_2025.upt</code> inside <code>/stock/</code> or <code>/firmware/</code>).</li>
+				<li>On the V3 Blaze, open <strong>Tidal</strong> or <strong>Qobuz</strong> and tap <strong>Set up from stock firmware</strong> — or use <strong>SonixLink Web UI → Settings → Tidal &amp; Qobuz → Extract keys from microSD</strong>.</li>
+				<li>The device extracts keys offline from <code>/usr/bin/hiby_player</code> inside your stock file, saves them to <code>streaming-keys.ini</code>, and activates immediately. You may delete <code>v3_analog_2025.upt.stock</code> afterward to free ~44 MB.</li>
+			</ol>
+			<h3 class="guide-subhead">5. Podcasts, Radio, Audiobooks &amp; EPUB</h3>
 			<ul class="guide-steps">
 				<li><strong>Podcasts:</strong> open <em>Streaming → Podcasts</em> to browse charts, subscribe to RSS feeds, download offline episodes, and set a dedicated sleep timer.</li>
 				<li><strong>Custom Radio:</strong> create <code>/radio.txt</code> on microSD (station name + stream URL per line) for <em>Radio → Custom list</em>.</li>
 				<li><strong>Audiobooks:</strong> copy audiobook folders onto microSD and run <em>Audiobooks → Scan library</em>. Resume position, bookmarks, and sleep timer are tracked automatically.</li>
 				<li><strong>EPUB E-Books:</strong> copy <code>.epub</code> files to <code>/Books/</code> and open them from the <em>Reader</em>.</li>
 			</ul>
-			<h3 class="guide-subhead">5. Adding &amp; Playing Games (GB / GBC / GBA / Java)</h3>
+			<h3 class="guide-subhead">6. Adding &amp; Playing Games (GB / GBC / GBA / Java)</h3>
 			<ol class="guide-steps">
 				<li>Place game files in the matching microSD folders:
 					<ul>
@@ -2215,7 +2228,7 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 				<li>Launch from <strong>More → Games</strong>. Open the in-game menu to <strong>Save/Load State</strong>, toggle LCD-grid filter, <strong>map V3 hardware keys</strong>, or <strong>hide/resize touch controls</strong>.</li>
 				<li>Saves flush safely with <code>fsync</code> to <code>/Games/Saves/</code> (GB/GBC/GBA) and <code>/Games/J2ME/Saves/</code> (Java RMS).</li>
 			</ol>
-			<h3 class="guide-subhead">6. Creating &amp; Adding Custom Virtual Pets</h3>
+			<h3 class="guide-subhead">7. Creating &amp; Adding Custom Virtual Pets</h3>
 			<ol class="guide-steps">
 				<li>Create a folder at <code>/Pets/&lt;pet_name&gt;/</code> on your microSD card (e.g. <code>/Pets/kanna/</code>).</li>
 				<li>Add transparent <strong>RGBA PNG</strong> sprites matching these animation names:
@@ -2233,7 +2246,7 @@ scale=2          # optional pixel scale multiplier (1–6)</pre>
 				<li><strong>Custom Pet backgrounds:</strong> drop <code>.png/.jpg</code> files in <code>/Pets/bg/</code> for static rooms, or create <code>/Pets/bg/&lt;bg_name&gt;/</code> with up to 6 frames + <code>bg.ini</code> containing <code>fps=4</code> (1–8).</li>
 				<li>Open the <strong>Pet</strong> app → <strong>Customize</strong> to switch pets/backgrounds. You can also recolor the auto-exported built-in sprite inside <code>/Pets/pikachu/</code>.</li>
 			</ol>
-			<h3 class="guide-subhead">7. Wallpapers, Fonts, PEQ &amp; Themes</h3>
+			<h3 class="guide-subhead">8. Wallpapers, Fonts, PEQ &amp; Themes</h3>
 			<ul class="guide-steps">
 				<li><strong>Wallpapers:</strong> copy <code>320×480</code> <code>.jpg/.png</code> images into <code>/bg/</code> and pick them with live previews in <em>Settings → Appearance</em>.</li>
 				<li><strong>Fonts:</strong> copy <code>.ttf/.otf</code> fonts into <code>/Fonts/</code> and tap <em>Rescan</em> (default is <code>Nunito-Regular</code>).</li>
@@ -2261,6 +2274,7 @@ scale=2          # optional pixel scale multiplier (1–6)</pre>
 ├── PEQ/                # Parametric EQ presets (APO .txt)
 ├── Notes/              # Notes
 ├── Screenshots/        # On-device screenshots
+├── v3_analog_2025.upt.stock # (Optional) Stock FW for Tidal/Qobuz key extraction — safe to delete after
 └── SonixLink/          # Web UI assets (auto-synced on boot)</pre>`,
 		credits_title: "Credits & Open-Source Attribution",
 		credits_body_html: `

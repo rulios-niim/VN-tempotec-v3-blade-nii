@@ -45,6 +45,8 @@
 #include "src/system/device/sysinfo.h"
 #include "src/system/core/utils.h"
 #include "src/system/net/wifi.h"
+#include "src/system/streaming/stockkeys.h"
+#include "src/system/streaming/streamkeys.h"
 #include "src/system/streaming/ytmusic.h"
 
 // ---------------------------------------------------------------------------
@@ -2535,7 +2537,7 @@ static void export_web_ui_to_sd(const char *root) {
 	if (snprintf(dir, sizeof(dir), "%s/SonixLink", root) >= (int)sizeof(dir)) return;
 	mkdir(dir, 0755);
 	bool refresh = false;
-	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v8", dir) < (int)sizeof(marker)) {
+	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v9", dir) < (int)sizeof(marker)) {
 		if (access(marker, F_OK) != 0) refresh = true;
 	}
 	bool have_index = false;
@@ -3004,6 +3006,9 @@ static void route_audio_get(client_t *c) {
 	buf_fmt(&b, "\"gain_count\":%d,", gain_cnt);
 	buf_fmt(&b, "\"filter\":%d,", flt_val);
 	buf_fmt(&b, "\"filter_count\":%d,", flt_cnt);
+	buf_fmt(&b, "\"nos_supported\":%s,", (!alsa_board_is_cs43131() && !alsa_board_is_ak4493()) ? "true" : "false");
+	buf_fmt(&b, "\"dre_supported\":%s,", (!alsa_board_is_cs43131() && !alsa_board_is_ak4493()) ? "true" : "false");
+	buf_fmt(&b, "\"dsd_gain\":%d,", alsa_dsd_gain_index());
 	buf_fmt(&b, "\"nos\":%s,", get_dac_nos() ? "true" : "false");
 	buf_fmt(&b, "\"dre\":%s,", get_dac_dre() ? "true" : "false");
 	buf_fmt(&b, "\"dop\":%s,", get_dac_dop() ? "true" : "false");
@@ -3061,11 +3066,44 @@ static void route_audio_set(client_t *c, const char *query) {
 	bool cfg_dirty = false;
 	char str[128] = "";
 
-	if (param_int(c, query, "gain", &iv)) set_gain_level(iv);
-	if (param_int(c, query, "filter", &iv)) set_dac_filter(iv);
-	if (param_bool(c, query, "nos", &bv)) set_dac_nos(bv ? 1 : 0);
-	if (param_bool(c, query, "dre", &bv)) set_dac_dre(bv ? 1 : 0);
-	if (param_bool(c, query, "dop", &bv)) set_dac_dop(bv ? 1 : 0);
+	bool refresh_audio_ui = false;
+	if (param_int(c, query, "gain", &iv)) {
+		int max_g = alsa_gain_level_count() - 1;
+		if (iv < 0) iv = 0;
+		if (max_g >= 0 && iv > max_g) iv = max_g;
+		set_gain_level(iv);
+		config_set_int("audio", "gain_level", iv);
+		config_set_int("audio", "high_gain", iv > 0 ? 1 : 0);
+		cfg_dirty = true;
+		refresh_audio_ui = true;
+	}
+	if (param_int(c, query, "filter", &iv)) {
+		int max_f = alsa_dac_filter_count() - 1;
+		if (iv < 0) iv = 0;
+		if (max_f >= 0 && iv > max_f) iv = max_f;
+		set_dac_filter(iv);
+		config_set_int("audio", "dac_filter", iv);
+		cfg_dirty = true;
+	}
+	if (param_bool(c, query, "nos", &bv)) {
+		set_dac_nos(bv ? 1 : 0);
+		config_set_int("audio", "dac_nos", bv ? 1 : 0);
+		cfg_dirty = true;
+	}
+	if (param_bool(c, query, "dre", &bv)) {
+		set_dac_dre(bv ? 1 : 0);
+		config_set_int("audio", "dac_dre", bv ? 1 : 0);
+		cfg_dirty = true;
+	}
+	if (param_int(c, query, "dsd_gain", &iv)) {
+		if (iv < 0) iv = 0;
+		if (iv > DSD_GAIN_MAX_DB) iv = DSD_GAIN_MAX_DB;
+		alsa_set_dsd_gain_index(iv);
+		config_set_int("audio", "dsd_gain", iv);
+		if (iv > 0) config_set_int("audio", "dsd_gain_last", iv);
+		cfg_dirty = true;
+		refresh_audio_ui = true;
+	}
 	if (param_bool(c, query, "lineout", &bv)) lineout_set(bv);
 	if (param_bool(c, query, "volume_limit", &bv)) {
 		volume_limit_set_enabled(bv);
@@ -3073,8 +3111,10 @@ static void route_audio_set(client_t *c, const char *query) {
 	}
 	if (param_bool(c, query, "gapless", &bv)) {
 		audio_set_gapless(bv);
+		config_set_int("audio", "gapless", bv ? 1 : 0);
 		cfg_dirty = true;
 	}
+	if (refresh_audio_ui) enqueue_setting("refresh_audio_ui", 1);
 	if (param_bool(c, query, "autoeq_out", &bv)) {
 		autoeq_out_set_enabled(bv);
 		cfg_dirty = true;
@@ -3478,7 +3518,8 @@ static void route_system(client_t *c, const char *query) {
 	}
 	if (strcmp(action, "screen_on") != 0 && strcmp(action, "screen_off") != 0 &&
 		strcmp(action, "screen_toggle") != 0 && strcmp(action, "screenshot") != 0 &&
-		strcmp(action, "reboot") != 0 && strcmp(action, "poweroff") != 0) {
+		strcmp(action, "reboot") != 0 && strcmp(action, "poweroff") != 0 &&
+		strcmp(action, "reload_streamkeys") != 0) {
 		buf_str(&b, "{\"ok\":false,\"error\":\"invalid_action\"}");
 		reply_json_status(c, "400 Bad Request", &b);
 		return;
@@ -3867,6 +3908,103 @@ static void route_ytmusic_logout(client_t *c) {
 	reply_json(c, &b);
 }
 
+static bool stockkeys_reload_queued;
+
+static const char *stockkeys_state_str(stockkeys_state_t st) {
+	switch (st) {
+	case STOCKKEYS_RUNNING: return "running";
+	case STOCKKEYS_FINISHED: return "finished";
+	default: return "idle";
+	}
+}
+
+static const char *stockkeys_phase_str(stockkeys_phase_t ph) {
+	switch (ph) {
+	case STOCKKEYS_PHASE_SCANNING: return "scanning";
+	case STOCKKEYS_PHASE_DOWNLOADING: return "downloading";
+	case STOCKKEYS_PHASE_EXTRACTING: return "extracting";
+	default: return "scanning";
+	}
+}
+
+static const char *stockkeys_result_str(stockkeys_result_t r) {
+	switch (r) {
+	case STOCKKEYS_OK: return "ok";
+	case STOCKKEYS_CANCELLED: return "cancelled";
+	case STOCKKEYS_NO_SOURCE_OFFLINE: return "no_source";
+	case STOCKKEYS_NO_SPACE: return "no_space";
+	case STOCKKEYS_DOWNLOAD_FAILED: return "download_failed";
+	case STOCKKEYS_EXTRACT_FAILED: return "extract_failed";
+	case STOCKKEYS_SAVE_FAILED: return "save_failed";
+	default: return "unknown";
+	}
+}
+
+static void route_stockkeys_status(client_t *c) {
+	char root[sizeof(card_root)];
+	get_card_root_copy(root, sizeof(root));
+	stockkeys_state_t st = stockkeys_state();
+	stockkeys_phase_t ph = stockkeys_phase();
+	stockkeys_result_t res = stockkeys_result();
+	const char *err = stockkeys_error_detail();
+	bool sd_cand = stockkeys_has_sd_candidate(root);
+
+	bool need_reload = false;
+	pthread_mutex_lock(&lock);
+	if (st == STOCKKEYS_FINISHED && res == STOCKKEYS_OK && !stockkeys_reload_queued) {
+		stockkeys_reload_queued = true;
+		need_reload = true;
+	}
+	pthread_mutex_unlock(&lock);
+	if (need_reload) {
+		enqueue_system_action("reload_streamkeys");
+	}
+
+	bool has_tidal = streamkeys_tidal_client_id() && streamkeys_tidal_client_secret();
+	bool has_qobuz = streamkeys_qobuz_app_id() && streamkeys_qobuz_app_secret();
+
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	buf_str(&b, "{");
+	buf_fmt(&b, "\"has_tidal\":%s,", has_tidal ? "true" : "false");
+	buf_fmt(&b, "\"has_qobuz\":%s,", has_qobuz ? "true" : "false");
+	buf_fmt(&b, "\"sd_candidate\":%s,", sd_cand ? "true" : "false");
+	buf_fmt(&b, "\"busy\":%s,", st == STOCKKEYS_RUNNING ? "true" : "false");
+	buf_json_field(&b, "state", stockkeys_state_str(st), true);
+	buf_json_field(&b, "phase", stockkeys_phase_str(ph), true);
+	buf_json_field(&b, "result", stockkeys_result_str(res), true);
+	buf_json_field(&b, "error", err ? err : "", false);
+	buf_str(&b, "}");
+	reply_json(c, &b);
+}
+
+static void route_stockkeys_extract(client_t *c) {
+	char root[sizeof(card_root)];
+	get_card_root_copy(root, sizeof(root));
+	const char *custom_url = config_get("streaming", "stock_firmware_url", NULL);
+	bool has_url = custom_url && custom_url[0] != '\0';
+
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	if (stockkeys_state() == STOCKKEYS_RUNNING) {
+		buf_str(&b, "{\"ok\":true,\"started\":false,\"busy\":true}");
+		reply_json(c, &b);
+		return;
+	}
+	if (!stockkeys_has_sd_candidate(root) && !has_url) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"no_stock_file\"}");
+		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	stockkeys_acknowledge();
+	pthread_mutex_lock(&lock);
+	stockkeys_reload_queued = false;
+	pthread_mutex_unlock(&lock);
+	bool started = stockkeys_start();
+	buf_fmt(&b, "{\"ok\":%s,\"started\":%s}", started ? "true" : "false", started ? "true" : "false");
+	reply_json(c, &b);
+}
+
 static void route_ytmusic_verify(client_t *c) {
 	ytmusic_session_info_t info;
 	bool valid = ytmusic_verify_session(&info);
@@ -4143,6 +4281,12 @@ static void serve_request(client_t *c) {
 	} else if (strcmp(target, "/api/ytmusic/verify") == 0) {
 		if (!require_auth(c, query)) return;
 		route_ytmusic_verify(c);
+	} else if (strcmp(target, "/api/stockkeys/status") == 0) {
+		if (!require_auth(c, query)) return;
+		route_stockkeys_status(c);
+	} else if (strcmp(target, "/api/stockkeys/extract") == 0) {
+		if (!require_auth(c, query)) return;
+		route_stockkeys_extract(c);
 	} else if (strcmp(target, "/api/addons") == 0) {
 		route_addons(c);
 	} else if (strcmp(target, "/api/addons/set") == 0) {

@@ -765,7 +765,7 @@ static void mp4_apply_volume_s32(int32_t *samples, size_t count, uint16_t volume
 static bool aac_fill(decoder_t *dec) {
 	aac_state_t *s = dec->impl.aac;
 
-	while (s->frame_index < s->frame_total) {
+	while (s->frame_index < s->frame_total || mp4_is_fragmented(s->mp4)) {
 		int len = mp4_read_audio_frame(s->mp4, s->frame_index, s->au, s->au_capacity);
 		if (len < 0) {
 			// The buffer was too small; the container said exactly how small,
@@ -824,7 +824,7 @@ static void alac_state_free(alac_state_t *s) {
 static bool alac_fill(decoder_t *dec) {
 	alac_state_t *s = dec->impl.alac;
 
-	while (s->frame_index < s->frame_total) {
+	while (s->frame_index < s->frame_total || mp4_is_fragmented(s->mp4)) {
 		int len = mp4_read_audio_frame(s->mp4, s->frame_index, s->au, s->au_capacity);
 		if (len < 0) {
 			uint32_t want = (uint32_t)(-len) + 256;
@@ -2163,12 +2163,21 @@ static decoder_t *decoder_open_file(const char *filepath, decode_format_t format
 		break;
 
 	case DECODE_FORMAT_AAC_MP4: {
+		// Attach growfile before opening mp4 so streaming fMP4 playback reports
+		// buffer progress and starvation cleanly.
+		if (growfile_is_growing(filepath)) {
+			dec->growing = growfile_open(filepath);
+		}
 		// The container is opened before deciding which decoder to build: .m4a
 		// and .m4b can hold either AAC or ALAC, and the sample entry is the
 		// only place that says which.
 		mp4_file_t *mp4 = mp4_open(filepath);
 		if (!mp4) {
 			fprintf(stderr, "decode: %s is not an MP4 with audio we know how to play\n", filepath);
+			if (dec->growing) {
+				growfile_close(dec->growing);
+				dec->growing = NULL;
+			}
 			free(dec);
 			return NULL;
 		}
@@ -2180,6 +2189,10 @@ static decoder_t *decoder_open_file(const char *filepath, decode_format_t format
 			alac_state_t *s = calloc(1, sizeof(*s));
 			if (!s) {
 				mp4_close(mp4);
+				if (dec->growing) {
+					growfile_close(dec->growing);
+					dec->growing = NULL;
+				}
 				free(dec);
 				return NULL;
 			}
@@ -2193,6 +2206,10 @@ static decoder_t *decoder_open_file(const char *filepath, decode_format_t format
 			s->alac = alacdec_open(cfg, cfg_len);
 			if (!s->alac) {
 				alac_state_free(s);
+				if (dec->growing) {
+					growfile_close(dec->growing);
+					dec->growing = NULL;
+				}
 				free(dec);
 				return NULL;
 			}
@@ -2207,6 +2224,10 @@ static decoder_t *decoder_open_file(const char *filepath, decode_format_t format
 			s->pcm = malloc((size_t)s->pcm_capacity_frames * (size_t)dec->channels * sizeof(int32_t));
 			if (!s->au || !s->pcm) {
 				alac_state_free(s);
+				if (dec->growing) {
+					growfile_close(dec->growing);
+					dec->growing = NULL;
+				}
 				free(dec);
 				return NULL;
 			}
@@ -2220,6 +2241,10 @@ static decoder_t *decoder_open_file(const char *filepath, decode_format_t format
 		aac_state_t *s = calloc(1, sizeof(*s));
 		if (!s) {
 			mp4_close(mp4);
+			if (dec->growing) {
+				growfile_close(dec->growing);
+				dec->growing = NULL;
+			}
 			free(dec);
 			return NULL;
 		}
@@ -2233,6 +2258,10 @@ static decoder_t *decoder_open_file(const char *filepath, decode_format_t format
 		if (!s->aac) {
 			fprintf(stderr, "decode: AAC not available (%s)\n", aacdec_last_error());
 			aac_state_free(s);
+			if (dec->growing) {
+				growfile_close(dec->growing);
+				dec->growing = NULL;
+			}
 			free(dec);
 			return NULL;
 		}
@@ -2243,6 +2272,10 @@ static decoder_t *decoder_open_file(const char *filepath, decode_format_t format
 		s->pcm = malloc(AAC_PCM_CAPACITY * sizeof(short));
 		if (!s->au || !s->pcm) {
 			aac_state_free(s);
+			if (dec->growing) {
+				growfile_close(dec->growing);
+				dec->growing = NULL;
+			}
 			free(dec);
 			return NULL;
 		}
@@ -2254,6 +2287,10 @@ static decoder_t *decoder_open_file(const char *filepath, decode_format_t format
 		if (!aac_fill(dec)) {
 			fprintf(stderr, "decode: no decodable audio in %s\n", filepath);
 			aac_state_free(s);
+			if (dec->growing) {
+				growfile_close(dec->growing);
+				dec->growing = NULL;
+			}
 			free(dec);
 			return NULL;
 		}

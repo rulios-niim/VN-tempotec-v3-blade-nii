@@ -2903,30 +2903,36 @@ static int play_sources(char out[][YTMUSIC_SOURCE_MAX], int limit) {
 		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_DIRECT);
 		return count;
 	}
-	// Two slots are kept for the device and the relay: an instance list
-	// somebody wrote must not push them out of the walk.
-	int room = limit > 2 ? limit - 2 : 1;
+	// 1. Direct InnerTube (ANDROID_VR / IOS / TV embedded / ANDROID): fastest path,
+	//    returns direct googlevideo.com URLs without slow public proxy hops.
+	if (count < limit) {
+		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_DIRECT);
+	}
+	// 2. Imported browser cookie session (WEB_REMIX).
 	char cookie[YTMUSIC_COOKIE_MAX];
 	ytmusic_session_cookie(cookie, sizeof(cookie));
 	bool have_session = cookie[0] != '\0';
 	memset(cookie, 0, sizeof(cookie));
-	if (have_session && count < room) {
+	if (have_session && count < limit) {
 		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_WEB);
 	}
-	char bases[YTMUSIC_SOURCES_MAX][YTMUSIC_SOURCE_MAX];
-	int instances = ytmusic_instance_bases(bases, YTMUSIC_SOURCES_MAX);
-	// The built-in list is a guess at what might be up today; when it is the
-	// list in use, a few tries is enough to know. A list somebody wrote
-	// themselves is tried whole, because each entry there is a machine they
-	// chose.
-	if (!config_get("ytmusic", "instances", "")[0] && instances > YTMUSIC_INSTANCE_TRIES) {
-		instances = YTMUSIC_INSTANCE_TRIES;
+	// 3. Optional self-hosted LAN relay (only if configured).
+	char relay_base[256] = "";
+	if (relay_base_address(relay_base, sizeof(relay_base)) && count < limit) {
+		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_RELAY);
 	}
-	for (int i = 0; i < instances && count < room; i++) {
-		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%.*s", YTMUSIC_SOURCE_MAX - 1, bases[i]);
+	// 4. Custom Invidious instances ONLY if the user explicitly configured or pinned them.
+	//    Dead public built-in Invidious servers are skipped by default to avoid long stalls.
+	bool custom_instances = config_get("ytmusic", "instances", "")[0] != '\0';
+	bool pinned_instance = (source[0] != '\0' && strcmp(source, "auto") != 0 &&
+							strcmp(source, "direct") != 0 && strcmp(source, "relay") != 0);
+	if (custom_instances || pinned_instance) {
+		char bases[YTMUSIC_SOURCES_MAX][YTMUSIC_SOURCE_MAX];
+		int instances = ytmusic_instance_bases(bases, YTMUSIC_SOURCES_MAX);
+		for (int i = 0; i < instances && count < limit; i++) {
+			snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%.*s", YTMUSIC_SOURCE_MAX - 1, bases[i]);
+		}
 	}
-	if (count < limit) snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_DIRECT);
-	if (count < limit) snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_RELAY);
 	return count;
 }
 
@@ -2970,33 +2976,33 @@ bool ytmusic_audio_url(const char *video_id, char *url, size_t url_size,
 		fprintf(stderr, "ytmusic: %.11s: %s had nothing (%s)\n", video_id, label,
 				reason[0] ? reason : "no reason given");
 	}
-	// Every built-in source failed. Try the live Invidious directory -- it
-	// returns API-enabled instances verified by the project, so a player with
-	// a fully stale list can still recover without a firmware update.
-	int dir_count = fetch_directory_instances();
-	if (dir_count > 0) {
-		pthread_mutex_lock(&directory_lock);
-		for (int i = 0; i < dir_count && i < YTMUSIC_SOURCES_MAX; i++) {
-			char dir_source[YTMUSIC_SOURCE_MAX];
-			snprintf(dir_source, sizeof(dir_source), "%s", directory_instances[i]);
-			pthread_mutex_unlock(&directory_lock);
-
-			char label[YTMUSIC_SOURCE_MAX], reason[192] = "";
-			source_label(dir_source, label, sizeof(label));
-			if (resolve_via(dir_source, video_id, url, url_size, duration, title, title_size,
-							artist, artist_size, relay_proxied, NULL, my_gen, reason, sizeof(reason))) {
-				printf("ytmusic: %.11s: %s (from directory) served it\n", video_id, label);
-				return true;
-			}
-			url[0] = '\0';
-			if (relay_proxied) *relay_proxied = false;
-			if (reason[0]) snprintf(last, sizeof(last), "%s", reason);
-			fprintf(stderr, "ytmusic: %.11s: %s (directory) had nothing (%s)\n", video_id, label,
-					reason[0] ? reason : "no reason given");
-
+	// Only query the live Invidious directory if the user explicitly configured custom instances.
+	if (config_get("ytmusic", "instances", "")[0] != '\0') {
+		int dir_count = fetch_directory_instances();
+		if (dir_count > 0) {
 			pthread_mutex_lock(&directory_lock);
+			for (int i = 0; i < dir_count && i < YTMUSIC_SOURCES_MAX; i++) {
+				char dir_source[YTMUSIC_SOURCE_MAX];
+				snprintf(dir_source, sizeof(dir_source), "%s", directory_instances[i]);
+				pthread_mutex_unlock(&directory_lock);
+
+				char label[YTMUSIC_SOURCE_MAX], reason[192] = "";
+				source_label(dir_source, label, sizeof(label));
+				if (resolve_via(dir_source, video_id, url, url_size, duration, title, title_size,
+								artist, artist_size, relay_proxied, NULL, my_gen, reason, sizeof(reason))) {
+					printf("ytmusic: %.11s: %s (from directory) served it\n", video_id, label);
+					return true;
+				}
+				url[0] = '\0';
+				if (relay_proxied) *relay_proxied = false;
+				if (reason[0]) snprintf(last, sizeof(last), "%s", reason);
+				fprintf(stderr, "ytmusic: %.11s: %s (directory) had nothing (%s)\n", video_id, label,
+						reason[0] ? reason : "no reason given");
+
+				pthread_mutex_lock(&directory_lock);
+			}
+			pthread_mutex_unlock(&directory_lock);
 		}
-		pthread_mutex_unlock(&directory_lock);
 	}
 
 	set_error(error, error_size, last[0] ? last : "ytmusic_no_source");
@@ -3148,17 +3154,13 @@ static void mark_complete(const char *path, bool done) {
 	}
 }
 
-// Google throttles one long transfer of a media URL to about 32 KB/s -- a
-// three-megabyte track then takes two minutes before a note comes out of the
-// player -- while the same bytes asked for a few hundred kilobytes at a time
-// arrive at the link's own speed. So the download is chunked, and one long
-// transfer is kept as the fallback for a server that ignores Range.
-#define YTMUSIC_CHUNK (256 * 1024)
-// The first chunk of a stream, smaller than the rest: playback starts on the
-// one that carries the index and the first frames, and at a public instance's
-// pace the difference between this and a full chunk is the difference between
-// a couple of seconds of card and five.
-#define YTMUSIC_FIRST_CHUNK (96 * 1024)
+// Google throttles one long transfer of a media URL to about 32 KB/s, while
+// Range requests arrive at full Wi-Fi speed. 1 MiB chunks avoid throttling
+// while cutting per-track TLS handshakes by 4x compared to 256 KiB chunks.
+#define YTMUSIC_CHUNK (1024 * 1024)
+// First chunk (192 KiB ≈ 10-12 s of AAC-128): large enough to hold ftyp +
+// moov + sidx + the first moof/mdat fragment so playback begins immediately.
+#define YTMUSIC_FIRST_CHUNK (192 * 1024)
 // How long the transfer tolerates a server that answers but sends nothing.
 // A 206 with an empty body is the instance's own upstream pausing, not the end
 // of the file: a minute of it is a failure, anything shorter is buffering.
@@ -3273,12 +3275,41 @@ typedef struct {
 // The reader walks the same boxes again when it opens the file (mp4.c) and
 // waits there for a partial one; this copy exists so the player is not started
 // -- sheet, artwork, transport -- into a file that cannot be opened yet.
+static bool moov_has_mvex(FILE *f, uint64_t start, uint64_t end) {
+	uint64_t pos = start;
+	while (pos + 8 <= end) {
+		if (fseek(f, (long)pos, SEEK_SET) != 0) break;
+		unsigned char head[16];
+		if (fread(head, 1, 8, f) != 8) break;
+		uint64_t size = ((uint64_t)head[0] << 24) | ((uint64_t)head[1] << 16) |
+						((uint64_t)head[2] << 8) | (uint64_t)head[3];
+		uint64_t header = 8;
+		if (size == 1) {
+			if (fread(head + 8, 1, 8, f) != 8) break;
+			size = ((uint64_t)head[8] << 56) | ((uint64_t)head[9] << 48) |
+				   ((uint64_t)head[10] << 40) | ((uint64_t)head[11] << 32) |
+				   ((uint64_t)head[12] << 24) | ((uint64_t)head[13] << 16) |
+				   ((uint64_t)head[14] << 8) | (uint64_t)head[15];
+			header = 16;
+		} else if (size == 0) {
+			break;
+		}
+		if (size < header || pos + size > end) break;
+		if (memcmp(head + 4, "mvex", 4) == 0) return true;
+		pos += size;
+	}
+	return false;
+}
+
 static bool moov_arrived(const char *path) {
 	FILE *f = fopen(path, "rb");
 	if (!f) {
 		return false;
 	}
 	bool ready = false;
+	bool have_moov = false;
+	bool is_frag = false;
+	bool have_moof = false;
 	if (fseek(f, 0, SEEK_END) == 0) {
 		long total = ftell(f);
 		uint64_t pos = 0;
@@ -3309,7 +3340,27 @@ static bool moov_arrived(const char *path) {
 				break;
 			}
 			if (memcmp(head + 4, "moov", 4) == 0) {
-				ready = pos + size <= (uint64_t)total;
+				if (pos + size > (uint64_t)total) {
+					break; // moov still arriving
+				}
+				have_moov = true;
+				is_frag = moov_has_mvex(f, pos + header, pos + size);
+				if (!is_frag) {
+					ready = true;
+					break;
+				}
+			} else if (have_moov && is_frag && memcmp(head + 4, "moof", 4) == 0) {
+				if (pos + size > (uint64_t)total) {
+					break;
+				}
+				have_moof = true;
+			} else if (have_moof && memcmp(head + 4, "mdat", 4) == 0) {
+				uint64_t mdat_body = pos + header;
+				uint64_t mdat_end = pos + size;
+				uint64_t need_bytes = (size - header) < 4096 ? (size - header) : 4096;
+				if ((uint64_t)total >= mdat_body + need_bytes || (uint64_t)total >= mdat_end) {
+					ready = true;
+				}
 				break;
 			}
 			pos += size;
@@ -3827,10 +3878,11 @@ static void save_cover(const char *audio_path, const char *thumb_url) {
 	if (dot) *dot = '\0';
 	if (strlen(cover) + 5 >= sizeof(cover)) return;
 	snprintf(cover + strlen(cover), sizeof(cover) - strlen(cover), ".jpg");
+	if (access(cover, R_OK) == 0) return;
 	char *body = NULL;
 	size_t len = 0;
 	pthread_mutex_lock(&request_lock);
-	bool got = http_get_ex(url, NULL, false, &body, &len, YTMUSIC_COVER_MAX, YTMUSIC_TIMEOUT, NULL);
+	bool got = http_get_ex(url, NULL, false, &body, &len, YTMUSIC_COVER_MAX, 3, NULL);
 	pthread_mutex_unlock(&request_lock);
 	if (!got || !body || len < 1024) {
 		fprintf(stderr, "ytmusic: the cover was not fetched (%.96s)\n", url);
@@ -3966,11 +4018,9 @@ static bool download_for_playback(const ytmusic_track_t *track, char *path, size
 			}
 			if (resume_from == 0) {
 				hook->path = final;
-				// YouTube DASH audio arrives as fragmented MP4 which the decoder
-				// cannot parse until remuxed. Defer playback start until the full
-				// download completes and the remuxer has run. The ready callback
-				// fires from the "landed" block after remux.
-				hook->ready_at = UINT64_MAX;
+				// mp4.c now reads fragmented MP4 (moof/mdat) natively via growfile,
+				// so playback begins as soon as the first buffered chunk lands.
+				hook->ready_at = stream_threshold(expected);
 				// Announced before the first byte, because the reader registers
 				// itself from the player the moment playback starts, and an
 				// unannounced path is an ordinary -- empty -- file to it.
@@ -4090,12 +4140,14 @@ static bool download_for_playback(const ytmusic_track_t *track, char *path, size
 			if (rename(part, final) != 0) landed = false;
 		}
 		if (landed) {
-			// YouTube DASH audio arrives as fragmented MP4 which the device's
-			// decoder cannot parse. Remux to progressive MP4 before handing
-			// the file to the player.
-			extern bool fmp4_remux(const char *path);
-			if (fmp4_remux(final)) {
-				printf("ytmusic: %.11s: remuxed fMP4 to progressive MP4\n", track->id);
+			// Only remux in-place for explicit offline downloads ("Save to card").
+			// During live streaming playback, mp4.c reads the fMP4 fragments directly
+			// so we never rewrite the file under the active decoder.
+			if (!streaming) {
+				extern bool fmp4_remux(const char *path);
+				if (fmp4_remux(final)) {
+					printf("ytmusic: %.11s: remuxed fMP4 to progressive MP4\n", track->id);
+				}
 			}
 			write_playback_tags(final, track);
 			save_cover(final, track->thumbnail);

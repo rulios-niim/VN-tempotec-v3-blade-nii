@@ -162,10 +162,21 @@
                 <select class="field" id="aud-filter"></select>
               </div>
             </div>
-            <div class="toggle-list">
-              <label class="toggle-row"><span>Chế độ NOS (Không lấy mẫu dư)</span><input type="checkbox" class="sw" id="aud-nos"></label>
-              <label class="toggle-row"><span>DRE (Mở rộng dải động)</span><input type="checkbox" class="sw" id="aud-dre"></label>
-              <label class="toggle-row"><span>DoP (DSD qua PCM)</span><input type="checkbox" class="sw" id="aud-dop"></label>
+            <div class="field-group" style="margin-top:10px">
+              <label class="field-label" for="aud-dsdgain">Bù âm lượng DSD (DSD Gain)</label>
+              <select class="field" id="aud-dsdgain">
+                <option value="0">0 dB (Tắt)</option>
+                <option value="1">+1 dB</option>
+                <option value="2">+2 dB</option>
+                <option value="3">+3 dB</option>
+                <option value="4">+4 dB</option>
+                <option value="5">+5 dB</option>
+                <option value="6">+6 dB</option>
+              </select>
+            </div>
+            <div class="toggle-list" style="margin-top:8px">
+              <label class="toggle-row" id="row-aud-nos"><span>Chế độ NOS (Không lấy mẫu dư)</span><input type="checkbox" class="sw" id="aud-nos"></label>
+              <label class="toggle-row" id="row-aud-dre"><span>DRE (Mở rộng dải động)</span><input type="checkbox" class="sw" id="aud-dre"></label>
               <label class="toggle-row"><span>Ngõ ra Line-Out (cố định mức)</span><input type="checkbox" class="sw" id="aud-lineout"></label>
               <label class="toggle-row"><span>Giới hạn âm lượng bảo vệ tai</span><input type="checkbox" class="sw" id="aud-vollimit"></label>
               <label class="toggle-row"><span>Phát liền mạch (Gapless)</span><input type="checkbox" class="sw" id="aud-gapless"></label>
@@ -472,6 +483,24 @@
                 <div class="yt-msg hidden" id="yt-cfg-msg"></div>
               </div>
             </details>
+          </div>
+
+          <!-- Tidal & Qobuz Stock Keys Card -->
+          <div class="card" id="stockkeys-card">
+            <div class="yt-head">
+              <h3>Tidal &amp; Qobuz (Khóa từ Firmware gốc)</h3>
+              <span class="yt-badge" id="sk-sd-badge">Đang kiểm tra…</span>
+            </div>
+            <p class="hint" style="margin-top:0">
+              V3 Blade Nii không kèm sẵn khóa độc quyền Tidal/Qobuz. Chép tệp firmware gốc <code>v3_analog_2025.upt.stock</code> vào <strong>thư mục gốc thẻ nhớ microSD</strong> (hoặc <code>/stock/</code>), sau đó bấm nút bên dưới để trích xuất ngoại tuyến trực tiếp trên máy (không cần tải từ internet).
+            </p>
+            <div class="kv"><span>Khóa Tidal</span><strong id="sk-tidal-badge">--</strong></div>
+            <div class="kv"><span>Khóa Qobuz</span><strong id="sk-qobuz-badge">--</strong></div>
+            <div class="yt-actions">
+              <button class="action-btn" id="btn-sk-extract" type="button">Trích xuất khóa từ thẻ microSD</button>
+              <button class="btn-soft" id="btn-sk-refresh" type="button">Kiểm tra lại</button>
+            </div>
+            <div class="yt-msg hidden" id="sk-msg"></div>
           </div>
         </div>
       </div>

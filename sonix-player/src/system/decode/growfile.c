@@ -292,6 +292,57 @@ size_t growfile_read(growfile_t *g, void *out, size_t bytes) {
 	return got;
 }
 
+size_t growfile_read_at(growfile_t *g, long offset, void *out, size_t bytes) {
+	if (!g || !out || offset < 0 || bytes == 0) {
+		return 0;
+	}
+
+	if (growfile_is_growing(g->path)) {
+		long need = offset + (long)bytes;
+		long available = wait_for_bytes(g, need);
+		if (available >= 0 && available < need) {
+			g->starved = true;
+		}
+	}
+
+	clearerr(g->f);
+	if (fseek(g->f, offset, SEEK_SET) != 0) {
+		return 0;
+	}
+	g->pos = offset;
+
+	size_t got = fread(out, 1, bytes, g->f);
+	g->pos += (long)got;
+	if (got == bytes) {
+		return got;
+	}
+
+	if (growfile_is_growing(g->path)) {
+		g->starved = true;
+	}
+	while (got < bytes) {
+		if (reader_abort_cb && reader_abort_cb()) {
+			break;
+		}
+		long need = g->pos + (long)(bytes - got);
+		long available = wait_for_bytes(g, need);
+		if (available < 0 || available <= g->pos) {
+			break;
+		}
+		clearerr(g->f);
+		if (fseek(g->f, g->pos, SEEK_SET) != 0) {
+			break;
+		}
+		size_t more = fread((char *)out + got, 1, bytes - got, g->f);
+		if (more == 0) {
+			break;
+		}
+		got += more;
+		g->pos += (long)more;
+	}
+	return got;
+}
+
 bool growfile_seek(growfile_t *g, long offset, int origin) {
 	if (!g) {
 		return false;

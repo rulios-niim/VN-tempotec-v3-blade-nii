@@ -13,6 +13,7 @@
 #include "src/gui/shell/toast.h"
 #include "src/gui/wireless/wifisettings.h"
 #include "src/system/addons/addons.h"
+#include "src/system/core/config.h"
 #include "src/system/core/lang.h"
 #include "src/system/device/power.h"
 #include "src/system/device/system.h"
@@ -47,6 +48,11 @@ static bool wifi_ready(void) {
 	wifi_get_status(&st);
 	return st.state == WIFI_STATE_CONNECTED && st.ip[0] != '\0';
 #endif
+}
+
+static bool has_custom_stock_url(void) {
+	const char *u = config_get("streaming", "stock_firmware_url", NULL);
+	return u && u[0] != '\0';
 }
 
 static void veil_cb(lv_event_t *e) { (void)e; }
@@ -272,7 +278,7 @@ static void start_setup_cb(lv_event_t *e) {
 		return;
 	}
 
-	if (!wifi_ready() && !stockkeys_has_sd_candidate(storage_sd_root())) {
+	if (!stockkeys_has_sd_candidate(storage_sd_root()) && !(has_custom_stock_url() && wifi_ready())) {
 		gui_notify_popup(tr("stock_keys_need_wifi_or_sd"));
 		return;
 	}
@@ -313,7 +319,7 @@ void stockkeys_ui_populate_missing(lv_obj_t *home_container, void (*on_ready)(vo
 	lv_obj_t *setup_row = settingsrow_action(home_container, "setup_from_stock_firmware", start_setup_cb, NULL);
 	lv_obj_set_style_margin_top(setup_row, bp_pick(10, 14), 0);
 
-	if (!wifi_ready() && !stockkeys_has_sd_candidate(storage_sd_root())) {
+	if (has_custom_stock_url() && !wifi_ready() && !stockkeys_has_sd_candidate(storage_sd_root())) {
 		settingsrow_add(home_container, "wi_fi_settings", NULL, open_wifi_cb, NULL);
 	}
 }

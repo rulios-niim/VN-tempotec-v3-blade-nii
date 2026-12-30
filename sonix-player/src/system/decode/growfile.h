@@ -78,6 +78,10 @@ void growfile_close(growfile_t *g);
 // really ended or the download died.
 size_t growfile_read(growfile_t *g, void *out, size_t bytes);
 
+// Reads up to `bytes` starting at `offset`, waiting for data if the file is
+// still growing (honoring reader_abort_cb and setting the starved flag).
+size_t growfile_read_at(growfile_t *g, long offset, void *out, size_t bytes);
+
 // Seeks. `origin` 0 = from the start, 1 = from the current position. Waits if
 // the destination has not arrived yet. False when it cannot be reached.
 bool growfile_seek(growfile_t *g, long offset, int origin);

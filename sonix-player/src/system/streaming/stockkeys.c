@@ -23,7 +23,7 @@
 #include "src/system/net/wifi.h"
 #include "src/system/streaming/streamkeys.h"
 
-#define DEFAULT_OTA_REPO "mr-f0xx/sonix-player-tempotec-v1"
+#define DEFAULT_OTA_REPO "rulios-niim/VN-tempotec-v3-blade-nii"
 
 // Known size of the bundled V1 1.3 split archive (2 * 18,191,074 bytes), used
 // as an initial progress bar estimate before Content-Length headers arrive.
@@ -2096,13 +2096,17 @@ static bool scan_card_for_stock(const char *card_root, bool include_generic_root
 	}
 
 	static const char *const EXPLICIT_ROOT_NAMES[] = {
+		"v3_analog_2025.upt.stock", "v3_stock.upt", "v3_blaze_stock.upt", "v3_original.upt",
+		"v3_analog_2025_stock.upt", "v3_stock.zip", "v3_analog_2025.zip",
 		"hiby_player", "rootfs.squashfs", "v1_stock.upt", "v1_original.upt", "v1_stock.zip", "v1.zip.part1",
 	};
 	static const char *const EXTRA_ROOT_NAMES[] = {
-		"v1.zip", "v1.upt",
+		"v3_analog_2025.upt", "v1.zip", "v1.upt",
 	};
 	static const char *const SUBDIRS[] = {"stock", "firmware"};
 	static const char *const SUBDIR_NAMES[] = {
+		"v3_analog_2025.upt.stock", "v3_analog_2025.upt", "v3_stock.upt", "v3_blaze_stock.upt",
+		"v3_original.upt", "v3_analog_2025_stock.upt", "v3_stock.zip", "v3_analog_2025.zip",
 		"hiby_player", "rootfs.squashfs", "v1_stock.upt", "v1_original.upt", "v1.upt", "v1.zip.part1", "v1.zip",
 	};
 
@@ -2364,6 +2368,11 @@ static void *worker_main(void *unused) {
 	}
 
 	if (!extracted) {
+		const char *custom_url = config_get("streaming", "stock_firmware_url", NULL);
+		if (!custom_url || !custom_url[0]) {
+			finish_worker(STOCKKEYS_NO_SOURCE_OFFLINE, NULL);
+			return NULL;
+		}
 		if (!wifi_connected_now()) {
 			finish_worker(STOCKKEYS_NO_SOURCE_OFFLINE, NULL);
 			return NULL;
@@ -2378,32 +2387,14 @@ static void *worker_main(void *unused) {
 		http_parts_feed_t hf;
 		memset(&hf, 0, sizeof(hf));
 
-		const char *custom_url = config_get("streaming", "stock_firmware_url", NULL);
-		if (custom_url && custom_url[0]) {
-			snprintf(url0, sizeof(url0), "%s", custom_url);
-			hf.urls[0] = url0;
-			hf.url_count = 1;
-			size_t ulen = strlen(url0);
-			if (ulen > 6 && strcasecmp(url0 + ulen - 6, ".part1") == 0) {
-				snprintf(url1, sizeof(url1), "%.*s.part2", (int)(ulen - 6), url0);
-				hf.urls[1] = url1;
-				hf.url_count = 2;
-			}
-		} else {
-			const char *repo = sysinfo_ota_repo();
-			if (!repo || !repo[0]) {
-				repo = DEFAULT_OTA_REPO;
-			}
-			snprintf(url0, sizeof(url0),
-					 "https://raw.githubusercontent.com/%s/main/sonix-packer/firmware-input/v1.zip.part1", repo);
-			snprintf(url1, sizeof(url1),
-					 "https://raw.githubusercontent.com/%s/main/sonix-packer/firmware-input/v1.zip.part2", repo);
-			hf.urls[0] = url0;
+		snprintf(url0, sizeof(url0), "%s", custom_url);
+		hf.urls[0] = url0;
+		hf.url_count = 1;
+		size_t ulen = strlen(url0);
+		if (ulen > 6 && strcasecmp(url0 + ulen - 6, ".part1") == 0) {
+			snprintf(url1, sizeof(url1), "%.*s.part2", (int)(ulen - 6), url0);
 			hf.urls[1] = url1;
 			hf.url_count = 2;
-			pthread_mutex_lock(&lock);
-			progress_total = BUNDLED_PART_SIZE_EST * 2L;
-			pthread_mutex_unlock(&lock);
 		}
 
 		char tmp_upt[560];
@@ -2456,6 +2447,7 @@ static void *worker_main(void *unused) {
 		return NULL;
 	}
 
+	(void)streamkeys_reload(card_root);
 	finish_worker(STOCKKEYS_OK, NULL);
 	return NULL;
 }

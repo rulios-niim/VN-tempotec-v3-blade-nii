@@ -22,7 +22,9 @@
 #include "src/gui/library/medialist.h"
 #include "src/gui/library/playlistpage.h"
 #include "src/gui/settings/musicsettings.h"
+#include "src/gui/settings/screensaver.h"
 #include "src/gui/shell/toast.h"
+#include "src/gui/shell/topbar.h"
 #include "src/gui/nowplaying/player.h"
 #include "src/gui/nowplaying/trackmenu.h"
 #include "src/gui/shell/settingsrow.h"
@@ -30,6 +32,7 @@
 #include "src/gui/shell/theme.h"
 #include "src/gui/wireless/wifisettings.h"
 #include "src/gui/bluetooth/btsettings.h"
+#include "src/system/addons/addons.h"
 #include "src/system/audio/alsa-controls.h"
 #include "src/system/audio/audio.h"
 #include "src/system/audio/replaygain.h"
@@ -39,13 +42,18 @@
 #include "src/system/device/led.h"
 #include "src/system/device/power.h"
 #include "src/system/device/screenshot.h"
+#include "src/system/device/system.h"
 #include "src/system/device/usb.h"
+#include "src/system/lastfm/lastfm.h"
 #include "src/system/playback/device_state.h"
 #include "src/system/core/lang.h"
 #include "src/system/library/library.h"
 #include "src/system/library/playlists.h"
 #include "src/system/playback/playlist.h"
 #include "src/system/remote/sonixlink.h"
+#include "src/system/streaming/qobuz.h"
+#include "src/system/streaming/streamkeys.h"
+#include "src/system/streaming/tidal.h"
 #include "src/system/net/wifi.h"
 
 lv_obj_t *sonixlink_screen;
@@ -734,13 +742,22 @@ static void apply_command(const sonixlink_command_t *cmd) {
 		} else if (strcmp(key, "rotation") == 0) {
 			if (val == 0 || val == 90 || val == 180 || val == 270) {
 				config_set_int("screen", "rotation", val);
+				config_set_int("screen", "rotate_180", val == 180 ? 1 : 0);
+				display_set_rotation(val);
 			}
 		} else if (strcmp(key, "battery_percent") == 0) {
 			config_set_int("screen", "battery_percent", val ? 1 : 0);
+			topbar_set_battery_percent(val != 0);
 		} else if (strcmp(key, "clock_pos") == 0) {
-			if (val >= 0 && val <= 2) config_set_int("screen", "clock_pos", val);
+			if (val >= 0 && val <= 2) {
+				config_set_int("screen", "clock_pos", val);
+				topbar_set_clock_position(val);
+			}
 		} else if (strcmp(key, "screensaver") == 0) {
 			config_set_bool("screen", "screensaver", val != 0);
+			screensaver_set_enabled(val != 0);
+		} else if (strcmp(key, "refresh_audio_ui") == 0) {
+			topbar_refresh_volume(get_volume_percent());
 		} else if (strcmp(key, "fade") == 0) {
 			config_set_bool("audio", "fade", val != 0);
 			audio_set_fade(val != 0, (int)config_get_int("audio", "fade_seconds", 3));
@@ -778,6 +795,11 @@ static void apply_command(const sonixlink_command_t *cmd) {
 			power_toggle_screen();
 		} else if (strcmp(act, "screenshot") == 0) {
 			screenshot_request();
+		} else if (strcmp(act, "reload_streamkeys") == 0) {
+			(void)streamkeys_reload(storage_sd_root());
+			if (addons_enabled("qobuz")) qobuz_init();
+			if (addons_enabled("tidal")) tidal_init();
+			if (addons_enabled("lastfm")) lastfm_init();
 		} else if (strcmp(act, "reboot") == 0) {
 			config_save();
 			logging_flush();

@@ -1,4 +1,5 @@
 #include "mp4.h"
+#include "src/system/decode/growfile.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -81,17 +82,49 @@ typedef struct {
 	uint32_t avg_bitrate;
 	uint32_t max_bitrate;
 
+	uint32_t trex_default_duration;
+	uint32_t trex_default_size;
+
 	uint32_t chap_id; // the text track this one takes its chapters from
 } track_t;
 
+typedef struct {
+	uint64_t first_offset; // file offset of sample 0 in this fragment
+	uint32_t first_index;  // global sample index of sample 0
+	uint32_t count;		   // samples in this fragment
+	uint64_t start_ticks;  // media ticks at sample 0
+	uint64_t dur_ticks;	   // total media ticks in this fragment
+	uint32_t default_dur;  // used when durs == NULL
+	uint32_t *sizes;	   // per-sample byte sizes
+	uint32_t *durs;		   // optional per-sample durations; NULL when uniform
+} mp4_frag_t;
+
 struct mp4_file {
 	int fd;
+	growfile_t *growing;
 	uint64_t file_size;
 
 	track_t tracks[MAX_TRACKS];
 	int track_count;
 	int audio; // index into tracks, -1 when none
 	uint32_t movie_timescale; // mvhd
+	uint64_t movie_duration;  // mvhd
+	uint64_t mvex_duration;	  // mehd (in movie_timescale)
+	double sidx_duration_secs;
+	bool has_mvex;
+	bool fragmented;
+	uint64_t moov_end;
+	uint64_t fmp4_scan_pos;
+	bool fmp4_eof;
+	uint32_t trex_fallback_id;
+	uint32_t trex_fallback_dur;
+	uint32_t trex_fallback_size;
+	mp4_frag_t *frags;
+	int frag_count;
+	int frag_cap;
+	uint32_t fmp4_sample_count;
+	uint64_t fmp4_total_ticks;
+	int seq_frag;
 	char itunsmpb[160];		  // ----:iTunSMPB, whole
 	char itunnorm[160];		  // ----:iTunNORM, whole
 
@@ -150,6 +183,12 @@ struct mp4_file {
 // ---------------------------------------------------------------------------
 
 static bool read_at(const mp4_file_t *m, uint64_t off, void *buf, size_t len) {
+	if (len == 0) {
+		return true;
+	}
+	if (m->growing) {
+		return growfile_read_at(m->growing, (long)off, buf, len) == len;
+	}
 	size_t done = 0;
 	while (done < len) {
 		ssize_t n = pread(m->fd, (char *)buf + done, len - done, (off_t)(off + done));
@@ -907,6 +946,440 @@ static int chapter_compare(const void *a, const void *b) {
 }
 
 // ---------------------------------------------------------------------------
+// fragmented MP4 (DASH fMP4: mvex/trex/sidx + moof/mdat)
+// ---------------------------------------------------------------------------
+
+static void fmp4_parse_sidx(mp4_file_t *m, uint64_t content, uint64_t body_size) {
+	if (body_size < 24 || m->sidx_duration_secs > 0.0) {
+		return;
+	}
+	unsigned char head[32];
+	size_t hdr_need = 24;
+	if (!read_at(m, content, head, 4)) {
+		return;
+	}
+	uint8_t ver = head[0];
+	hdr_need = (ver == 1) ? 32 : 24;
+	if (body_size < hdr_need || !read_at(m, content, head, hdr_need)) {
+		return;
+	}
+	uint32_t timescale = be32(head + 8);
+	uint16_t ref_count = be16(head + hdr_need - 2);
+	if (timescale == 0 || ref_count == 0) {
+		return;
+	}
+	uint64_t off = content + hdr_need;
+	uint64_t total_dur = 0;
+	for (uint16_t i = 0; i < ref_count; i++) {
+		if (off + 12 > content + body_size) {
+			break;
+		}
+		unsigned char ent[12];
+		if (!read_at(m, off, ent, 12)) {
+			break;
+		}
+		total_dur += be32(ent + 4);
+		off += 12;
+	}
+	if (total_dur > 0) {
+		m->sidx_duration_secs = (double)total_dur / (double)timescale;
+	}
+}
+
+static uint32_t fmp4_find_child_mem(const unsigned char *buf, size_t len, size_t start, uint32_t want,
+									size_t *out_body_off, size_t *out_body_len, size_t *out_next) {
+	size_t pos = start;
+	while (pos + 8 <= len) {
+		uint32_t sz = be32(buf + pos);
+		uint32_t tp = be32(buf + pos + 4);
+		size_t hdr = 8;
+		uint64_t full = sz;
+		if (sz == 1) {
+			if (pos + 16 > len) return 0;
+			full = be64(buf + pos + 8);
+			hdr = 16;
+		} else if (sz == 0) {
+			full = len - pos;
+		}
+		if (full < hdr || pos + full > len) return 0;
+		if (tp == want) {
+			if (out_body_off) *out_body_off = pos + hdr;
+			if (out_body_len) *out_body_len = (size_t)(full - hdr);
+			if (out_next) *out_next = (size_t)(pos + full);
+			return tp;
+		}
+		pos += (size_t)full;
+	}
+	return 0;
+}
+
+static bool fmp4_push_frag(mp4_file_t *m, const mp4_frag_t *frag) {
+	if (m->frag_count >= m->frag_cap) {
+		int next_cap = m->frag_cap ? m->frag_cap * 2 : 32;
+		mp4_frag_t *grown = realloc(m->frags, (size_t)next_cap * sizeof(*grown));
+		if (!grown) {
+			return false;
+		}
+		m->frags = grown;
+		m->frag_cap = next_cap;
+	}
+	m->frags[m->frag_count++] = *frag;
+	m->fmp4_sample_count += frag->count;
+	m->fmp4_total_ticks += frag->dur_ticks;
+	return true;
+}
+
+static bool fmp4_read_next_fragment(mp4_file_t *m) {
+	if (!m || !m->fragmented || m->fmp4_eof || m->audio < 0) {
+		return false;
+	}
+	const track_t *t = &m->tracks[m->audio];
+	uint64_t pos = m->fmp4_scan_pos;
+
+	for (int iter = 0; iter < 128; iter++) {
+		if (!m->growing && pos + 8 > m->file_size) {
+			m->fmp4_eof = true;
+			return false;
+		}
+		unsigned char head[16];
+		if (!read_at(m, pos, head, 8)) {
+			m->fmp4_eof = true;
+			return false;
+		}
+		uint64_t sz = be32(head);
+		uint32_t tp = be32(head + 4);
+		uint64_t hdr = 8;
+		if (sz == 1) {
+			if (!read_at(m, pos + 8, head + 8, 8)) {
+				m->fmp4_eof = true;
+				return false;
+			}
+			sz = be64(head + 8);
+			hdr = 16;
+		} else if (sz == 0) {
+			if (m->growing) {
+				m->fmp4_eof = true;
+				return false;
+			}
+			sz = m->file_size - pos;
+		}
+		if (sz < hdr || (!m->growing && pos + sz > m->file_size)) {
+			m->fmp4_eof = true;
+			return false;
+		}
+		uint64_t box_body = pos + hdr;
+		uint64_t box_body_len = sz - hdr;
+		uint64_t box_next = pos + sz;
+
+		if (tp == FOURCC('s', 'i', 'd', 'x')) {
+			fmp4_parse_sidx(m, box_body, box_body_len);
+			pos = box_next;
+			m->fmp4_scan_pos = pos;
+			continue;
+		}
+		if (tp != FOURCC('m', 'o', 'o', 'f')) {
+			pos = box_next;
+			m->fmp4_scan_pos = pos;
+			continue;
+		}
+
+		// Found moof: load body and locate matching traf + following mdat.
+		if (box_body_len == 0 || box_body_len > MAX_SMALL_BOX) {
+			pos = box_next;
+			m->fmp4_scan_pos = pos;
+			continue;
+		}
+		uint64_t moof_pos = pos;
+		unsigned char *moof = malloc((size_t)box_body_len);
+		if (!moof) {
+			m->fmp4_eof = true;
+			return false;
+		}
+		if (!read_at(m, box_body, moof, (size_t)box_body_len)) {
+			free(moof);
+			m->fmp4_eof = true;
+			return false;
+		}
+
+		// Locate mdat right after moof (skipping optional free/skip padding).
+		uint64_t mpos = box_next;
+		uint64_t mdat_content = 0;
+		uint64_t mdat_end = 0;
+		bool got_mdat = false;
+		for (int skip_boxes = 0; skip_boxes < 4; skip_boxes++) {
+			if (!m->growing && mpos + 8 > m->file_size) {
+				break;
+			}
+			unsigned char mh[16];
+			if (!read_at(m, mpos, mh, 8)) {
+				break;
+			}
+			uint64_t msz = be32(mh);
+			uint32_t mtp = be32(mh + 4);
+			uint64_t mhdr = 8;
+			if (msz == 1) {
+				if (!read_at(m, mpos + 8, mh + 8, 8)) break;
+				msz = be64(mh + 8);
+				mhdr = 16;
+			} else if (msz == 0) {
+				if (m->growing) break;
+				msz = m->file_size - mpos;
+			}
+			if (msz < mhdr || (!m->growing && mpos + msz > m->file_size)) break;
+			if (mtp == FOURCC('m', 'd', 'a', 't')) {
+				mdat_content = mpos + mhdr;
+				mdat_end = mpos + msz;
+				got_mdat = true;
+				break;
+			}
+			if (mtp != FOURCC('f', 'r', 'e', 'e') && mtp != FOURCC('s', 'k', 'i', 'p')) {
+				break;
+			}
+			mpos += msz;
+		}
+		if (!got_mdat) {
+			free(moof);
+			m->fmp4_eof = true;
+			return false;
+		}
+
+		// Find matching traf inside moof.
+		size_t traf_search = 0;
+		bool added_any = false;
+		while (traf_search < (size_t)box_body_len) {
+			size_t traf_off = 0, traf_len = 0, traf_next = 0;
+			if (!fmp4_find_child_mem(moof, (size_t)box_body_len, traf_search,
+									 FOURCC('t', 'r', 'a', 'f'), &traf_off, &traf_len, &traf_next)) {
+				break;
+			}
+			traf_search = traf_next;
+			const unsigned char *traf = moof + traf_off;
+
+			size_t tfhd_off = 0, tfhd_len = 0;
+			if (!fmp4_find_child_mem(traf, traf_len, 0, FOURCC('t', 'f', 'h', 'd'), &tfhd_off, &tfhd_len, NULL) ||
+				tfhd_len < 8) {
+				continue;
+			}
+			const unsigned char *tfhd = traf + tfhd_off;
+			uint32_t tfhd_flags = ((uint32_t)tfhd[1] << 16) | ((uint32_t)tfhd[2] << 8) | tfhd[3];
+			uint32_t tfhd_tid = be32(tfhd + 4);
+			if (m->track_count > 1 && t->id != 0 && tfhd_tid != t->id) {
+				continue;
+			}
+
+			size_t toff = 8;
+			bool has_base = false;
+			uint64_t base_offset = moof_pos;
+			uint32_t def_dur = t->trex_default_duration;
+			uint32_t def_size = t->trex_default_size;
+			if (tfhd_flags & 0x000001u) {
+				if (toff + 8 > tfhd_len) continue;
+				base_offset = be64(tfhd + toff);
+				has_base = true;
+				toff += 8;
+			}
+			if (tfhd_flags & 0x000002u) {
+				if (toff + 4 > tfhd_len) continue;
+				toff += 4;
+			}
+			if (tfhd_flags & 0x000008u) {
+				if (toff + 4 > tfhd_len) continue;
+				def_dur = be32(tfhd + toff);
+				toff += 4;
+			}
+			if (tfhd_flags & 0x000010u) {
+				if (toff + 4 > tfhd_len) continue;
+				def_size = be32(tfhd + toff);
+				toff += 4;
+			}
+			if (tfhd_flags & 0x000020u) {
+				if (toff + 4 > tfhd_len) continue;
+				toff += 4;
+			}
+			bool base_is_moof = (tfhd_flags & 0x020000u) != 0;
+			if (!has_base && base_is_moof) {
+				base_offset = moof_pos;
+			}
+
+			uint64_t cursor_off = mdat_content;
+			size_t trun_search = 0;
+			while (trun_search < traf_len) {
+				size_t trun_off = 0, trun_len = 0, trun_next = 0;
+				if (!fmp4_find_child_mem(traf, traf_len, trun_search,
+										 FOURCC('t', 'r', 'u', 'n'), &trun_off, &trun_len, &trun_next)) {
+					break;
+				}
+				trun_search = trun_next;
+				if (trun_len < 8) continue;
+
+				const unsigned char *tb = traf + trun_off;
+				uint32_t trun_flags = ((uint32_t)tb[1] << 16) | ((uint32_t)tb[2] << 8) | tb[3];
+				uint32_t scount = be32(tb + 4);
+				if (scount == 0 || scount > MAX_RUNS) continue;
+
+				size_t roff = 8;
+				bool has_data_off = (trun_flags & 0x000001u) != 0;
+				int32_t data_off = 0;
+				if (has_data_off) {
+					if (roff + 4 > trun_len) continue;
+					data_off = (int32_t)be32(tb + roff);
+					roff += 4;
+				}
+				if (trun_flags & 0x000004u) {
+					if (roff + 4 > trun_len) continue;
+					roff += 4;
+				}
+				bool has_dur = (trun_flags & 0x000100u) != 0;
+				bool has_size = (trun_flags & 0x000200u) != 0;
+				bool has_flags = (trun_flags & 0x000400u) != 0;
+				bool has_cto = (trun_flags & 0x000800u) != 0;
+
+				uint64_t sample_off = cursor_off;
+				if (has_data_off) {
+					int64_t cand = (int64_t)base_offset + (int64_t)data_off;
+					if (cand >= (int64_t)mdat_content && (uint64_t)cand < mdat_end) {
+						sample_off = (uint64_t)cand;
+					} else {
+						sample_off = mdat_content;
+					}
+				}
+
+				uint32_t *sizes = calloc(scount, sizeof(uint32_t));
+				uint32_t *durs = has_dur ? calloc(scount, sizeof(uint32_t)) : NULL;
+				if (!sizes || (has_dur && !durs)) {
+					free(sizes);
+					free(durs);
+					continue;
+				}
+
+				uint32_t fallback_dur = def_dur ? def_dur : (t->codec == MP4_CODEC_AAC ? 1024u : 0u);
+				uint64_t frag_dur = 0;
+				uint64_t frag_bytes = 0;
+				uint32_t got_samples = 0;
+				for (uint32_t i = 0; i < scount; i++) {
+					uint32_t sdur = fallback_dur;
+					uint32_t ssz = def_size;
+					if (has_dur) {
+						if (roff + 4 > trun_len) break;
+						sdur = be32(tb + roff);
+						roff += 4;
+					}
+					if (has_size) {
+						if (roff + 4 > trun_len) break;
+						ssz = be32(tb + roff);
+						roff += 4;
+					}
+					if (has_flags) {
+						if (roff + 4 > trun_len) break;
+						roff += 4;
+					}
+					if (has_cto) {
+						if (roff + 4 > trun_len) break;
+						roff += 4;
+					}
+					sizes[got_samples] = ssz;
+					if (durs) durs[got_samples] = sdur;
+					frag_dur += sdur;
+					frag_bytes += ssz;
+					got_samples++;
+				}
+				if (got_samples == 0) {
+					free(sizes);
+					free(durs);
+					continue;
+				}
+
+				mp4_frag_t frag = {
+					.first_offset = sample_off,
+					.first_index = m->fmp4_sample_count,
+					.count = got_samples,
+					.start_ticks = m->fmp4_total_ticks,
+					.dur_ticks = frag_dur,
+					.default_dur = fallback_dur,
+					.sizes = sizes,
+					.durs = durs,
+				};
+				if (!fmp4_push_frag(m, &frag)) {
+					free(sizes);
+					free(durs);
+					free(moof);
+					m->fmp4_eof = true;
+					return false;
+				}
+				cursor_off = sample_off + frag_bytes;
+				added_any = true;
+			}
+			break;
+		}
+
+		free(moof);
+		m->fmp4_scan_pos = mdat_end;
+		pos = mdat_end;
+		if (added_any) {
+			return true;
+		}
+	}
+	return false;
+}
+
+static bool fmp4_frame_location(mp4_file_t *m, uint32_t index, uint64_t *offset, uint32_t *size) {
+	while (index >= m->fmp4_sample_count && !m->fmp4_eof) {
+		if (!fmp4_read_next_fragment(m)) {
+			break;
+		}
+	}
+	if (index >= m->fmp4_sample_count || m->frag_count == 0) {
+		return false;
+	}
+
+	// O(1) fast path for sequential frame playback.
+	if (m->seq_track == m->audio && m->seq_index == index &&
+		m->seq_frag >= 0 && m->seq_frag < m->frag_count) {
+		const mp4_frag_t *f = &m->frags[m->seq_frag];
+		if (index >= f->first_index && index < f->first_index + f->count) {
+			uint32_t local = index - f->first_index;
+			*offset = m->seq_offset;
+			*size = f->sizes[local];
+			m->seq_index = index + 1;
+			m->seq_offset += *size;
+			return true;
+		}
+	}
+
+	int lo = 0, hi = m->frag_count - 1;
+	int found = -1;
+	while (lo <= hi) {
+		int mid = lo + (hi - lo) / 2;
+		const mp4_frag_t *f = &m->frags[mid];
+		if (index < f->first_index) {
+			hi = mid - 1;
+		} else if (index >= f->first_index + f->count) {
+			lo = mid + 1;
+		} else {
+			found = mid;
+			break;
+		}
+	}
+	if (found < 0) {
+		return false;
+	}
+
+	const mp4_frag_t *f = &m->frags[found];
+	uint32_t local = index - f->first_index;
+	uint64_t off = f->first_offset;
+	for (uint32_t i = 0; i < local; i++) {
+		off += f->sizes[i];
+	}
+	*offset = off;
+	*size = f->sizes[local];
+	m->seq_track = m->audio;
+	m->seq_frag = found;
+	m->seq_index = index + 1;
+	m->seq_offset = off + *size;
+	return true;
+}
+
+// ---------------------------------------------------------------------------
 // the recursive parse
 // ---------------------------------------------------------------------------
 
@@ -925,6 +1398,62 @@ static void parse_boxes(mp4_file_t *m, uint64_t start, uint64_t end, track_t *cu
 
 		switch (box.type) {
 		case FOURCC('m', 'o', 'o', 'v'):
+			if (depth == 0) {
+				m->moov_end = box.next;
+			}
+			parse_boxes(m, box.content, box.content + box.body_size, current, depth + 1);
+			break;
+
+		case FOURCC('m', 'o', 'o', 'f'):
+			if (depth == 0) {
+				if (m->fmp4_scan_pos == 0) {
+					m->fmp4_scan_pos = pos;
+				}
+				return; // fragments are parsed on demand
+			}
+			break;
+
+		case FOURCC('m', 'v', 'e', 'x'):
+			m->has_mvex = true;
+			parse_boxes(m, box.content, box.content + box.body_size, current, depth + 1);
+			break;
+
+		case FOURCC('m', 'e', 'h', 'd'): {
+			unsigned char b[16];
+			if (box.body_size >= 8 && read_at(m, box.content, b, box.body_size >= 12 ? 12 : 8)) {
+				m->mvex_duration = (b[0] == 1 && box.body_size >= 12) ? be64(b + 4) : be32(b + 4);
+			}
+			break;
+		}
+
+		case FOURCC('t', 'r', 'e', 'x'): {
+			unsigned char b[24];
+			if (box.body_size >= 24 && read_at(m, box.content, b, 24)) {
+				uint32_t tid = be32(b + 4);
+				uint32_t def_dur = be32(b + 12);
+				uint32_t def_size = be32(b + 16);
+				if (m->trex_fallback_id == 0) {
+					m->trex_fallback_id = tid;
+					m->trex_fallback_dur = def_dur;
+					m->trex_fallback_size = def_size;
+				}
+				for (int i = 0; i < m->track_count; i++) {
+					if (m->tracks[i].id == tid) {
+						m->tracks[i].trex_default_duration = def_dur;
+						m->tracks[i].trex_default_size = def_size;
+						break;
+					}
+				}
+			}
+			break;
+		}
+
+		case FOURCC('s', 'i', 'd', 'x'):
+			if (depth == 0) {
+				fmp4_parse_sidx(m, box.content, box.body_size);
+			}
+			break;
+
 		case FOURCC('m', 'd', 'i', 'a'):
 		case FOURCC('m', 'i', 'n', 'f'):
 		case FOURCC('s', 't', 'b', 'l'):
@@ -943,9 +1472,15 @@ static void parse_boxes(mp4_file_t *m, uint64_t start, uint64_t end, track_t *cu
 			break;
 
 		case FOURCC('m', 'v', 'h', 'd'): {
-			unsigned char b[24];
-			if (read_at(m, box.content, b, 24)) {
-				m->movie_timescale = (b[0] == 1) ? be32(b + 20) : be32(b + 12);
+			unsigned char b[32];
+			if (read_at(m, box.content, b, box.body_size >= 32 ? 32 : 24)) {
+				if (b[0] == 1 && box.body_size >= 32) {
+					m->movie_timescale = be32(b + 20);
+					m->movie_duration = be64(b + 24);
+				} else {
+					m->movie_timescale = be32(b + 12);
+					m->movie_duration = be32(b + 16);
+				}
 			}
 			break;
 		}
@@ -1350,33 +1885,60 @@ mp4_file_t *mp4_open(const char *path) {
 	m->audio = -1;
 	m->cache_track = -1;
 	m->advisory = -1;
+	m->seq_frag = -1;
 
 	m->fd = open(path, O_RDONLY);
 	if (m->fd < 0) {
 		free(m);
 		return NULL;
 	}
+	if (growfile_is_growing(path)) {
+		m->growing = growfile_open(path);
+	}
 	off_t end = lseek(m->fd, 0, SEEK_END);
-	if (end <= 0) {
+	if (end <= 0 && !m->growing) {
 		close(m->fd);
 		free(m);
 		return NULL;
 	}
-	m->file_size = (uint64_t)end;
+	m->file_size = end > 0 ? (uint64_t)end : 0;
 
 	parse_boxes(m, 0, m->file_size, NULL, 0);
 
 	for (int i = 0; i < m->track_count; i++) {
 		track_t *t = &m->tracks[i];
-		if (t->handler == FOURCC('s', 'o', 'u', 'n') && t->codec != MP4_CODEC_NONE && t->asc_len > 0 &&
-			t->sample_count > 0) {
-			m->audio = i;
-			break;
+		if (t->handler == FOURCC('s', 'o', 'u', 'n') && t->codec != MP4_CODEC_NONE && t->asc_len > 0) {
+			if (t->sample_count > 0) {
+				m->audio = i;
+				break;
+			}
+			if (m->has_mvex || m->fmp4_scan_pos > 0) {
+				m->audio = i;
+				m->fragmented = true;
+				break;
+			}
 		}
 	}
 	if (m->audio < 0) {
 		mp4_close(m);
 		return NULL;
+	}
+	if (m->fragmented) {
+		track_t *t = &m->tracks[m->audio];
+		if (m->fmp4_scan_pos == 0) {
+			m->fmp4_scan_pos = m->moov_end;
+		}
+		if (t->trex_default_duration == 0 &&
+			(m->trex_fallback_id == 0 || m->trex_fallback_id == t->id)) {
+			t->trex_default_duration = m->trex_fallback_dur;
+			if (t->trex_default_size == 0) {
+				t->trex_default_size = m->trex_fallback_size;
+			}
+		}
+		if (!fmp4_read_next_fragment(m) || m->fmp4_sample_count == 0) {
+			mp4_close(m);
+			return NULL;
+		}
 	}
 
 	// Chapters: the audio track's own text track if it names one, otherwise
@@ -1418,6 +1980,12 @@ void mp4_close(mp4_file_t *m) {
 		free(m->tracks[i].stsc);
 		free(m->tracks[i].stts);
 	}
+	for (int i = 0; i < m->frag_count; i++) {
+		free(m->frags[i].sizes);
+		free(m->frags[i].durs);
+	}
+	free(m->frags);
+	growfile_close(m->growing);
 	free(m->chapters);
 	free(m->lyrics);
 	free(m->description);
@@ -1433,6 +2001,10 @@ mp4_codec_t mp4_audio_codec(const mp4_file_t *m) {
 		return MP4_CODEC_NONE;
 	}
 	return m->tracks[m->audio].codec;
+}
+
+bool mp4_is_fragmented(const mp4_file_t *m) {
+	return m != NULL && m->fragmented;
 }
 
 bool mp4_has_video(const mp4_file_t *m) {
@@ -1526,6 +2098,18 @@ double mp4_duration_seconds(const mp4_file_t *m) {
 	if (t->duration) {
 		return (double)t->duration / (double)t->timescale;
 	}
+	if (m->fragmented) {
+		if (m->mvex_duration > 0 && m->movie_timescale > 0) {
+			return (double)m->mvex_duration / (double)m->movie_timescale;
+		}
+		if (m->movie_duration > 0 && m->movie_timescale > 0) {
+			return (double)m->movie_duration / (double)m->movie_timescale;
+		}
+		if (m->sidx_duration_secs > 0.0) {
+			return m->sidx_duration_secs;
+		}
+		return (double)m->fmp4_total_ticks / (double)t->timescale;
+	}
 	uint64_t ticks = 0;
 	for (uint32_t i = 0; i < t->stts_count; i++) {
 		ticks += (uint64_t)t->stts[i].count * t->stts[i].delta;
@@ -1534,7 +2118,10 @@ double mp4_duration_seconds(const mp4_file_t *m) {
 }
 
 uint32_t mp4_audio_frame_count(const mp4_file_t *m) {
-	return (m && m->audio >= 0) ? m->tracks[m->audio].sample_count : 0;
+	if (!m || m->audio < 0) {
+		return 0;
+	}
+	return m->fragmented ? m->fmp4_sample_count : m->tracks[m->audio].sample_count;
 }
 
 int mp4_audio_bitrate_kbps(const mp4_file_t *m) {
@@ -1567,7 +2154,9 @@ int mp4_read_audio_frame(mp4_file_t *m, uint32_t index, unsigned char *buf, uint
 	}
 	uint64_t offset = 0;
 	uint32_t size = 0;
-	if (!frame_location(m, m->audio, index, &offset, &size) || size == 0) {
+	bool ok = m->fragmented ? fmp4_frame_location(m, index, &offset, &size)
+							: frame_location(m, m->audio, index, &offset, &size);
+	if (!ok || size == 0) {
 		return 0;
 	}
 	if (size > buf_size) {
@@ -1586,6 +2175,28 @@ double mp4_frame_time(const mp4_file_t *m, uint32_t index) {
 	const track_t *t = &m->tracks[m->audio];
 	if (t->timescale == 0) {
 		return 0;
+	}
+	if (m->fragmented) {
+		int lo = 0, hi = m->frag_count - 1;
+		while (lo <= hi) {
+			int mid = lo + (hi - lo) / 2;
+			const mp4_frag_t *f = &m->frags[mid];
+			if (index < f->first_index) {
+				hi = mid - 1;
+			} else if (index >= f->first_index + f->count) {
+				lo = mid + 1;
+			} else {
+				uint32_t local = index - f->first_index;
+				uint64_t ticks = f->start_ticks;
+				if (f->durs) {
+					for (uint32_t i = 0; i < local; i++) ticks += f->durs[i];
+				} else {
+					ticks += (uint64_t)local * f->default_dur;
+				}
+				return (double)ticks / (double)t->timescale;
+			}
+		}
+		return (double)m->fmp4_total_ticks / (double)t->timescale;
 	}
 	uint64_t ticks = 0, seen = 0;
 	for (uint32_t r = 0; r < t->stts_count; r++) {
@@ -1609,6 +2220,43 @@ uint32_t mp4_frame_at_time(const mp4_file_t *m, double secs) {
 		return 0;
 	}
 	uint64_t want = (uint64_t)(secs * (double)t->timescale);
+	if (m->fragmented) {
+		// Parse ahead only while bytes are already buffered so seeking never
+		// blocks waiting for undownloaded tail fragments.
+		while (want >= m->fmp4_total_ticks && !m->fmp4_eof) {
+			if (m->growing) {
+				long done = 0, total = 0;
+				if (growfile_span(m->growing, &done, &total)) {
+					if ((uint64_t)done <= m->fmp4_scan_pos + 4096) {
+						break;
+					}
+				} else {
+					break;
+				}
+			}
+			if (!fmp4_read_next_fragment(m)) {
+				break;
+			}
+		}
+		if (m->frag_count == 0) {
+			return 0;
+		}
+		for (int i = 0; i < m->frag_count; i++) {
+			const mp4_frag_t *f = &m->frags[i];
+			if (want < f->start_ticks + f->dur_ticks) {
+				uint64_t ticks = f->start_ticks;
+				for (uint32_t k = 0; k < f->count; k++) {
+					uint32_t d = f->durs ? f->durs[k] : f->default_dur;
+					if (d == 0 || want < ticks + d) {
+						return f->first_index + k;
+					}
+					ticks += d;
+				}
+				return f->first_index + (f->count ? f->count - 1 : 0);
+			}
+		}
+		return m->fmp4_sample_count ? m->fmp4_sample_count - 1 : 0;
+	}
 	uint64_t ticks = 0, seen = 0;
 	for (uint32_t r = 0; r < t->stts_count; r++) {
 		uint64_t count = t->stts[r].count;

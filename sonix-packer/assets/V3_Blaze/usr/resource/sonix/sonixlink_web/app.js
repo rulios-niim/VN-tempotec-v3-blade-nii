@@ -45,9 +45,11 @@
     dacJackBadge: $("dac-jack-badge"),
     audGain: $("aud-gain"),
     audFilter: $("aud-filter"),
+    audDsdGain: $("aud-dsdgain"),
+    rowAudNos: $("row-aud-nos"),
+    rowAudDre: $("row-aud-dre"),
     audNos: $("aud-nos"),
     audDre: $("aud-dre"),
-    audDop: $("aud-dop"),
     audLineout: $("aud-lineout"),
     audVollimit: $("aud-vollimit"),
     audGapless: $("aud-gapless"),
@@ -109,6 +111,13 @@
     ytApiKey: $("yt-apikey"),
     btnYtCfg: $("btn-yt-cfg"),
     ytCfgMsg: $("yt-cfg-msg"),
+    // Stock keys (Tidal / Qobuz)
+    skSdBadge: $("sk-sd-badge"),
+    skTidalBadge: $("sk-tidal-badge"),
+    skQobuzBadge: $("sk-qobuz-badge"),
+    btnSkExtract: $("btn-sk-extract"),
+    btnSkRefresh: $("btn-sk-refresh"),
+    skMsg: $("sk-msg"),
     // System & Logs
     infoOs: $("info-os"),
     infoModel: $("info-model"),
@@ -419,7 +428,7 @@
   function onUnlockedRefresh() {
     if (!allowControl || !isAuthed) return;
     if (activeView === "view-audio") loadAudio();
-    else if (activeView === "view-ctrl") { loadSettings(); loadAddons(); loadYtStatus(); }
+    else if (activeView === "view-ctrl") { loadSettings(); loadAddons(); loadYtStatus(); loadStockkeysStatus(); }
     else if (activeView === "view-sys") { loadSettings(); loadLogs(); }
     else if (activeView === "view-lib" && activeLTab === "files") loadFolder(curFolder);
   }
@@ -579,7 +588,7 @@
   }
 
   function esc(s) {
-    return String(s || "")
+    return String(s ?? "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -1118,9 +1127,11 @@
     const filters = filterNames.slice(0, d.filter_count || filterNames.length).map((label, i) => ({ value: i, label }));
     fillSelect(el.audFilter, filters, d.filter);
 
+    if (el.audDsdGain) el.audDsdGain.value = String(d.dsd_gain ?? 0);
+    if (el.rowAudNos) el.rowAudNos.classList.toggle("hidden", d.nos_supported === false);
+    if (el.rowAudDre) el.rowAudDre.classList.toggle("hidden", d.dre_supported === false);
     el.audNos.checked = !!d.nos;
     el.audDre.checked = !!d.dre;
-    el.audDop.checked = !!d.dop;
     el.audLineout.checked = !!d.lineout;
     el.audVollimit.checked = !!d.volume_limit;
     el.audGapless.checked = !!d.gapless;
@@ -1202,9 +1213,9 @@
 
   el.audGain.onchange = () => postAudio({ gain: el.audGain.value }, false);
   el.audFilter.onchange = () => postAudio({ filter: el.audFilter.value }, false);
+  if (el.audDsdGain) el.audDsdGain.onchange = () => postAudio({ dsd_gain: el.audDsdGain.value }, false);
   el.audNos.onchange = () => postAudio({ nos: el.audNos.checked ? 1 : 0 }, false);
   el.audDre.onchange = () => postAudio({ dre: el.audDre.checked ? 1 : 0 }, false);
-  el.audDop.onchange = () => postAudio({ dop: el.audDop.checked ? 1 : 0 }, false);
   el.audLineout.onchange = () => postAudio({ lineout: el.audLineout.checked ? 1 : 0 }, false);
   el.audVollimit.onchange = () => postAudio({ volume_limit: el.audVollimit.checked ? 1 : 0 }, false);
   el.audGapless.onchange = () => postAudio({ gapless: el.audGapless.checked ? 1 : 0 }, false);
@@ -1333,7 +1344,7 @@
     el.setUsbMode.onchange = () => postSettings({ usb_mode: el.setUsbMode.value }, "Đã đổi chế độ USB");
   }
   if (el.setLang) el.setLang.onchange = () => postSettings({ language: el.setLang.value }, "Đã đổi ngôn ngữ giao diện");
-  if (el.setRotation) el.setRotation.onchange = () => postSettings({ rotation: el.setRotation.value }, "Đã đổi góc xoay (cần khởi động lại nếu chưa xoay ngay)");
+  if (el.setRotation) el.setRotation.onchange = () => postSettings({ rotation: el.setRotation.value }, "Đã đổi góc xoay màn hình (0°↔180° áp dụng ngay; đổi ngang↔dọc cần khởi động lại)");
   if (el.setTopSwipe) el.setTopSwipe.onchange = () => postSettings({ top_swipe_action: el.setTopSwipe.value }, "Đã cập nhật thao tác vuốt từ trên xuống");
   if (el.setClockPos) el.setClockPos.onchange = () => postSettings({ clock_pos: el.setClockPos.value }, "Đã đổi vị trí đồng hồ");
   if (el.setReplaygain) el.setReplaygain.onchange = () => postSettings({ replaygain: el.setReplaygain.value }, "Đã cập nhật ReplayGain");
@@ -1690,6 +1701,91 @@
       }
     };
   }
+  // Tidal & Qobuz stock firmware key extraction
+  let skPollTimer = null;
+  const SK_ERRORS = {
+    no_stock_file: "Không tìm thấy tệp v3_analog_2025.upt.stock trên thẻ microSD (thư mục gốc hoặc /stock/).",
+    no_source: "Chưa tìm thấy tệp firmware gốc trên thẻ microSD. Hãy chép v3_analog_2025.upt.stock vào gốc thẻ nhớ hoặc /stock/.",
+    no_space: "Không đủ dung lượng trống (cần ~48 MB).",
+    download_failed: "Không thể tải firmware gốc từ URL tùy chỉnh.",
+    extract_failed: "Không thể trích xuất khóa từ tệp firmware đã chọn.",
+    save_failed: "Không thể lưu streaming-keys.ini.",
+    cancelled: "Đã hủy trích xuất.",
+  };
+
+  function showSkMsg(text, ok) {
+    if (!el.skMsg) return;
+    el.skMsg.textContent = text;
+    el.skMsg.classList.remove("hidden", "ok", "err");
+    el.skMsg.classList.add(ok ? "ok" : "err");
+  }
+
+  function renderStockkeysStatus(st, showDone = false) {
+    if (el.skSdBadge) {
+      el.skSdBadge.textContent = st.sd_candidate ? "Đã tìm thấy FW gốc" : "Chưa có v3_analog_2025.upt.stock";
+      el.skSdBadge.classList.toggle("on", !!st.sd_candidate);
+    }
+    if (el.skTidalBadge) el.skTidalBadge.textContent = st.has_tidal ? "Đã sẵn sàng" : "Chưa có khóa";
+    if (el.skQobuzBadge) el.skQobuzBadge.textContent = st.has_qobuz ? "Đã sẵn sàng" : "Chưa có khóa";
+    if (el.btnSkExtract) el.btnSkExtract.disabled = !!st.busy || !st.sd_candidate;
+
+    if (st.busy) {
+      const phLabel = st.phase === "extracting"
+        ? "Đang trích xuất khóa Tidal & Qobuz từ v3_analog_2025.upt.stock..."
+        : st.phase === "downloading"
+          ? "Đang tải firmware gốc..."
+          : "Đang quét thẻ nhớ microSD...";
+      showSkMsg(phLabel, true);
+      if (!skPollTimer) skPollTimer = setInterval(() => loadStockkeysStatus(true), 600);
+      return;
+    }
+
+    if (skPollTimer) {
+      clearInterval(skPollTimer);
+      skPollTimer = null;
+    }
+    if (showDone && st.state === "finished") {
+      if (st.result === "ok") {
+        showSkMsg("Đã trích xuất và nạp khóa Tidal & Qobuz thành công! Bạn có thể xóa v3_analog_2025.upt.stock để tiết kiệm dung lượng.", true);
+      } else {
+        const msg = SK_ERRORS[st.result] || ("Trích xuất thất bại: " + (st.error || st.result));
+        showSkMsg(msg, false);
+      }
+    }
+  }
+
+  async function loadStockkeysStatus(showDone = false) {
+    if (!el.skSdBadge) return;
+    try {
+      const st = await apiGet("/api/stockkeys/status");
+      renderStockkeysStatus(st, showDone);
+    } catch {
+      if (el.skSdBadge) el.skSdBadge.textContent = "Không đọc được";
+    }
+  }
+
+  if (el.btnSkRefresh) el.btnSkRefresh.onclick = () => loadStockkeysStatus(true);
+  if (el.btnSkExtract) {
+    el.btnSkExtract.onclick = async () => {
+      el.btnSkExtract.disabled = true;
+      showSkMsg("Đang bắt đầu trích xuất khóa từ thẻ nhớ microSD...", true);
+      try {
+        const r = await fetchAuthAware("/api/stockkeys/extract", { method: "POST" });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || data.ok === false) {
+          showSkMsg(SK_ERRORS[data.error] || data.error || `HTTP ${r.status}`, false);
+          await loadStockkeysStatus(false);
+          return;
+        }
+        await loadStockkeysStatus(true);
+        if (!skPollTimer) skPollTimer = setInterval(() => loadStockkeysStatus(true), 600);
+      } catch {
+        showSkMsg("Mất kết nối tới V3 Blade Nii.", false);
+        el.btnSkExtract.disabled = false;
+      }
+    };
+  }
+
   if (el.btnJumpYt) {
     el.btnJumpYt.onclick = () => {
       const ctrlTab = document.querySelector('.tab[data-view="view-ctrl"]');
@@ -1716,7 +1812,7 @@
       } else if (activeView === "view-audio") {
         if (allowControl && isAuthed) loadAudio();
       } else if (activeView === "view-ctrl") {
-        if (allowControl && isAuthed) { loadSettings(); loadAddons(); loadYtStatus(); }
+        if (allowControl && isAuthed) { loadSettings(); loadAddons(); loadYtStatus(); loadStockkeysStatus(); }
       } else if (activeView === "view-sys") {
         if (allowControl && isAuthed) { loadSettings(); loadLogs(); }
       }
