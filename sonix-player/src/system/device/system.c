@@ -1288,6 +1288,10 @@ static void *card_supervisor_thread(void *arg) {
 }
 
 void *sd_hotplug_thread(void *arg) {
+#ifdef __EMSCRIPTEN__
+	(void)arg;
+	return NULL;
+#endif
 	system_runtime_t *runtime = arg;
 	storage_config_t *storage_cfg = runtime->storage_cfg;
 

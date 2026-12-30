@@ -66,7 +66,10 @@ function action(id, work, usb = false) {
   });
 }
 
-if (!window.isSecureContext || !navigator.usb || document.permissionsPolicy?.allowsFeature('usb') === false ||
+const wantDev = new URLSearchParams(location.search).get('dev') === '1';
+if (!wantDev) {
+  status('USB remote is hidden in public demo mode. Local editing still works.');
+} else if (!window.isSecureContext || !navigator.usb || document.permissionsPolicy?.allowsFeature('usb') === false ||
     document.featurePolicy?.allowsFeature('usb') === false) {
   status('USB is unavailable here. Open the HTTPS site directly in a WebUSB browser; local editing still works.');
 } else {

@@ -14,7 +14,7 @@
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="styles.css">
-	<link rel="stylesheet" href="sonix-theme.css?v=35">
+	<link rel="stylesheet" href="sonix-theme.css?v=37">
 </head>
 <body class="public-demo-mode" data-mobile-view="device">
 	<div class="app-shell">
@@ -290,6 +290,7 @@
 					<div class="panel-tabs" role="tablist">
 						<button class="tab-btn active" id="credits-tab-btn" data-tab="credits" role="tab" aria-selected="true" data-i18n="tab_credits">Giới thiệu &amp; Tính năng</button>
 						<button class="tab-btn" id="guide-tab-btn" data-tab="guide" role="tab" aria-selected="false" data-i18n="tab_guide">Hướng dẫn</button>
+						<button class="tab-btn tab-donate-btn" id="donate-tab-btn" data-tab="donate" role="tab" aria-selected="false" data-i18n="tab_donate">&#x2665; Ủng hộ</button>
 						<button class="tab-btn" data-tab="hardware" role="tab" aria-selected="false" data-i18n="tab_hardware">Phần cứng</button>
 						<button class="tab-btn" data-tab="sd" role="tab" aria-selected="false" data-i18n="tab_sd">microSD</button>
 						<button class="tab-btn" data-tab="shortcuts" role="tab" aria-selected="false" data-i18n="tab_keys">Phím tắt</button>
@@ -648,6 +649,40 @@
 						</div>
 					</div>
 
+					<!-- Tab: Donate / Ủng hộ -->
+					<div class="tab-content" id="tab-donate">
+						<div class="card donate-thanks-card">
+							<div class="card-head">
+								<h2 data-i18n="donate_thanks_title">&#x2665; Lời cảm ơn chân thành</h2>
+							</div>
+							<div data-i18n-html="donate_thanks_body_html"></div>
+						</div>
+
+						<div class="donate-grid">
+							<div class="card donate-method-card">
+								<div class="card-head">
+									<h2 data-i18n="donate_bank_title">Ngân hàng Việt Nam (VietQR)</h2>
+								</div>
+								<div class="donate-qr-frame">
+									<img src="donate-qr.png" alt="VietQR Donate" class="donate-qr-img" loading="lazy">
+								</div>
+								<div class="donate-method-desc" data-i18n-html="donate_bank_desc_html"></div>
+							</div>
+
+							<div class="card donate-method-card">
+								<div class="card-head">
+									<h2 data-i18n="donate_kofi_title">Quốc tế qua Ko-fi</h2>
+								</div>
+								<div class="donate-kofi-box">
+									<div class="donate-kofi-badge" aria-hidden="true">&#x2615;</div>
+									<div class="donate-method-desc" data-i18n-html="donate_kofi_desc_html"></div>
+									<a class="btn btn-primary btn-sm donate-kofi-btn" href="https://ko-fi.com/seiiino" target="_blank" rel="noopener" data-i18n="donate_kofi_btn">&#x2615; Ủng hộ qua Ko-fi &#x2197;</a>
+									<span class="donate-kofi-url mono">ko-fi.com/seiiino</span>
+								</div>
+							</div>
+						</div>
+					</div>
+
 					<!-- Tab 6: Video Converter -->
 					<div class="tab-content" id="tab-video">
 						<div class="card">
@@ -736,6 +771,10 @@
 				<span class="mobile-nav-icon" aria-hidden="true">&#x2630;</span>
 				<span class="mobile-nav-label" data-i18n="mob_guide">H.dẫn</span>
 			</button>
+			<button type="button" class="mobile-nav-btn mobile-nav-donate" data-mobile-nav="donate">
+				<span class="mobile-nav-icon" aria-hidden="true">&#x2665;</span>
+				<span class="mobile-nav-label" data-i18n="mob_donate">Ủng hộ</span>
+			</button>
 		</nav>
 	</div>
 
@@ -759,7 +798,7 @@
 	<div class="real-size-probe" id="real-size-probe" aria-hidden="true"></div>
 	<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
-	<script type="module" src="app.js?v=36"></script>
-	<script type="module" src="remote-ui.js"></script>
+	<script type="module" src="app.js?v=37"></script>
+	<script type="module" src="remote-ui.js?v=37"></script>
 </body>
 </html>

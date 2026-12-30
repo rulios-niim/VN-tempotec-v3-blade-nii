@@ -262,6 +262,9 @@ static void *worker_func(void *unused) {
 }
 
 void sonixlink_bt_init(void) {
+#ifdef __EMSCRIPTEN__
+	return;
+#endif
 	if (worker_started) {
 		return;
 	}

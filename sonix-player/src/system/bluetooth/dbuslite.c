@@ -564,6 +564,10 @@ static bool grow_buffer(uint8_t **buf, size_t *size, size_t want) {
 // --- the socket ---
 
 static int open_socket(const char *path) {
+#ifdef __EMSCRIPTEN__
+	(void)path;
+	return -1;
+#endif
 	int fd = socket(AF_UNIX, SOCK_STREAM, 0);
 	if (fd < 0) {
 		return -1;

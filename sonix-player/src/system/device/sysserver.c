@@ -118,6 +118,9 @@ bool sysserver_safe_bare(const char *text, char *out, size_t out_size) {
 static int g_timeout_ms = SYSSERVER_TIMEOUT_MS;
 
 static int sysserver_connect(void) {
+#ifdef __EMSCRIPTEN__
+	return -1;
+#endif
 	int fd = socket(AF_UNIX, SOCK_STREAM, 0);
 	if (fd < 0) {
 		return -1;
@@ -315,6 +318,10 @@ static void *sysserver_listen_thread(void *arg) {
 }
 
 void sysserver_listen(void (*cb)(const char *message)) {
+#ifdef __EMSCRIPTEN__
+	(void)cb;
+	return;
+#endif
 	if (g_listen_fd >= 0 || !cb || getenv("SONIX_NO_SYSSERVER")) {
 		return;
 	}

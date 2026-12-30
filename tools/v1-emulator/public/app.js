@@ -1339,7 +1339,7 @@ function setMobileView(view) {
 	document.querySelectorAll("[data-mobile-nav]").forEach((b) => {
 		b.classList.toggle("active", b.dataset.mobileNav === view);
 	});
-	if (view === "builds" || view === "hardware" || view === "sd" || view === "remote" || view === "credits") {
+	if (view === "builds" || view === "hardware" || view === "sd" || view === "remote" || view === "credits" || view === "guide" || view === "donate") {
 		activateTab(view, false);
 	}
 	if (view === "device" && activeScaleMode === "fit") {
@@ -1583,8 +1583,24 @@ const EMU_I18N = {
 		tab_video: "Video",
 		tab_credits: "Giới thiệu & Tính năng",
 		tab_guide: "Hướng dẫn",
+		tab_donate: "♥ Ủng hộ",
 		mob_credits: "Tính năng",
 		mob_guide: "H.dẫn",
+		mob_donate: "Ủng hộ",
+		donate_thanks_title: "♥ Lời cảm ơn chân thành",
+		donate_thanks_body_html: `
+			<p class="donate-thanks-prose">
+				<strong>Cảm ơn bạn rất nhiều</strong> đã dành thời gian ghé thăm, trải nghiệm và ủng hộ dự án mã nguồn mở <strong>V3 Blade Nii</strong> dành cho TempoTec V3 Blaze!
+			</p>
+			<p class="donate-thanks-prose">
+				Dự án được chia sẻ hoàn toàn miễn phí theo giấy phép <strong>GPL-3.0</strong>. Mọi sự đóng góp — dù chỉ là một ly cà phê, một lời động viên, một báo lỗi chi tiết hay một lượt chia sẻ — đều là nguồn động lực vô cùng lớn giúp mình tiếp tục duy trì, sửa lỗi và phát triển thêm nhiều tính năng mới cho cộng đồng.
+			</p>
+			<p class="donate-thanks-sign">Trân trọng &amp; biết ơn rất nhiều! — Seiiin.o [Niim]</p>`,
+		donate_bank_title: "Ngân hàng Việt Nam (VietQR)",
+		donate_bank_desc_html: `Mở ứng dụng ngân hàng hoặc ví điện tử hỗ trợ <strong>VietQR / Napas 247</strong> và quét mã phía trên để ủng hộ trực tiếp trong nước.<br>Cảm ơn bạn rất nhiều vì đã tiếp thêm năng lượng cho dự án!`,
+		donate_kofi_title: "Quốc tế qua Ko-fi",
+		donate_kofi_desc_html: `Nếu bạn đang ở ngoài Việt Nam hoặc muốn mời mình một ly cà phê qua <strong>Ko-fi</strong> (hỗ trợ PayPal &amp; thẻ quốc tế), hãy nhấn nút bên dưới nhé.`,
+		donate_kofi_btn: "☕ Ủng hộ qua Ko-fi ↗",
 		fw_builder_title: "Build & Tải Firmware TempoTec V3 Blaze (.upt)",
 		fw_status_idle: "Sẵn sàng biên dịch và đóng gói v3_analog_2025.upt trực tiếp trên server.",
 		fw_status_building: "Đang biên dịch firmware V3 Blaze (MIPS32 X1600E)... Xem tiến độ ở khung Live Logs bên dưới.",
@@ -1985,8 +2001,24 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 		tab_video: "Video",
 		tab_credits: "Overview & Features",
 		tab_guide: "User Guide",
+		tab_donate: "♥ Donate",
 		mob_credits: "Features",
 		mob_guide: "Guide",
+		mob_donate: "Donate",
+		donate_thanks_title: "♥ Sincere Thank You",
+		donate_thanks_body_html: `
+			<p class="donate-thanks-prose">
+				<strong>Thank you so much</strong> for taking the time to explore, test, and support the open-source <strong>V3 Blade Nii</strong> firmware for the TempoTec V3 Blaze!
+			</p>
+			<p class="donate-thanks-prose">
+				This project is shared completely free under <strong>GPL-3.0</strong>. Every bit of support — whether a cup of coffee, a kind word, a bug report, or simply sharing it with friends — truly means the world and keeps me motivated to maintain, polish, and build new features for the community.
+			</p>
+			<p class="donate-thanks-sign">With heartfelt gratitude, — Seiiin.o [Niim]</p>`,
+		donate_bank_title: "Vietnam Bank Transfer (VietQR)",
+		donate_bank_desc_html: `Open any Vietnamese banking or e-wallet app supporting <strong>VietQR / Napas 247</strong> and scan the QR code above to support directly.<br>Thank you so very much for your kindness!`,
+		donate_kofi_title: "Support on Ko-fi",
+		donate_kofi_desc_html: `If you're outside Vietnam or would like to buy me a coffee on <strong>Ko-fi</strong> (PayPal &amp; international cards supported), click the button below.`,
+		donate_kofi_btn: "☕ Support on Ko-fi ↗",
 		fw_builder_title: "Build & Download TempoTec V3 Blaze Firmware (.upt)",
 		fw_status_idle: "Ready to cross-compile and pack v3_analog_2025.upt directly from the browser.",
 		fw_status_building: "Cross-compiling V3 Blaze firmware (MIPS32 X1600E)... Watch Live Logs below.",
@@ -3306,6 +3338,10 @@ window.addEventListener("drop", (ev) => {
  * Auto-detect runtime mode (Local Node Server vs Static GitHub Pages WASM)
  * -------------------------------------------------------------------------- */
 async function probeLocalServer() {
+	const host = (location.hostname || "").toLowerCase();
+	if (host.endsWith(".github.io") || host.endsWith(".pages.dev") || host.endsWith(".netlify.app") || host.endsWith(".vercel.app")) {
+		return false;
+	}
 	try {
 		const ctrl = new AbortController();
 		const timer = setTimeout(() => ctrl.abort(), 900);

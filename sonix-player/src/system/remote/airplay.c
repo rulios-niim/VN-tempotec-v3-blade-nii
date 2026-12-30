@@ -344,6 +344,10 @@ bool airplay_available(void) {
 // ---------------------------------------------------------------------------
 
 static int make_server(const char *path) {
+#ifdef __EMSCRIPTEN__
+	(void)path;
+	return -1;
+#endif
 	unlink(path); // a stale socket file from a crash would make bind() fail
 
 	int fd = socket(AF_UNIX, SOCK_STREAM, 0);

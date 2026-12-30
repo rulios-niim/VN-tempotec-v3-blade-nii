@@ -305,6 +305,10 @@ static int connect_with_timeout(int fd, const struct sockaddr *addr, socklen_t l
 // and SO_SNDTIMEO does not bound it, so on the UI thread this would freeze the
 // display. Anything that is not a worker thread uses control_post() below.
 static void control_send(const char *message) {
+#ifdef __EMSCRIPTEN__
+	(void)message;
+	return;
+#endif
 	int fd = socket(AF_UNIX, SOCK_STREAM, 0);
 	if (fd < 0) {
 		return;
@@ -768,6 +772,10 @@ static volatile bool server_stopping;
 static char pending_url[DLNA_URL_MAX];
 
 static int make_server(const char *path) {
+#ifdef __EMSCRIPTEN__
+	(void)path;
+	return -1;
+#endif
 	unlink(path); // a socket left over from a previous run would fail bind()
 
 	int fd = socket(AF_UNIX, SOCK_STREAM, 0);

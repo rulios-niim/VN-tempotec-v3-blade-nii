@@ -461,6 +461,10 @@ bool sonixlink_get_enabled(void) {
 }
 
 void sonixlink_set_enabled(bool on) {
+#ifdef __EMSCRIPTEN__
+	(void)on;
+	return;
+#endif
 	bool regenerated = false;
 	pthread_mutex_lock(&lock);
 	bool was = enabled;
@@ -4860,6 +4864,10 @@ static void *sonixlink_worker(void *unused) {
 }
 
 void sonixlink_init(void) {
+#ifdef __EMSCRIPTEN__
+	enabled = false;
+	return;
+#endif
 	if (worker_running) {
 		return;
 	}

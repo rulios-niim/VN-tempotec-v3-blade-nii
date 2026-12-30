@@ -306,6 +306,9 @@ static bool already_seen(const char *location) {
 
 static void *scan_worker(void *unused) {
 	(void)unused;
+#ifdef __EMSCRIPTEN__
+	goto failed;
+#endif
 	int fd = socket(AF_INET, SOCK_DGRAM, 0);
 	if (fd < 0) goto failed;
 	int yes = 1;
@@ -798,6 +801,9 @@ static void *media_server(void *unused) {
 }
 
 static void media_server_start(void) {
+#ifdef __EMSCRIPTEN__
+	return;
+#endif
 	struct sockaddr_in addr = {0};
 	addr.sin_family = AF_INET;
 	addr.sin_addr.s_addr = htonl(INADDR_ANY);

@@ -218,6 +218,9 @@ static void host_pcm_tap(const void *buf, int frames, int sample_rate, int chann
 
 static void *host_ctrl_worker(void *arg) {
 	(void)arg;
+#ifdef __EMSCRIPTEN__
+	return NULL;
+#endif
 	int fd = socket(AF_INET, SOCK_DGRAM, 0);
 	if (fd < 0) {
 		return NULL;
@@ -296,6 +299,9 @@ static void *host_ctrl_worker(void *arg) {
 
 static void *host_tx_worker(void *arg) {
 	(void)arg;
+#ifdef __EMSCRIPTEN__
+	return NULL;
+#endif
 	int fd = socket(AF_INET, SOCK_DGRAM, 0);
 	if (fd < 0) {
 		return NULL;
@@ -377,6 +383,9 @@ static bool client_release_cb(void) {
 
 static void *client_rx_worker(void *arg) {
 	(void)arg;
+#ifdef __EMSCRIPTEN__
+	return NULL;
+#endif
 	int fd = socket(AF_INET, SOCK_DGRAM, 0);
 	if (fd < 0) {
 		return NULL;
@@ -610,6 +619,12 @@ void lt_get_stats(lt_stats_t *out) {
 }
 
 int lt_discover_hosts(lt_host_info_t *out, int max_hosts, int timeout_ms) {
+#ifdef __EMSCRIPTEN__
+	(void)out;
+	(void)max_hosts;
+	(void)timeout_ms;
+	return 0;
+#endif
 	if (!out || max_hosts <= 0) return 0;
 	int fd = socket(AF_INET, SOCK_DGRAM, 0);
 	if (fd < 0) return 0;
