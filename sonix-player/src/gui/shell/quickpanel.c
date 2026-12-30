@@ -517,9 +517,9 @@ static const char *active_source_name(void) {
 		if (subsonicstream_owns(st.current_file) || subsonicdl_owns(st.current_file)) return "Subsonic";
 		if (jellyfincache_owns(st.current_file)) return "Jellyfin";
 		if (podcastcache_is_episode(st.current_file)) return tr("podcasts");
-		return qp_tr("qp_source_sd", "Th\xE1\xBA\xBB nh\xE1\xBB\x9B", "microSD");
+		return qp_tr("qp_source_sd", "Thẻ nhớ", "microSD");
 	}
-	return qp_tr("qp_source_idle", "\xC4\x90ang ch\xE1\xBB\x9D", "Idle");
+	return qp_tr("qp_source_idle", "Đang chờ", "Idle");
 }
 
 static const char *bg_pill_label_text(int idx) {
@@ -607,7 +607,7 @@ static void refresh_sys_card(bool force) {
 			if (sys_ram_val) lv_label_set_text(sys_ram_val, "--");
 			if (sys_ram_bar) lv_bar_set_value(sys_ram_bar, 0, LV_ANIM_OFF);
 		}
-		if (sys_sd_title) lv_label_set_text(sys_sd_title, qp_tr("qp_storage", "B\xE1\xBB\x99 nh\xE1\xBB\x9B", "Storage"));
+		if (sys_sd_title) lv_label_set_text(sys_sd_title, qp_tr("qp_storage", "Bộ nhớ", "Storage"));
 		char sd_txt[64];
 		int sd_pct = 0;
 		if (read_sd_usage(sd_txt, sizeof(sd_txt), &sd_pct)) {
@@ -617,15 +617,15 @@ static void refresh_sys_card(bool force) {
 				lv_obj_set_style_bg_color(sys_sd_bar, usage_bar_color(sd_pct), LV_PART_INDICATOR);
 			}
 		} else {
-			if (sys_sd_val) lv_label_set_text(sys_sd_val, qp_tr("qp_sd_none", "Ch\xC6\xB0a c\xE1\xBA\xAFm th\xE1\xBA\xBB", "No card"));
+			if (sys_sd_val) lv_label_set_text(sys_sd_val, qp_tr("qp_sd_none", "Chưa cắm thẻ", "No card"));
 			if (sys_sd_bar) lv_bar_set_value(sys_sd_bar, 0, LV_ANIM_OFF);
 		}
 	}
 
-	if (sys_src_tag) lv_label_set_text(sys_src_tag, qp_tr("qp_source", "Ngu\xE1\xBB\x93n ph\xC3\xA1t", "Source"));
+	if (sys_src_tag) lv_label_set_text(sys_src_tag, qp_tr("qp_source", "Nguồn phát", "Source"));
 	if (sys_src_val) scrolltext_set(sys_src_val, active_source_name());
-	if (sys_bg_hdr) lv_label_set_text(sys_bg_hdr, qp_tr("qp_bg_running", "Ch\xE1\xBA\xA1y ng\xE1\xBA\xA7m / Ngu\xE1\xBB\x93n nhi\xE1\xBB\x87t", "Background / Heat"));
-	if (sys_bg_none_lbl) lv_label_set_text(sys_bg_none_lbl, qp_tr("qp_bg_none", "Kh\xC3\xB4ng c\xC3\xB3 ti\xE1\xBA\xBFn tr\xC3\xACnh n\xC3\xB3ng m\xC3\xA1y", "No active heat sources"));
+	if (sys_bg_hdr) lv_label_set_text(sys_bg_hdr, qp_tr("qp_bg_running", "Chạy ngầm / Nguồn nhiệt", "Background / Heat"));
+	if (sys_bg_none_lbl) lv_label_set_text(sys_bg_none_lbl, qp_tr("qp_bg_none", "Không có tiến trình nóng máy", "No active heat sources"));
 
 	bool active[QP_BG_COUNT];
 	active[QP_BG_WIFI] = wifi_get_enabled();
@@ -3878,7 +3878,7 @@ void quickpanel_init(gui_config_t *cfg) {
 
 	sys_src_tag = lv_label_create(sys_src_row);
 	lv_obj_set_style_text_font(sys_src_tag, &font_ui_14, 0);
-	lv_label_set_text(sys_src_tag, qp_tr("qp_source", "Ngu\xE1\xBB\x93n ph\xC3\xA1t", "Source"));
+	lv_label_set_text(sys_src_tag, qp_tr("qp_source", "Nguồn phát", "Source"));
 
 	sys_src_val = lv_label_create(sys_src_row);
 	lv_obj_set_flex_grow(sys_src_val, 1);
@@ -3886,11 +3886,11 @@ void quickpanel_init(gui_config_t *cfg) {
 	lv_obj_set_style_text_font(sys_src_val, qp_compact ? &font_ui_14 : &font_ui_16, 0);
 	lv_obj_set_style_text_align(sys_src_val, LV_TEXT_ALIGN_RIGHT, 0);
 	scrolltext_apply(sys_src_val);
-	scrolltext_set(sys_src_val, qp_tr("qp_source_idle", "\xC4\x90ang ch\xE1\xBB\x9D", "Idle"));
+	scrolltext_set(sys_src_val, qp_tr("qp_source_idle", "Đang chờ", "Idle"));
 
 	sys_bg_hdr = lv_label_create(np_card);
 	lv_obj_set_style_text_font(sys_bg_hdr, &font_ui_14, 0);
-	lv_label_set_text(sys_bg_hdr, qp_tr("qp_bg_running", "Ch\xE1\xBA\xA1y ng\xE1\xBA\xA7m / Ngu\xE1\xBB\x93n nhi\xE1\xBB\x87t", "Background / Heat"));
+	lv_label_set_text(sys_bg_hdr, qp_tr("qp_bg_running", "Chạy ngầm / Nguồn nhiệt", "Background / Heat"));
 
 	sys_bg_wrap = lv_obj_create(np_card);
 	lv_obj_set_width(sys_bg_wrap, lv_pct(100));
@@ -3940,7 +3940,7 @@ void quickpanel_init(gui_config_t *cfg) {
 	lv_obj_set_event_bubble(sys_bg_none, true);
 	sys_bg_none_lbl = lv_label_create(sys_bg_none);
 	lv_obj_set_style_text_font(sys_bg_none_lbl, &font_ui_14, 0);
-	lv_label_set_text(sys_bg_none_lbl, qp_tr("qp_bg_none", "Kh\xC3\xB4ng c\xC3\xB3 ti\xE1\xBA\xBFn tr\xC3\xACnh n\xC3\xB3ng m\xC3\xA1y", "No active heat sources"));
+	lv_label_set_text(sys_bg_none_lbl, qp_tr("qp_bg_none", "Không có tiến trình nóng máy", "No active heat sources"));
 	lv_obj_center(sys_bg_none_lbl);
 
 	refresh_sys_card_theme();
