@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#090b10">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="V3 Blade Nii">
+  <meta name="apple-mobile-web-app-title" content="Nii">
   <link rel="manifest" href="/manifest.json">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230d111a'/%3E%3Ccircle cx='96' cy='96' r='62' fill='none' stroke='%233584e4' stroke-width='10'/%3E%3Cpath d='M84 68l44 28-44 28z' fill='%23ffffff'/%3E%3C/svg%3E">
-  <title>SonixLink — V3 Blade Nii Control Hub</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230b0c10'/%3E%3Ctext x='28' y='128' font-family='Arial Rounded MT Bold,Arial,sans-serif' font-weight='900' font-size='96' fill='%23ffffff'%3ENii%3C/text%3E%3Ccircle cx='120' cy='58' r='11' fill='%23c6ff00'/%3E%3Ccircle cx='149' cy='58' r='11' fill='%23c6ff00'/%3E%3C/svg%3E">
+  <title>Nii — V3 Blade Nii Web Hub</title>
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
@@ -18,9 +18,16 @@
   <header class="topbar">
     <div class="brand">
       <span class="dot" id="conn-dot"></span>
+      <svg class="nii-mark" viewBox="0 0 64 36" width="32" height="18" aria-hidden="true">
+        <rect width="64" height="36" rx="9" fill="#0b0c10" stroke="rgba(198,255,0,0.35)" stroke-width="1.5"/>
+        <text x="10" y="27" font-family="Arial Rounded MT Bold,system-ui,sans-serif" font-weight="900" font-size="22" fill="#ffffff">Nii</text>
+        <circle cx="38" cy="10" r="3" fill="#c6ff00"/>
+        <circle cx="48" cy="10" r="3" fill="#c6ff00"/>
+      </svg>
       <span id="dev-name">V3 Blade Nii</span>
     </div>
     <div class="top-meta">
+      <button class="top-chip" id="btn-ui-theme" type="button" title="Web Theme">☾</button>
       <button class="top-chip" id="btn-lang-pill" type="button" title="Language / Ngôn ngữ">VI</button>
       <button class="top-chip auth-chip viewonly" id="btn-auth-pill" type="button" data-i18n="auth_viewonly" data-i18n-title="auth_pill_title" title="Trạng thái bảo mật Web UI">Chỉ xem</button>
       <button class="top-chip" id="btn-jump-yt" type="button">YT Music</button>
@@ -29,7 +36,7 @@
   </header>
 
   <div class="banner hidden" id="offline-banner" data-i18n="offline_banner">Đang kết nối lại tới V3 Blade Nii...</div>
-  <div class="viewonly-banner hidden" id="viewonly-banner" data-i18n="viewonly_banner">Chế độ chỉ xem — Điều khiển từ xa đang tắt trên V3 Blade Nii (bật trong SonixLink trên máy nếu cần).</div>
+  <div class="viewonly-banner hidden" id="viewonly-banner" data-i18n="viewonly_banner">Chế độ chỉ xem — Điều khiển từ xa đang tắt trên V3 Blade Nii (bật trong Không dây → SonixLink → Nii trên máy nếu cần).</div>
 
   <main class="views">
     <!-- TAB 1: NOW PLAYING -->
@@ -336,6 +343,7 @@
                   <option value="3">Amber on Black</option>
                   <option value="4">OLED True Black</option>
                   <option value="5">Transparent</option>
+                  <option value="6" data-i18n="theme_colorful">Colorful (Sặc sỡ)</option>
                 </select>
               </div>
               <div class="field-group">
@@ -434,7 +442,9 @@
               <label class="toggle-row"><span data-i18n="tog_rem_vol">Nhớ âm lượng khi tắt máy</span><input type="checkbox" class="sw" id="set-rem-vol"></label>
               <label class="toggle-row"><span data-i18n="tog_np_boot">Mở thẳng Player khi boot</span><input type="checkbox" class="sw" id="set-np-boot"></label>
               <label class="toggle-row"><span data-i18n="tog_lib_covers">Ảnh bìa trong Thư viện</span><input type="checkbox" class="sw" id="set-lib-covers"></label>
-              <label class="toggle-row"><span data-i18n="tog_lib_grid">Dạng lưới trong Thư viện</span><input type="checkbox" class="sw" id="set-lib-grid"></label>
+              <label class="toggle-row"><span data-i18n="tog_album_grid">Dạng lưới Album</span><input type="checkbox" class="sw" id="set-album-grid"></label>
+              <label class="toggle-row"><span data-i18n="tog_tracks_grid">Dạng lưới Tất cả bài hát</span><input type="checkbox" class="sw" id="set-tracks-grid"></label>
+              <label class="toggle-row"><span data-i18n="tog_browse_grid">Dạng lưới Duyệt tệp</span><input type="checkbox" class="sw" id="set-lib-grid"></label>
             </div>
 
             <div class="accent-bar">
@@ -480,7 +490,43 @@
 
           <div class="card" id="hs-card">
             <h3 data-i18n="hs_title">Màn hình chính / Khóa</h3>
+            <div class="toggle-list" style="margin-bottom:8px">
+              <label class="toggle-row"><span data-i18n="hs_enable">Bật màn hình chính</span><input type="checkbox" class="sw" id="hs-enabled"></label>
+            </div>
             <div class="form-grid">
+              <div class="field-group">
+                <label class="field-label" for="hs-mode" data-i18n="hs_mode_lbl">Chế độ nền</label>
+                <select class="field" id="hs-mode">
+                  <option value="0" data-i18n="hs_mode_wp">Hình nền</option>
+                  <option value="1" data-i18n="hs_mode_art">Ảnh bìa</option>
+                  <option value="2">Visualizer</option>
+                  <option value="3" data-i18n="hs_mode_black">Đen thuần</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="hs-style" data-i18n="hs_style_lbl">Kiểu đồng hồ</label>
+                <select class="field" id="hs-style">
+                  <option value="0">Classic</option>
+                  <option value="1">2-Line Color</option>
+                  <option value="2">Analog</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="hs-pos" data-i18n="hs_pos_lbl">Vị trí dọc</label>
+                <select class="field" id="hs-pos">
+                  <option value="0" data-i18n="pos_top">Trên</option>
+                  <option value="1" data-i18n="pos_center">Giữa</option>
+                  <option value="2" data-i18n="pos_bottom">Dưới</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="hs-size" data-i18n="hs_size_lbl">Cỡ chữ đồng hồ</label>
+                <select class="field" id="hs-size">
+                  <option value="0" data-i18n="size_sm">Nhỏ</option>
+                  <option value="1" data-i18n="size_md">Vừa</option>
+                  <option value="2" data-i18n="size_lg">Lớn</option>
+                </select>
+              </div>
               <div class="field-group">
                 <label class="field-label" for="hs-align" data-i18n="hs_align_lbl">Căn lề đồng hồ</label>
                 <select class="field" id="hs-align">
@@ -603,6 +649,20 @@
             <details class="yt-guide">
               <summary data-i18n="yt_adv_sum">Tùy chọn nâng cao: Nguồn phát &amp; LAN Relay</summary>
               <div class="yt-guide-body">
+                <label class="yt-label" for="yt-region" data-i18n="yt_region_lbl">Quốc gia đề xuất (Recommendations)</label>
+                <select class="yt-select" id="yt-region">
+                  <option value="VN">Việt Nam (VN)</option>
+                  <option value="US">Worldwide / US</option>
+                  <option value="JP">Japan (JP)</option>
+                  <option value="GB">United Kingdom (GB)</option>
+                  <option value="DE">Germany (DE)</option>
+                  <option value="FR">France (FR)</option>
+                  <option value="IT">Italy (IT)</option>
+                  <option value="ES">Spain (ES)</option>
+                  <option value="PL">Poland (PL)</option>
+                  <option value="BR">Brazil (BR)</option>
+                  <option value="RU">Russia (RU)</option>
+                </select>
                 <label class="yt-label" for="yt-source" data-i18n="yt_src_lbl">Nguồn phát ưu tiên</label>
                 <select class="yt-select" id="yt-source">
                   <option value="auto">Auto</option>
@@ -636,7 +696,7 @@
         <div class="sensitive-body cards-grid">
           <div class="card">
             <h3 data-i18n="sys_health_title">Sức khỏe thiết bị</h3>
-            <div class="kv"><span data-i18n="sys_ver">Phiên bản</span><strong id="info-os">V3 Blade Nii 2.5.1</strong></div>
+            <div class="kv"><span data-i18n="sys_ver">Phiên bản</span><strong id="info-os">V3 Blade Nii 2.6.0</strong></div>
             <div class="kv"><span data-i18n="sys_hw">Phần cứng</span><strong id="info-model">TempoTec V3 Blaze</strong></div>
             <div class="kv"><span data-i18n="sys_tracks">Bài hát đã quét</span><strong id="info-tracks">0</strong></div>
             <div class="kv"><span data-i18n="sys_bat">Pin</span><strong id="info-bat">--%</strong></div>
@@ -657,13 +717,15 @@
               <button class="btn-soft" id="btn-screenshot" type="button" data-i18n="btn_screenshot">Chụp màn hình</button>
               <button class="btn-soft" id="btn-rescan" type="button" data-i18n="btn_rescan">Quét lại thẻ nhớ</button>
               <button class="btn-soft" id="btn-restore-webui" type="button" data-i18n="btn_restore_webui">Khôi phục WebUI từ FW</button>
+              <button class="btn-soft" id="btn-ota-check" type="button" data-i18n="btn_ota_check">Kiểm tra cập nhật OTA</button>
             </div>
+            <div class="yt-msg hidden" id="ota-msg"></div>
             <label class="toggle-row compact"><span data-i18n="tog_shot">Cho phép phím tắt chụp màn hình</span><input type="checkbox" class="sw" id="set-shot-en"></label>
             <div class="action-grid danger-row">
               <button class="danger-btn" id="btn-reboot" type="button" data-i18n="btn_reboot">Khởi động lại V3</button>
               <button class="danger-btn" id="btn-poweroff" type="button" data-i18n="btn_poweroff">Tắt nguồn</button>
             </div>
-            <p class="hint" data-i18n="sys_hint">Giao diện WebUI luôn có bản gốc bảo vệ trong Firmware ROM. Nếu lỡ xóa /SonixLink/ trên thẻ nhớ, máy vẫn tự phục vụ từ ROM hoặc bấm "Khôi phục WebUI từ FW".</p>
+            <p class="hint" data-i18n="sys_hint">Giao diện Nii Web Hub luôn có bản gốc bảo vệ trong Firmware ROM. Nếu lỡ xóa /NiiHub/ hoặc /SonixLink/ trên thẻ nhớ, máy vẫn tự phục vụ từ ROM hoặc bấm "Khôi phục WebUI từ FW".</p>
           </div>
 
           <div class="card card-span-2">
@@ -731,7 +793,7 @@
         <button class="mini-btn" id="btn-auth-cancel" type="button" data-i18n="btn_close">Đóng</button>
       </div>
       <div class="modal-body">
-        <p class="hint" style="margin-top:0" data-i18n="auth_modal_desc">Nhập mã 6 ký tự đang hiển thị trên màn hình SonixLink của V3 Blade Nii (hoặc quét lại mã QR) để mở khóa các mục nhạy cảm.</p>
+        <p class="hint" style="margin-top:0" data-i18n="auth_modal_desc">Nhập mã 6 ký tự đang hiển thị trên màn hình Không dây → SonixLink → Nii của V3 Blade Nii (hoặc quét lại mã QR) để mở khóa các mục nhạy cảm.</p>
         <input type="text" class="auth-input" id="auth-code-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A2B3C4">
         <div class="yt-msg err hidden" id="auth-err"></div>
         <div class="yt-actions">

@@ -15,6 +15,7 @@
 #include "src/gui/shell/settingsrow.h"
 #include "src/gui/shell/switcher.h"
 #include "src/gui/shell/theme.h"
+#include "src/gui/wireless/nii_icon.h"
 #include "src/gui/streaming/jellyfin_icon.h"
 #include "src/gui/streaming/soundcloud_icon.h"
 #include "src/gui/streaming/ytmusic_icon.h"
@@ -132,9 +133,9 @@ void gridpage_set_tile_icon_style(lv_obj_t *grid, int index, const lv_image_dsc_
 		return;
 	}
 
-	// A selected SD image has its own pixels and colours, not a tintable mask.
-	// Draw it directly, including under Liquid Glass, instead of baking a badge.
-	if (theme_icon_has_art(source)) {
+	// A selected SD image or branded full-color icon (Nii) has its own pixels
+	// and colours, not a tintable mask. Draw it directly instead of recolouring.
+	if (theme_icon_has_art(source) || source == &icon_nii_menu || source == &icon_nii_quick) {
 		recolor = false;
 	}
 
@@ -302,6 +303,7 @@ static bool gridpage_tokyo_icon(const char *label, const lv_image_dsc_t **icon, 
 		{"transfer", &icon_wifi_transfer_quick, THEME_SEMANTIC_GREEN},
 		{"sonixlink", &icon_sonixlink_quick, THEME_SEMANTIC_AMBER},
 		{"dlna", &icon_dlna_quick, THEME_SEMANTIC_BLUE},
+		{"nii_hub", &icon_nii_quick, THEME_SEMANTIC_GREEN},
 		{"tidal", &icon_tidal_mark, THEME_SEMANTIC_CYAN},
 		{"qobuz", &icon_qobuz_mark, THEME_SEMANTIC_PURPLE},
 		{"soundcloud", &icon_soundcloud_mark, THEME_SEMANTIC_AMBER},
@@ -404,12 +406,19 @@ static void gridpage_apply_theme_page(gridpage_theme_page_t *page) {
 
 		lv_obj_t *tile = lv_obj_get_child(page->grid, i);
 		if (tile) {
-			// Tokyo Night tiles are separated by gaps and fill, not keylines.
-			// Clear both border and focus-outline styles; a zero-opacity line
-			// still reads as a card edge on the V1's small panel. Liquid Glass
-			// keeps its rim through the shared card style's outline, which the
-			// branch below leaves in place.
-			lv_obj_set_style_border_width(tile, 0, 0);
+			if (theme_is_colorful()) {
+				lv_obj_set_style_bg_color(tile, theme_colorful_tile_bg(tone), 0);
+				lv_obj_set_style_bg_opa(tile, LV_OPA_COVER, 0);
+				lv_obj_set_style_border_width(tile, 1, 0);
+				lv_obj_set_style_border_color(tile, theme_colorful_tile_border(tone), 0);
+				lv_obj_set_style_border_opa(tile, LV_OPA_COVER, 0);
+			} else {
+				lv_obj_remove_local_style_prop(tile, LV_STYLE_BG_COLOR, 0);
+				lv_obj_remove_local_style_prop(tile, LV_STYLE_BG_OPA, 0);
+				lv_obj_set_style_border_width(tile, 0, 0);
+				lv_obj_remove_local_style_prop(tile, LV_STYLE_BORDER_COLOR, 0);
+				lv_obj_remove_local_style_prop(tile, LV_STYLE_BORDER_OPA, 0);
+			}
 			if (tokyo && !theme_is_liquid_glass()) {
 				lv_obj_set_style_outline_width(tile, 0, 0);
 			} else {

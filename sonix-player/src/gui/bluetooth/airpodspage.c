@@ -386,9 +386,12 @@ static void build_column(int index) {
 	lv_label_set_text(column_value[index], "--");
 }
 
-static void build_tabbar(lv_obj_t *container) {
+static void build_tabbar(lv_obj_t *container, gui_config_t *cfg) {
 	static const lv_image_dsc_t *const TAB_ICONS[TAB_COUNT] = {&icon_airpods_anc, &icon_airpods_transparency,
 															   &icon_airpods_adaptive};
+	const bool compact = cfg && cfg->screen_width < 360;
+	const int tab_w = compact ? 78 : TAB_WIDTH;
+	const int tab_h = compact ? 48 : TAB_HEIGHT;
 
 	tabbar = lv_obj_create(container);
 	lv_obj_set_width(tabbar, lv_pct(100));
@@ -405,7 +408,7 @@ static void build_tabbar(lv_obj_t *container) {
 
 	for (int i = 0; i < TAB_COUNT; i++) {
 		tabs[i] = lv_btn_create(tabbar);
-		lv_obj_set_size(tabs[i], TAB_WIDTH, TAB_HEIGHT);
+		lv_obj_set_size(tabs[i], tab_w, tab_h);
 		lv_obj_set_style_radius(tabs[i], LV_RADIUS_CIRCLE, 0);
 		lv_obj_set_style_shadow_width(tabs[i], 0, 0);
 		lv_obj_set_style_border_width(tabs[i], 0, 0);
@@ -475,7 +478,7 @@ void airpodspage_init(gui_config_t *cfg) {
 	lv_obj_set_style_text_font(waiting_label, &font_ui_22, 0);
 	lv_obj_set_hidden(waiting_label, true);
 
-	build_tabbar(container);
+	build_tabbar(container, cfg);
 	lv_obj_set_hidden(tabbar, true);
 
 	build_hold_page(cfg);

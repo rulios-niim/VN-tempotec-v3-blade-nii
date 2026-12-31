@@ -1,6 +1,7 @@
 #include "addons.h"
 
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "src/system/core/config.h"
@@ -140,6 +141,12 @@ static bool addon_is_default_on(const char *id) {
 bool addons_enabled(const char *id) {
 	if (!id) {
 		return true;
+	}
+	if (strcmp(id, "airpods") == 0) {
+		const char *fake = getenv("SONIX_AIRPODS_FAKE");
+		if (fake && fake[0]) {
+			return true;
+		}
 	}
 	return config_get_bool("addons", id, addon_is_default_on(id));
 }

@@ -102,7 +102,7 @@ void plugins_init(gui_config_t *cfg) {
 	plugins_screen = lv_obj_create(NULL);
 	lv_obj_add_style(plugins_screen, &theme_style_screen, 0);
 	lv_obj_t *title = settingsrow_title(plugins_screen, cfg, "plugins");
-	settingsrow_title_corner_slots(title, cfg, 1);
+	settingsrow_title_corner_slots(title, cfg, 2);
 
 	rescan_btn = lv_btn_create(plugins_screen);
 	lv_obj_set_size(rescan_btn, LV_SIZE_CONTENT, 30);
@@ -111,7 +111,8 @@ void plugins_init(gui_config_t *cfg) {
 	lv_obj_set_style_bg_color(rescan_btn, theme()->accent, 0);
 	lv_obj_set_style_border_width(rescan_btn, 0, 0);
 	lv_obj_set_style_shadow_width(rescan_btn, 0, 0);
-	lv_obj_align(rescan_btn, LV_ALIGN_TOP_RIGHT, -10, (int)cfg->top_bar_height + 6);
+	lv_obj_align(rescan_btn, LV_ALIGN_TOP_RIGHT, -(int)cfg->padding,
+				 (int)cfg->top_bar_height + (int)cfg->padding + (settingsrow_corner_button_size(cfg) - 30) / 2);
 	lv_obj_add_event_cb(rescan_btn, rescan_cb, LV_EVENT_CLICKED, NULL);
 	lv_obj_t *rl = lv_label_create(rescan_btn);
 	lv_label_set_text(rl, tr("sd_plugins_rescan"));

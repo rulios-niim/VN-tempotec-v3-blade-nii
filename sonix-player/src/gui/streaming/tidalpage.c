@@ -30,6 +30,7 @@
 #include "src/system/playback/device_state.h"
 #include "src/system/core/lang.h"
 #include "src/system/core/config.h"
+#include "src/system/device/power.h"
 #include "src/system/playback/playlist.h"
 #include "src/system/device/system.h"
 #include "src/system/streaming/tidal.h"
@@ -5512,7 +5513,8 @@ void tidalpage_init(gui_config_t *cfg) {
 	build_busy_layer();
 	build_download_layer(cfg);
 	tidalcache_set_slow_start_cb(on_slow_start);
-	lv_timer_create(tidal_network_watch_cb, 1000, NULL);
+	lv_timer_t *net_watch_timer = lv_timer_create(tidal_network_watch_cb, 1000, NULL);
+	power_pause_in_standby(net_watch_timer);
 
 	// "Can this file play right now?". Added, not set: device_state keeps a
 	// list of these precisely because there are two services, so the Qobuz one
@@ -5527,7 +5529,8 @@ void tidalpage_init(gui_config_t *cfg) {
 
 	// The queue watchdog: tells the prefetch thread how far the ready tracks
 	// reach. One second is enough -- these are tracks, not frames.
-	lv_timer_create(queue_watch_cb, 1000, NULL);
+	lv_timer_t *q_watch_timer = lv_timer_create(queue_watch_cb, 1000, NULL);
+	power_slow_in_standby(q_watch_timer, 4000);
 	// Created paused: the first cover request resumes it.
 	art_timer = lv_timer_create(art_poll_cb, 120, NULL);
 	lv_timer_pause(art_timer);

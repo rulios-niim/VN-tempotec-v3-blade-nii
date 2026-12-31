@@ -8,13 +8,13 @@
 	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 	<meta name="apple-mobile-web-app-title" content="V3 Blade Nii">
 	<meta name="mobile-web-app-capable" content="yes">
-	<title>V3 Blade Nii 2.5.1 — TempoTec V3 Blaze Emulator</title>
+	<title>V3 Blade Nii 2.6.0 — TempoTec V3 Blaze Emulator</title>
 	<script src="coi-serviceworker.js"></script>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="styles.css">
-	<link rel="stylesheet" href="sonix-theme.css?v=40">
+	<link rel="stylesheet" href="sonix-theme.css?v=41">
 </head>
 <body class="public-demo-mode" data-mobile-view="device">
 	<div class="app-shell">
@@ -24,7 +24,7 @@
 				<div class="brand-mark" aria-hidden="true">V3</div>
 				<div class="brand-text">
 					<h1>V3 Blade Nii</h1>
-					<span class="brand-sub" id="brand-sub">V3 Blade Nii 2.5.1 &middot; TempoTec V3 Blaze &middot; 320&times;480</span>
+					<span class="brand-sub" id="brand-sub">V3 Blade Nii 2.6.0 &middot; TempoTec V3 Blaze &middot; 320&times;480</span>
 				</div>
 			</div>
 
@@ -40,28 +40,28 @@
 
 			<div class="topbar-actions">
 				<div class="segmented" role="group" aria-label="Screen scale">
-					<button class="seg-btn" data-scale="fit" data-i18n="scale_fit" data-i18n-title="scale_fit_title" title="Fit viewport">Fit</button>
-					<button class="seg-btn" data-scale="real" data-i18n-title="scale_real_title" title="Actual 3.2-inch physical size"><span class="seg-full" data-i18n="scale_real">Real</span><span class="seg-short" aria-hidden="true">1:1</span></button>
+					<button class="seg-btn" data-scale="fit" data-i18n="scale_fit" data-i18n-title="scale_fit_title" title="Scale device to fit stage">Fit</button>
+					<button class="seg-btn" data-scale="real" data-i18n-title="scale_real_title" title="Display at physical 3.2-inch size"><span class="seg-full" data-i18n="scale_real">Real</span><span class="seg-short" aria-hidden="true">1:1</span></button>
 					<button class="seg-btn" data-scale="1" title="1x (320×480)">1&times;</button>
 					<button class="seg-btn active" data-scale="1.25" title="1.25x">1.25&times;</button>
 					<button class="seg-btn" data-scale="1.5" title="1.5x">1.5&times;</button>
 					<button class="seg-btn" data-scale="2" title="2x">2&times;</button>
 				</div>
 
-				<button id="btn-audio-toggle" class="btn btn-ghost" data-i18n-title="audio_toggle_title" title="Toggle virtual DAC audio">
+				<button id="btn-audio-toggle" class="btn btn-ghost" data-i18n-title="audio_toggle_title" title="Toggle live virtual DAC audio">
 					<span class="icon-dot" id="audio-dot"></span>
 					<span id="audio-btn-label" data-i18n="audio_off">Audio: Off</span>
 				</button>
 
-				<button id="btn-flip-device" class="btn btn-ghost" data-i18n="btn_back_view" data-i18n-title="flip_title" title="Flip to TempoTec V3 Blaze back view">
+				<button id="btn-flip-device" class="btn btn-ghost" data-i18n="btn_back_view" data-i18n-title="flip_title" title="Flip to inspect TempoTec V3 Blaze rear">
 					Back view
 				</button>
 
-				<button id="btn-screenshot" class="btn btn-primary" data-i18n="btn_screenshot" data-i18n-title="shot_title" title="Save 320×480 PNG screenshot (hotkey: S)">
+				<button id="btn-screenshot" class="btn btn-primary" data-i18n="btn_screenshot" data-i18n-title="shot_title" title="Capture 320×480 PNG screenshot (shortcut: S)">
 					Screenshot PNG
 				</button>
 
-				<button id="btn-device-shot" class="btn btn-ghost" data-i18n="btn_device_shot" data-i18n-title="dev_shot_title" title="Capture screenshot into /Screenshots/ on device">
+				<button id="btn-device-shot" class="btn btn-ghost" data-i18n="btn_device_shot" data-i18n-title="dev_shot_title" title="Trigger on-device screenshot (/Screenshots/)">
 					Device shot
 				</button>
 
@@ -69,8 +69,8 @@
 					Build &amp; Download FW V3
 				</button>
 
-				<button id="btn-open-sonixlink" class="btn btn-ghost" type="button" data-i18n="btn_sonixlink_web" data-i18n-title="btn_sonixlink_web_title" title="Open SonixLink Web UI on port 7800">
-					SonixLink (:7800)
+				<button id="btn-open-sonixlink" class="btn btn-ghost" type="button" data-i18n="btn_sonixlink_web" data-i18n-title="btn_sonixlink_web_title" title="Open Nii Web Hub on port 7800 (turn on Wireless → SonixLink → Nii on V3 first)">
+					Nii Web (:7800)
 				</button>
 
 				<button id="btn-lang-toggle" class="btn btn-ghost lang-btn" type="button" title="Switch language English / Vietnamese">
@@ -85,24 +85,24 @@
 			<section class="stage-pane" aria-label="TempoTec V3 Blaze Device">
 				<div class="stage-meta-bar">
 					<span class="v1-rot-badge hidden" id="v1-rot-badge" data-i18n="rot_badge">Xoay 180&deg;</span>
-					<span class="v1-real-badge hidden" id="v1-real-badge" data-i18n="real_badge">Tỉ lệ 1:1</span>
+					<span class="v1-real-badge hidden" id="v1-real-badge" data-i18n="real_badge">1:1 Scale</span>
 				</div>
 
 				<div class="stage-canvas-wrap" id="stage-canvas-wrap">
 					<div class="real-size-note hidden" id="real-size-note" role="status">
 						<span class="real-size-note-dot" aria-hidden="true"></span>
 						<span class="real-size-note-text">
-							<strong data-i18n="scale_real">Kích thước thật</strong>
+							<strong data-i18n="scale_real">Real size</strong>
 							<span id="real-size-note-detail">3.2&quot; 320&times;480 LCD &middot; Dual AK4493SEQ &middot; TempoTec V3 Blaze</span>
 							<span class="real-size-note-source" id="real-size-note-source">CSS 96 dpi</span>
 						</span>
-						<button type="button" class="real-size-note-fit" id="real-size-note-fit" data-i18n="scale_fit">Vừa khung</button>
+						<button type="button" class="real-size-note-fit" id="real-size-note-fit" data-i18n="scale_fit">Fit</button>
 					</div>
 
 					<div class="v1-assembly" id="v1-assembly">
 						<!-- LEFT FLANK: Authentic upper-left microSD / TF card slot -->
 						<div class="v1-flank v1-flank-left" role="group" aria-label="microSD slot">
-							<button type="button" class="v1-sd-slot-btn" id="v1-sd-slot" data-i18n-title="sd_slot_title" title="Khe thẻ nhớ microSD (bấm để mở trình quản lý thẻ)">
+							<button type="button" class="v1-sd-slot-btn" id="v1-sd-slot" data-i18n-title="sd_slot_title" title="microSD slot (click to open card browser)">
 								<span class="flank-tag sd-tag">microSD</span>
 								<span class="v1-sd-slot" aria-hidden="true">
 									<span class="v1-sd-notch"></span>
@@ -123,9 +123,9 @@
 											<div class="v1-touch-ripple" id="v1-touch-ripple" aria-hidden="true"></div>
 
 											<div class="v1-screen-overlay hidden" id="v1-screen-overlay">
-												<div class="overlay-badge" id="overlay-title" data-i18n="overlay_off">Màn hình tắt</div>
-												<div class="overlay-sub" id="overlay-sub" data-i18n="overlay_press_pwr">Nhấn nút Nguồn để bật</div>
-												<button class="btn btn-primary btn-sm hidden" id="overlay-boot-btn" data-i18n="btn_power_on">Bật nguồn V3</button>
+												<div class="overlay-badge" id="overlay-title" data-i18n="overlay_off">Screen Off</div>
+												<div class="overlay-sub" id="overlay-sub" data-i18n="overlay_press_pwr">Press Power to wake</div>
+												<button class="btn btn-primary btn-sm hidden" id="overlay-boot-btn" data-i18n="btn_power_on">Power On V3</button>
 											</div>
 										</div>
 
@@ -135,15 +135,15 @@
 												<span class="v3-deboss-logo">V3</span>
 											</div>
 											<div class="v3-chin-deck" role="group" aria-label="Front transport buttons">
-												<button class="v3-chin-btn" data-hw-btn="prev" data-i18n-title="btn_prev_title" title="Bài trước / Tua lùi (phím: ←)" aria-label="Previous">
+												<button class="v3-chin-btn" data-hw-btn="prev" data-i18n-title="btn_prev_title" title="Previous / Rewind (key: ←)" aria-label="Previous">
 													<span class="v3-btn-cap" aria-hidden="true">&#x23EE;</span>
 													<span class="v3-btn-key">&larr;</span>
 												</button>
-												<button class="v3-chin-btn" data-hw-btn="play" data-i18n-title="btn_play_title" title="Phát / Tạm dừng (phím: Space)" aria-label="Play or Pause">
+												<button class="v3-chin-btn" data-hw-btn="play" data-i18n-title="btn_play_title" title="Play / Pause (key: Space)" aria-label="Play or Pause">
 													<span class="v3-btn-cap" aria-hidden="true">&#x25B6;</span>
 													<span class="v3-btn-key">SPC</span>
 												</button>
-												<button class="v3-chin-btn" data-hw-btn="next" data-i18n-title="btn_next_title" title="Bài tiếp / Tua tới (phím: →)" aria-label="Next">
+												<button class="v3-chin-btn" data-hw-btn="next" data-i18n-title="btn_next_title" title="Next / Fast-Forward (key: →)" aria-label="Next">
 													<span class="v3-btn-cap" aria-hidden="true">&#x23ED;</span>
 													<span class="v3-btn-key">&rarr;</span>
 												</button>
@@ -155,7 +155,7 @@
 								</div>
 
 								<!-- BACK FACE: Dark frosted glass rear matching TempoTec V3 Blaze -->
-								<div class="v1-chassis v1-face v1-face-back" id="v1-chassis-back" data-i18n-title="back_flip_title" title="Bấm để quay lại màn hình trước">
+								<div class="v1-chassis v1-face v1-face-back" id="v1-chassis-back" data-i18n-title="back_flip_title" title="Click to return to front screen">
 									<div class="v1-back-shell v3-back-shell">
 										<div class="v3-back-chamfer" aria-hidden="true"></div>
 										<div class="v3-back-sheen" aria-hidden="true"></div>
@@ -181,7 +181,7 @@
 												<text x="56" y="31" fill="#e2e8f0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="25" font-weight="600" letter-spacing="0.6">T<tspan font-size="20" dy="-0.8">empo</tspan><tspan font-size="25" dy="0.8">T</tspan><tspan font-size="20" dy="-0.8">ec</tspan></text>
 											</svg>
 											<div class="v3-back-model">V3 BLAZE</div>
-											<div class="v3-back-subbrand">V3 BLADE NII 2.5.1</div>
+											<div class="v3-back-subbrand">V3 BLADE NII 2.6.0</div>
 											<div class="v3-back-specs">32-BIT / 768kHz &middot; BAL 4.4mm &middot; 3.5mm SE</div>
 										</div>
 
@@ -197,19 +197,19 @@
 											<div class="v3-back-origin">SEIIIN.O [NIIM] &middot; GPL-3.0</div>
 										</div>
 
-										<div class="v1-back-hint" data-i18n="back_hint">Bấm để quay lại màn hình</div>
+										<div class="v1-back-hint" data-i18n="back_hint">Click to return to screen</div>
 									</div>
 								</div>
 							</div>
 
 							<!-- Bottom Edge: Gold 4.4mm BAL + TYPE-C + 3.5mm SE (matching real V3 Blaze photos) -->
-							<div class="v1-bottom-ports v3-bottom-edge" id="v1-top-jacks" data-i18n-title="bottom_jacks_title" title="Cổng 4.4mm Balanced, Type-C và 3.5mm SE (bấm cổng tai nghe để bật/tắt âm thanh)">
+							<div class="v1-bottom-ports v3-bottom-edge" id="v1-top-jacks" data-i18n-title="bottom_jacks_title" title="4.4mm Balanced, Type-C &amp; 3.5mm SE (click headphone jack to toggle audio)">
 								<button type="button" class="v3-bottom-jack" data-audio-jack="4.4" aria-label="4.4mm Balanced">
 									<span class="v3-jack-ring gold"><span class="v3-jack-bore"></span></span>
 									<span class="port-caption">4.4 BAL</span>
 								</button>
 
-								<button type="button" class="v1-usbc" id="v1-usbc" data-i18n-title="usbc_title" title="USB Type-C Sạc / Dữ liệu (bấm để mở tab Phần cứng)">
+								<button type="button" class="v1-usbc" id="v1-usbc" data-i18n-title="usbc_title" title="USB Type-C Power / Data (click to open Hardware tab)">
 									<span class="usbc-slot">
 										<span class="usbc-tongue"></span>
 									</span>
@@ -230,7 +230,7 @@
 
 						<!-- RIGHT FLANK: Authentic Power -> Vertical RGB LED -> Vol+ -> Vol- -->
 						<div class="v1-flank v1-flank-right" role="group" aria-label="Right side buttons and status LED">
-							<button class="flank-btn flank-right flank-power" data-hw-btn="power" data-i18n-title="btn_pwr_title" title="Nguồn (nhấn: tắt/mở màn · giữ 2s: menu nguồn · phím: P)" aria-label="Power">
+							<button class="flank-btn flank-right flank-power" data-hw-btn="power" data-i18n-title="btn_pwr_title" title="Power (tap: sleep/wake · hold 2s: power menu · key: P)" aria-label="Power">
 								<span class="flank-cap" aria-hidden="true"><span class="cap-glyph">&#x23FB;</span></span>
 								<span class="flank-tag"><span class="tag-full">PWR<kbd>P</kbd></span><span class="tag-compact" aria-hidden="true">&#x23FB;</span></span>
 							</button>
@@ -243,12 +243,12 @@
 								<span class="flank-tag">LED</span>
 							</div>
 
-							<button class="flank-btn flank-right flank-vol-up" data-hw-btn="vol_up" data-i18n-title="btn_volup_title" title="Tăng âm lượng (phím: ↑ / +)" aria-label="Volume Up">
+							<button class="flank-btn flank-right flank-vol-up" data-hw-btn="vol_up" data-i18n-title="btn_volup_title" title="Volume Up (key: ↑ / +)" aria-label="Volume Up">
 								<span class="flank-cap" aria-hidden="true"><span class="cap-glyph">+</span></span>
 								<span class="flank-tag"><span class="tag-full">VOL+<kbd>&uarr;</kbd></span><span class="tag-compact" aria-hidden="true">+</span></span>
 							</button>
 
-							<button class="flank-btn flank-right flank-vol-down" data-hw-btn="vol_down" data-i18n-title="btn_voldown_title" title="Giảm âm lượng (phím: ↓ / -)" aria-label="Volume Down">
+							<button class="flank-btn flank-right flank-vol-down" data-hw-btn="vol_down" data-i18n-title="btn_voldown_title" title="Volume Down (key: ↓ / -)" aria-label="Volume Down">
 								<span class="flank-cap" aria-hidden="true"><span class="cap-glyph">&minus;</span></span>
 								<span class="flank-tag"><span class="tag-full">VOL&minus;<kbd>&darr;</kbd></span><span class="tag-compact" aria-hidden="true">&minus;</span></span>
 							</button>
@@ -266,11 +266,11 @@
 						</span>
 					</div>
 					<div class="tele-item">
-						<span class="tele-label" data-i18n="tele_backlight">Đèn nền</span>
+						<span class="tele-label" data-i18n="tele_backlight">Backlight</span>
 						<span class="tele-val" id="tele-backlight">78%</span>
 					</div>
 					<div class="tele-item">
-						<span class="tele-label" data-i18n="tele_volume">Âm lượng</span>
+						<span class="tele-label" data-i18n="tele_volume">Volume</span>
 						<span class="tele-val" id="tele-volume">50%</span>
 					</div>
 					<div class="tele-item">
@@ -278,8 +278,8 @@
 						<span class="tele-val" id="tele-battery">82%</span>
 					</div>
 					<div class="tele-item">
-						<span class="tele-label" data-i18n="tele_screen">Màn hình</span>
-						<span class="tele-val" id="tele-screen">Bật</span>
+						<span class="tele-label" data-i18n="tele_screen">Screen</span>
+						<span class="tele-val" id="tele-screen">On</span>
 					</div>
 				</div>
 			</section>
@@ -288,13 +288,13 @@
 			<aside class="inspector-pane">
 				<section class="panel controls-panel">
 					<div class="panel-tabs" role="tablist">
-						<button class="tab-btn active" id="credits-tab-btn" data-tab="credits" role="tab" aria-selected="true" data-i18n="tab_credits">Giới thiệu &amp; Tính năng</button>
+						<button class="tab-btn active" id="credits-tab-btn" data-tab="credits" role="tab" aria-selected="true" data-i18n="tab_credits">Overview &amp; Features</button>
 						<button class="tab-btn tab-showcase-btn" id="showcase-tab-btn" data-tab="showcase" role="tab" aria-selected="false" data-i18n="tab_showcase">&#x2726; Showcase</button>
-						<button class="tab-btn" id="guide-tab-btn" data-tab="guide" role="tab" aria-selected="false" data-i18n="tab_guide">Hướng dẫn</button>
-						<button class="tab-btn tab-donate-btn" id="donate-tab-btn" data-tab="donate" role="tab" aria-selected="false" data-i18n="tab_donate">&#x2665; Ủng hộ</button>
-						<button class="tab-btn" data-tab="hardware" role="tab" aria-selected="false" data-i18n="tab_hardware">Phần cứng</button>
+						<button class="tab-btn" id="guide-tab-btn" data-tab="guide" role="tab" aria-selected="false" data-i18n="tab_guide">User Guide</button>
+						<button class="tab-btn tab-donate-btn" id="donate-tab-btn" data-tab="donate" role="tab" aria-selected="false" data-i18n="tab_donate">♥ Donate</button>
+						<button class="tab-btn" data-tab="hardware" role="tab" aria-selected="false" data-i18n="tab_hardware">Hardware</button>
 						<button class="tab-btn" data-tab="sd" role="tab" aria-selected="false" data-i18n="tab_sd">microSD</button>
-						<button class="tab-btn" data-tab="shortcuts" role="tab" aria-selected="false" data-i18n="tab_keys">Phím tắt</button>
+						<button class="tab-btn" data-tab="shortcuts" role="tab" aria-selected="false" data-i18n="tab_keys">Keys</button>
 						<button class="tab-btn" data-tab="builds" role="tab" aria-selected="false" data-i18n="tab_builds">Firmware V3</button>
 						<button class="tab-btn" id="remote-tab-button" data-tab="remote" role="tab" aria-selected="false" aria-controls="tab-remote" data-i18n="tab_remote">Live USB</button>
 						<button class="tab-btn" data-tab="video" role="tab" aria-selected="false" data-i18n="tab_video">Video</button>
@@ -304,17 +304,17 @@
 					<div class="tab-content" id="tab-builds">
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="fw_builder_title">Build &amp; Tải Firmware V3 Blade Nii (.upt)</h2>
+								<h2 data-i18n="fw_builder_title">Build &amp; Download TempoTec V3 Blaze Firmware (.upt)</h2>
 								<span class="card-badge mono" id="fw-stock-badge">Checking...</span>
 							</div>
 
 							<div class="fw-stock-row">
-								<span class="build-meta" id="fw-build-status" data-i18n="fw_status_idle">Sẵn sàng biên dịch và đóng gói file v3_analog_2025.upt ngay trên trình duyệt.</span>
+								<span class="build-meta" id="fw-build-status" data-i18n="fw_status_idle">Ready to cross-compile and pack v3_analog_2025.upt directly from the browser.</span>
 							</div>
 
 							<div class="fw-builder-bar">
 								<button type="button" id="btn-fw-build-start" class="btn btn-primary btn-sm" data-i18n="fw_btn_build">Build Firmware V3 (.upt)</button>
-								<button type="button" id="btn-fw-upload-stock" class="btn btn-soft btn-sm" data-i18n="fw_btn_upload_stock">Tải lên .upt gốc</button>
+								<button type="button" id="btn-fw-upload-stock" class="btn btn-soft btn-sm" data-i18n="fw_btn_upload_stock">Upload Stock .upt</button>
 								<input type="file" id="fw-stock-input" accept=".upt,.stock,application/octet-stream" hidden>
 								<button type="button" id="btn-rebuild-web" class="btn btn-ghost btn-sm" data-i18n="fw_btn_rebuild_web">Rebuild Web Emulator</button>
 							</div>
@@ -324,25 +324,25 @@
 
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="emu_builds_title">Bản dựng Web Emulator</h2>
+								<h2 data-i18n="emu_builds_title">Web Emulator Builds</h2>
 								<span class="card-badge mono" id="build-runtime-badge">WASM</span>
 							</div>
 
 							<div class="build-select-row">
 								<select id="build-select" aria-label="Select firmware build">
-									<option value="">Đang tải danh sách...</option>
+									<option value="">Loading list...</option>
 								</select>
-								<button id="btn-build-load" class="btn btn-soft btn-sm" disabled data-i18n="btn_boot_sel">Khởi động bản chọn</button>
-								<button id="btn-build-del" class="btn btn-danger-soft btn-sm hidden" data-i18n="btn_del">Xóa</button>
+								<button id="btn-build-load" class="btn btn-soft btn-sm" disabled data-i18n="btn_boot_sel">Boot selected</button>
+								<button id="btn-build-del" class="btn btn-danger-soft btn-sm hidden" data-i18n="btn_del">Del</button>
 							</div>
 
-							<div class="build-meta" id="build-meta" data-i18n="meta_checking">Đang kiểm tra bản dựng...</div>
+							<div class="build-meta" id="build-meta" data-i18n="meta_checking">Checking published builds...</div>
 
-							<button id="btn-build-latest" class="btn btn-primary btn-sm" data-i18n="btn_boot_latest">Khởi động bản mới nhất</button>
+							<button id="btn-build-latest" class="btn btn-primary btn-sm" data-i18n="btn_boot_latest">Boot latest</button>
 							<div class="build-result" id="build-result" role="status"></div>
-							<a class="hidden" id="build-standalone" target="_blank" rel="noopener" data-i18n="link_open_tab">Mở emulator ở tab mới</a>
+							<a class="hidden" id="build-standalone" target="_blank" rel="noopener" data-i18n="link_open_tab">Open emulator in a new tab</a>
 							<div class="build-progress hidden" id="build-progress">
-								<div class="build-progress-text" id="build-progress-text">Đang tải...</div>
+								<div class="build-progress-text" id="build-progress-text">Loading...</div>
 								<div class="build-progress-track">
 									<div class="build-progress-fill" id="build-progress-fill"></div>
 								</div>
@@ -351,18 +351,18 @@
 
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="test_web_title">Thử bản dựng web tùy chỉnh</h2>
-								<button type="button" id="btn-build-browse" class="btn btn-primary btn-xs" data-i18n="btn_browse_zip">Chọn file ZIP</button>
+								<h2 data-i18n="test_web_title">Test custom web build</h2>
+								<button type="button" id="btn-build-browse" class="btn btn-primary btn-xs" data-i18n="btn_browse_zip">Browse ZIP</button>
 								<input type="file" id="build-file-input" accept=".zip,.sonix-web.zip,application/zip,application/x-zip-compressed,application/octet-stream" hidden>
 							</div>
 
 							<div class="build-dropzone" id="build-dropzone" data-i18n-html="dropzone_zip_html">
-								Kéo thả gói <strong>.sonix-web.zip</strong> vào đây để chạy thử
+								Drag &amp; drop a <strong>.sonix-web.zip</strong> package here to test
 							</div>
 
 							<form class="build-url-row" id="build-url-form" novalidate>
 								<input type="url" id="build-url-input" spellcheck="false" autocapitalize="none" placeholder="https://.../sonix-v3-....sonix-web.zip" aria-label="Firmware bundle URL">
-								<button type="submit" id="btn-build-url" class="btn btn-soft btn-sm" data-i18n="btn_fetch">Tải</button>
+								<button type="submit" id="btn-build-url" class="btn btn-soft btn-sm" data-i18n="btn_fetch">Fetch</button>
 							</form>
 
 							<div class="build-hint" data-i18n-html="build_hint_html"></div>
@@ -373,7 +373,7 @@
 					<div class="tab-content" id="tab-hardware">
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="hw_bat_title">Pin &amp; Bộ sạc</h2>
+								<h2 data-i18n="hw_bat_title">Battery &amp; Charger</h2>
 								<span class="card-badge" id="bat-readout">82%</span>
 							</div>
 
@@ -382,40 +382,40 @@
 							</div>
 
 							<div class="chip-row" aria-label="Battery presets">
-								<button class="chip" data-bat-pct="3" data-i18n="bat_crit">3% Nguy kịch</button>
-								<button class="chip" data-bat-pct="15" data-i18n="bat_low">15% Yếu</button>
+								<button class="chip" data-bat-pct="3" data-i18n="bat_crit">3% Crit</button>
+								<button class="chip" data-bat-pct="15" data-i18n="bat_low">15% Low</button>
 								<button class="chip" data-bat-pct="50">50%</button>
 								<button class="chip" data-bat-pct="85">85%</button>
 								<button class="chip" data-bat-pct="100">100%</button>
 							</div>
 
 							<div class="charger-grid" role="group" aria-label="Charger status">
-								<button class="mode-btn active" data-bat-status="Discharging" data-i18n="chg_discharging">Xả pin</button>
-								<button class="mode-btn" data-bat-status="Charging" data-i18n="chg_charging">Đang sạc</button>
-								<button class="mode-btn" data-bat-status="Full" data-i18n="chg_full">Đầy</button>
-								<button class="mode-btn" data-bat-status="Not charging" data-i18n="chg_hold">Cắm sạc (Giữ)</button>
+								<button class="mode-btn active" data-bat-status="Discharging" data-i18n="chg_discharging">Discharging</button>
+								<button class="mode-btn" data-bat-status="Charging" data-i18n="chg_charging">Charging</button>
+								<button class="mode-btn" data-bat-status="Full" data-i18n="chg_full">Full</button>
+								<button class="mode-btn" data-bat-status="Not charging" data-i18n="chg_hold">Plugged (Hold)</button>
 							</div>
 						</div>
 
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="hw_led_title">Đèn LED RGB SGM31324</h2>
+								<h2 data-i18n="hw_led_title">SGM31324 RGB LED</h2>
 								<span class="card-badge mono" id="led-mode-badge">OFF</span>
 							</div>
 							<div class="led-inspector">
 								<div class="led-preview-orb" id="led-inspector-orb"></div>
 								<div class="led-meta">
 									<div class="led-meta-row">
-										<span data-i18n="led_color">Màu sắc</span>
+										<span data-i18n="led_color">Color</span>
 										<code id="led-hex">#000000</code>
 									</div>
 									<div class="led-meta-row">
-										<span data-i18n="led_steps">Mức dòng (0–79)</span>
+										<span data-i18n="led_steps">Current Steps (0–79)</span>
 										<code id="led-steps">R:0 G:0 B:0</code>
 									</div>
 									<div class="led-meta-row">
-										<span data-i18n="led_timing">Nhịp thở</span>
-										<code id="led-timing">Tắt</code>
+										<span data-i18n="led_timing">Breath Timing</span>
+										<code id="led-timing">Off</code>
 									</div>
 								</div>
 							</div>
@@ -423,21 +423,21 @@
 
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="hw_actions_title">Thao tác &amp; Tổ hợp phím</h2>
+								<h2 data-i18n="hw_actions_title">Device Actions &amp; Combos</h2>
 							</div>
 							<div class="action-grid">
-								<button id="btn-hold-power" class="btn btn-soft" data-i18n="act_hold_pwr">Giữ nguồn (2s)</button>
-								<button id="btn-combo-shot" class="btn btn-soft" data-i18n="act_combo_shot">Chụp Vol+ &amp; Nguồn</button>
-								<button id="btn-charge-screen" class="btn btn-soft" data-i18n="act_chg_screen">Màn hình sạc</button>
-								<button id="btn-reboot" class="btn btn-soft" data-i18n="act_reboot">Khởi động lại V3</button>
-								<button id="btn-power-toggle" class="btn btn-soft" data-i18n="act_power_off">Tắt nguồn</button>
-								<button id="btn-reset-config" class="btn btn-danger-soft" data-i18n="act_reset_cfg">Đặt lại lần đầu</button>
+								<button id="btn-hold-power" class="btn btn-soft" data-i18n="act_hold_pwr">Hold Power (2s)</button>
+								<button id="btn-combo-shot" class="btn btn-soft" data-i18n="act_combo_shot">Vol+ &amp; Power Shot</button>
+								<button id="btn-charge-screen" class="btn btn-soft" data-i18n="act_chg_screen">Charge Screen</button>
+								<button id="btn-reboot" class="btn btn-soft" data-i18n="act_reboot">Reboot V3</button>
+								<button id="btn-power-toggle" class="btn btn-soft" data-i18n="act_power_off">Power Off</button>
+								<button id="btn-reset-config" class="btn btn-danger-soft" data-i18n="act_reset_cfg">First-Boot Reset</button>
 							</div>
 						</div>
 
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="hw_airpods_title">Mô phỏng AirPods</h2>
+								<h2 data-i18n="hw_airpods_title">AirPods Telemetry</h2>
 								<label class="switch">
 									<input type="checkbox" id="airpods-enable">
 									<span class="switch-slider"></span>
@@ -445,7 +445,7 @@
 							</div>
 							<div class="airpods-controls" id="airpods-controls">
 								<div class="field-row">
-									<label for="airpods-model" data-i18n="ap_model">Mẫu tai nghe</label>
+									<label for="airpods-model" data-i18n="ap_model">Model</label>
 									<select id="airpods-model">
 										<option value="A3047">AirPods Pro 2 (USB-C)</option>
 										<option value="A2084">AirPods Pro</option>
@@ -454,11 +454,21 @@
 										<option value="A2096">AirPods Max</option>
 									</select>
 								</div>
-								<div class="mini-sliders">
-									<label><span data-i18n="ap_left">Trái</span> <span id="ap-l-val">85%</span><input type="range" id="ap-l" min="0" max="100" value="85"></label>
-									<label><span data-i18n="ap_right">Phải</span> <span id="ap-r-val">80%</span><input type="range" id="ap-r" min="0" max="100" value="80"></label>
-									<label><span data-i18n="ap_case">Hộp sạc</span> <span id="ap-c-val">65%</span><input type="range" id="ap-c" min="0" max="100" value="65"></label>
+								<div class="field-row">
+									<label for="airpods-noise" data-i18n="ap_noise">Noise Control</label>
+									<select id="airpods-noise">
+										<option value="2" data-i18n="ap_noise_anc">Active Noise Cancellation (ANC)</option>
+										<option value="3" data-i18n="ap_noise_trans">Transparency</option>
+										<option value="4" data-i18n="ap_noise_adapt">Adaptive</option>
+										<option value="1" data-i18n="ap_noise_off">Off</option>
+									</select>
 								</div>
+								<div class="mini-sliders">
+									<label><span data-i18n="ap_left">Left</span> <span id="ap-l-val">85%</span><input type="range" id="ap-l" min="0" max="100" value="85"></label>
+									<label><span data-i18n="ap_right">Right</span> <span id="ap-r-val">80%</span><input type="range" id="ap-r" min="0" max="100" value="80"></label>
+									<label><span data-i18n="ap_case">Case</span> <span id="ap-c-val">65%</span><input type="range" id="ap-c" min="0" max="100" value="65"></label>
+								</div>
+								<p class="hint" data-i18n="ap_hint">After enabling (emulator reboots), open <strong>Wireless → Bluetooth → AirPods</strong> on the V3 screen to view battery &amp; noise control.</p>
 							</div>
 						</div>
 					</div>
@@ -469,23 +479,23 @@
 							<div class="sd-crumbs" id="sd-crumbs">/</div>
 							<div class="sd-actions">
 								<label class="btn btn-primary btn-sm upload-label">
-									<span data-i18n="sd_upload">Tải tệp lên</span>
+									<span data-i18n="sd_upload">Upload Files</span>
 									<input type="file" id="sd-upload-input" multiple hidden>
 								</label>
-								<button id="btn-sd-refresh" class="btn btn-ghost btn-sm" data-i18n="sd_refresh">Làm mới</button>
+								<button id="btn-sd-refresh" class="btn btn-ghost btn-sm" data-i18n="sd_refresh">Refresh</button>
 							</div>
 						</div>
 
 						<div class="sd-storage-bar hidden" id="sd-storage-bar">
-							<span class="sd-storage-info" id="sd-storage-info" data-i18n="sd_local_badge">Lưu cục bộ trên trình duyệt (IndexedDB · không tải lên server)</span>
+							<span class="sd-storage-info" id="sd-storage-info" data-i18n="sd_local_badge">💾 Saved locally in browser (IndexedDB · never uploaded)</span>
 							<div class="sd-storage-actions">
-								<button type="button" id="btn-sd-mkdir" class="btn btn-ghost btn-xs" data-i18n="sd_new_folder">+ Thư mục</button>
-								<button type="button" id="btn-sd-clear-all" class="btn btn-danger-soft btn-xs" data-i18n="sd_clear_all">Xóa hết</button>
+								<button type="button" id="btn-sd-mkdir" class="btn btn-ghost btn-xs" data-i18n="sd_new_folder">+ Folder</button>
+								<button type="button" id="btn-sd-clear-all" class="btn btn-danger-soft btn-xs" data-i18n="sd_clear_all">Clear all</button>
 							</div>
 						</div>
 
 						<div class="sd-quick-dirs">
-							<button class="chip" data-sd-dir="">/ (gốc)</button>
+							<button class="chip" data-sd-dir="">/ (root)</button>
 							<button class="chip" data-sd-dir="Music">Music</button>
 							<button class="chip" data-sd-dir="bg">bg</button>
 							<button class="chip" data-sd-dir="Fonts">Fonts</button>
@@ -498,9 +508,7 @@
 							<button class="chip" data-sd-dir="Themes">Themes</button>
 						</div>
 
-						<div class="sd-dropzone" id="sd-dropzone" data-i18n="sd_dropzone">
-							Bấm hoặc kéo thả nhạc (.mp3, .flac, .wav, .ogg, .m4a), game (.gba, .gb/.gbc, .jar/.jad), ảnh nền, phông chữ (.ttf/.otf), sách (.epub) hoặc theme vào đây
-						</div>
+						<div class="sd-dropzone" id="sd-dropzone" data-i18n="sd_dropzone">Click or drop audio (.mp3, .flac, .wav, .ogg, .m4a), games (.gba, .gb/.gbc, .jar/.jad), wallpapers, fonts (.ttf/.otf), books (.epub), or theme files here</div>
 
 						<div class="sd-list" id="sd-list"></div>
 					</div>
@@ -508,66 +516,66 @@
 					<!-- Tab 3: Live USB Remote (V3 Blade Nii) -->
 					<div class="tab-content" id="tab-remote" role="tabpanel" aria-labelledby="remote-tab-button">
 						<div class="card remote-card">
-							<h2 data-i18n="usb_title">Điều khiển USB trực tiếp (V3 Blade Nii)</h2>
-							<p data-i18n-html="usb_desc_html">Tính năng này kết nối với máy <strong>TempoTec V3 Blaze</strong> thật qua cáp USB (WebUSB). Hãy bật <strong>Tùy chọn nhà phát triển → ADB</strong> trên máy và cắm thẻ microSD.</p>
+							<h2 data-i18n="usb_title">Live USB Remote (V3 Blade Nii)</h2>
+							<p data-i18n-html="usb_desc_html">Connects to a physical <strong>TempoTec V3 Blaze</strong> over WebUSB. Enable <strong>Developer options → ADB</strong> on the player and keep the microSD card inserted.</p>
 							<div class="remote-actions">
-								<button type="button" id="remote-connect" class="btn btn-primary btn-sm" disabled data-i18n="usb_connect">Kết nối V3</button>
-								<button type="button" id="remote-disconnect" class="btn btn-ghost btn-sm" disabled data-i18n="usb_disconnect">Ngắt kết nối</button>
-								<button type="button" id="remote-log" class="btn btn-ghost btn-sm" data-needs-usb disabled data-i18n="usb_dl_log">Tải log lỗi</button>
+								<button type="button" id="remote-connect" class="btn btn-primary btn-sm" disabled data-i18n="usb_connect">Connect V3</button>
+								<button type="button" id="remote-disconnect" class="btn btn-ghost btn-sm" disabled data-i18n="usb_disconnect">Disconnect</button>
+								<button type="button" id="remote-log" class="btn btn-ghost btn-sm" data-needs-usb disabled data-i18n="usb_dl_log">Download debug log</button>
 							</div>
-							<p id="remote-status" role="status" aria-live="polite" data-i18n="usb_status_idle">Chưa kết nối. Các trình chỉnh sửa vẫn dùng được ngoại tuyến.</p>
-							<small data-i18n-html="usb_log_note_html">Cần bật <strong>Ghi log ra microSD</strong>. Tệp nhật ký xử lý ngay trên trình duyệt, không tải lên máy chủ ngoài.</small>
+							<p id="remote-status" role="status" aria-live="polite" data-i18n="usb_status_idle">Not connected. The editors also work offline.</p>
+							<small data-i18n-html="usb_log_note_html">Requires <strong>Log to microSD</strong>. Files stay local in your browser.</small>
 						</div>
 						<div class="card remote-card">
 							<h2 data-i18n="usb_peq_title">Parametric EQ (PEQ)</h2>
-							<p data-i18n="usb_peq_desc">Chọn dải tần rồi kéo trên biểu đồ để chỉnh tần số và gain. Đường đáp tuyến ước tính ở 48 kHz.</p>
+							<p data-i18n="usb_peq_desc">Select a band and drag on the chart to set frequency and gain (48 kHz estimate).</p>
 							<svg id="remote-curve" viewBox="0 0 420 186" role="img" aria-label="PEQ curve"></svg>
 							<div id="remote-bands" class="remote-actions" role="group" aria-label="Select EQ band"></div>
 							<div class="remote-fields">
-								<label><span data-i18n="lbl_enabled">Bật</span> <input id="remote-band-on" type="checkbox"></label>
-								<label><span data-i18n="lbl_type">Loại lọc</span> <select id="remote-band-type"><option value="PK">Peak</option><option value="LSC">Low shelf</option><option value="HSC">High shelf</option><option value="LPQ">Low pass</option><option value="HPQ">High pass</option></select></label>
-								<label><span data-i18n="lbl_freq">Tần số (Hz)</span> <input id="remote-band-freq" type="number" min="20" max="20000" step="1"></label>
+								<label><span data-i18n="lbl_enabled">Enabled</span> <input id="remote-band-on" type="checkbox"></label>
+								<label><span data-i18n="lbl_type">Type</span> <select id="remote-band-type"><option value="PK">Peak</option><option value="LSC">Low shelf</option><option value="HSC">High shelf</option><option value="LPQ">Low pass</option><option value="HPQ">High pass</option></select></label>
+								<label><span data-i18n="lbl_freq">Frequency (Hz)</span> <input id="remote-band-freq" type="number" min="20" max="20000" step="1"></label>
 								<label><span data-i18n="lbl_gain">Gain (dB)</span> <input id="remote-band-gain" type="number" min="-15" max="15" step="0.1"></label>
 								<label>Q <input id="remote-band-q" type="number" min="0.1" max="10" step="0.01"></label>
 								<label>Preamp (dB) <input id="remote-preamp" type="number" min="-15" max="6" step="0.1" value="0"></label>
 							</div>
 							<div class="remote-actions">
-								<label><span data-i18n="usb_open_local">Mở file máy tính</span> <input id="remote-peq-file" type="file" accept=".txt"></label>
-								<button type="button" id="remote-peq-list" class="btn btn-ghost btn-sm" data-needs-usb disabled data-i18n="usb_list_presets">Danh sách preset V3</button>
-								<select id="remote-peq-select" aria-label="V3 preset" data-needs-usb disabled><option value="">Chọn preset</option></select>
-								<button type="button" id="remote-peq-load" class="btn btn-ghost btn-sm" data-needs-usb disabled data-i18n="usb_open_preset">Mở preset V3</button>
+								<label><span data-i18n="usb_open_local">Open local preset</span> <input id="remote-peq-file" type="file" accept=".txt"></label>
+								<button type="button" id="remote-peq-list" class="btn btn-ghost btn-sm" data-needs-usb disabled data-i18n="usb_list_presets">List V3 presets</button>
+								<select id="remote-peq-select" aria-label="V3 preset" data-needs-usb disabled><option value="">Select preset</option></select>
+								<button type="button" id="remote-peq-load" class="btn btn-ghost btn-sm" data-needs-usb disabled data-i18n="usb_open_preset">Open V3 preset</button>
 							</div>
-							<label><span data-i18n="usb_new_preset">Tên preset mới</span> <input id="remote-peq-name" type="text" maxlength="48" value="V3 Custom PEQ"></label>
+							<label><span data-i18n="usb_new_preset">New preset name</span> <input id="remote-peq-name" type="text" maxlength="48" value="V3 Custom PEQ"></label>
 							<div class="remote-actions">
-								<button type="button" id="remote-peq-export" class="btn btn-ghost btn-sm" data-i18n="usb_export_apo">Xuất file APO</button>
-								<button type="button" id="remote-peq-save" class="btn btn-primary btn-sm" data-needs-usb disabled data-i18n="usb_save_peq">Lưu preset vào V3</button>
+								<button type="button" id="remote-peq-export" class="btn btn-ghost btn-sm" data-i18n="usb_export_apo">Export APO file</button>
+								<button type="button" id="remote-peq-save" class="btn btn-primary btn-sm" data-needs-usb disabled data-i18n="usb_save_peq">Save preset to V3</button>
 							</div>
-							<small data-i18n-html="usb_peq_note_html">Lưu tại thư mục <code>PEQ/</code> trên thẻ nhớ.</small>
+							<small data-i18n-html="usb_peq_note_html">Saved to <code>PEQ/</code> on the microSD card.</small>
 						</div>
 						<div class="card remote-card">
-							<h2 data-i18n="usb_kit_title">Bộ âm thanh Tape Deck</h2>
-							<p data-i18n="usb_kit_desc">Chọn các tệp PCM WAV từ máy tính cho 16 pad trống.</p>
+							<h2 data-i18n="usb_kit_title">Tape Deck Pad Bank</h2>
+							<p data-i18n="usb_kit_desc">Choose local PCM WAV files for the 16 drum pads.</p>
 							<div id="remote-pads" class="remote-pads"></div>
-							<label><span data-i18n="usb_kit_name">Tên bộ kit mới</span> <input id="remote-kit-name" type="text" maxlength="48" value="V3 Kit"></label>
-							<div class="remote-actions"><button type="button" id="remote-kit-save" class="btn btn-primary btn-sm" data-needs-usb disabled data-i18n="usb_save_kit">Lưu bộ kit vào V3</button></div>
-							<small data-i18n-html="usb_kit_note_html">Trên V3 Blade Nii, mở <strong>Tape Deck → Pads → Kits → Tải bộ trống</strong>.</small>
+							<label><span data-i18n="usb_kit_name">New kit name</span> <input id="remote-kit-name" type="text" maxlength="48" value="V3 Kit"></label>
+							<div class="remote-actions"><button type="button" id="remote-kit-save" class="btn btn-primary btn-sm" data-needs-usb disabled data-i18n="usb_save_kit">Save kit to V3</button></div>
+							<small data-i18n-html="usb_kit_note_html">On V3 Blade Nii, open <strong>Tape Deck → Pads → Kits → Load drum kit</strong>.</small>
 						</div>
 						<div class="card remote-card">
-							<h2 data-i18n="usb_pl_title">Trình sửa Playlist</h2>
-							<p data-i18n-html="usb_pl_desc_html">Mỗi dòng là một đường dẫn nhạc tính từ gốc thẻ nhớ, ví dụ <code>Music/Album/BaiHat.flac</code>.</p>
+							<h2 data-i18n="usb_pl_title">Playlist Editor</h2>
+							<p data-i18n-html="usb_pl_desc_html">One track path per line relative to card root, e.g. <code>Music/Album/Track.flac</code>.</p>
 							<div class="remote-actions">
-								<label><span data-i18n="usb_open_pl">Mở playlist máy tính</span> <input id="remote-playlist-file" type="file" accept=".m3u,.m3u8"></label>
-								<button type="button" id="remote-playlist-list" class="btn btn-ghost btn-sm" data-needs-usb disabled data-i18n="usb_list_pl">Danh sách playlist V3</button>
-								<select id="remote-playlist-select" aria-label="V3 playlist file" data-needs-usb disabled><option value="">Chọn file playlist</option></select>
-								<button type="button" id="remote-playlist-load" class="btn btn-ghost btn-sm" data-needs-usb disabled data-i18n="usb_load_pl">Mở playlist V3</button>
+								<label><span data-i18n="usb_open_pl">Open local playlist</span> <input id="remote-playlist-file" type="file" accept=".m3u,.m3u8"></label>
+								<button type="button" id="remote-playlist-list" class="btn btn-ghost btn-sm" data-needs-usb disabled data-i18n="usb_list_pl">List V3 playlists</button>
+								<select id="remote-playlist-select" aria-label="V3 playlist file" data-needs-usb disabled><option value="">Select playlist file</option></select>
+								<button type="button" id="remote-playlist-load" class="btn btn-ghost btn-sm" data-needs-usb disabled data-i18n="usb_load_pl">Open V3 playlist</button>
 							</div>
-							<label><span data-i18n="usb_pl_content">Nội dung playlist</span> <textarea id="remote-playlist" rows="7" spellcheck="false" placeholder="Music/Album/BaiHat.flac" maxlength="262144"></textarea></label>
-							<label><span data-i18n="usb_pl_name">Tên playlist mới</span> <input id="remote-playlist-name" type="text" maxlength="48" value="V3 Playlist"></label>
+							<label><span data-i18n="usb_pl_content">Playlist contents</span> <textarea id="remote-playlist" rows="7" spellcheck="false" placeholder="Music/Album/BaiHat.flac" maxlength="262144"></textarea></label>
+							<label><span data-i18n="usb_pl_name">New playlist name</span> <input id="remote-playlist-name" type="text" maxlength="48" value="V3 Playlist"></label>
 							<div class="remote-actions">
-								<button type="button" id="remote-playlist-export" class="btn btn-ghost btn-sm" data-i18n="usb_export_m3u">Xuất M3U</button>
-								<button type="button" id="remote-playlist-save" class="btn btn-primary btn-sm" data-needs-usb disabled data-i18n="usb_save_pl">Lưu playlist vào V3</button>
+								<button type="button" id="remote-playlist-export" class="btn btn-ghost btn-sm" data-i18n="usb_export_m3u">Export M3U</button>
+								<button type="button" id="remote-playlist-save" class="btn btn-primary btn-sm" data-needs-usb disabled data-i18n="usb_save_pl">Save playlist to V3</button>
 							</div>
-							<small data-i18n-html="usb_pl_note_html">Dùng mục <strong>Playlists → Sao lưu / Nhập</strong> trên V3 Blade Nii.</small>
+							<small data-i18n-html="usb_pl_note_html">Use <strong>Playlists → Backup / Import</strong> on V3 Blade Nii.</small>
 						</div>
 					</div>
 
@@ -575,19 +583,19 @@
 					<div class="tab-content" id="tab-shortcuts">
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="keys_title">Bản đồ phím tắt &amp; Nút cứng</h2>
+								<h2 data-i18n="keys_title">Keyboard &amp; Hardware Map</h2>
 							</div>
 							<div class="shortcut-list">
-								<div class="shortcut-row"><span data-i18n="key_pwr">Nút nguồn (nhấn / giữ 2s)</span><kbd>P</kbd></div>
-								<div class="shortcut-row"><span data-i18n="key_vol">Tăng / Giảm âm lượng (cạnh phải)</span><span><kbd>&uarr;</kbd> / <kbd>&darr;</kbd> / <kbd>+</kbd> / <kbd>-</kbd></span></div>
-								<div class="shortcut-row"><span data-i18n="key_transport">Trước / Phát-Dừng / Tiếp (3 nút mặt trước)</span><span><kbd>&larr;</kbd> <kbd>Space</kbd> <kbd>&rarr;</kbd></span></div>
-								<div class="shortcut-row"><span data-i18n="key_shot">Chụp ảnh PNG trình duyệt</span><kbd>S</kbd></div>
-								<div class="shortcut-row"><span data-i18n="key_scroll">Cuộn danh sách trên màn hình</span><span data-i18n="key_scroll_val">Kéo chuột hoặc Con lăn</span></div>
+								<div class="shortcut-row"><span data-i18n="key_pwr">Power button (tap / hold 2s)</span><kbd>P</kbd></div>
+								<div class="shortcut-row"><span data-i18n="key_vol">Volume Up / Down (right flank)</span><span><kbd>&uarr;</kbd> / <kbd>&darr;</kbd> / <kbd>+</kbd> / <kbd>-</kbd></span></div>
+								<div class="shortcut-row"><span data-i18n="key_transport">Prev / Play-Pause / Next (3 front buttons)</span><span><kbd>&larr;</kbd> <kbd>Space</kbd> <kbd>&rarr;</kbd></span></div>
+								<div class="shortcut-row"><span data-i18n="key_shot">Browser PNG Screenshot</span><kbd>S</kbd></div>
+								<div class="shortcut-row"><span data-i18n="key_scroll">Scroll lists on screen</span><span data-i18n="key_scroll_val">Drag or Mouse Wheel</span></div>
 							</div>
 						</div>
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="tips_title">Gợi ý thử nghiệm nhanh</h2>
+								<h2 data-i18n="tips_title">Quick Test Ideas</h2>
 							</div>
 							<ul class="tips-list" data-i18n-html="tips_list_html"></ul>
 						</div>
@@ -600,35 +608,35 @@
 								<img src="brand-logo.png" alt="V3 Blade Nii" class="brand-logo-img">
 							</div>
 							<div class="credits-badges">
-								<span class="card-badge mono">V3 Blade Nii 2.5.1</span>
-								<span class="card-badge mono">Build 2.5.1</span>
+								<span class="card-badge mono">V3 Blade Nii 2.6.0</span>
+								<span class="card-badge mono">Build 2.6.0</span>
 								<span class="card-badge">Seiiin.o [Niim]</span>
 								<span class="card-badge mono">GPL-3.0</span>
 							</div>
 							<div class="credits-links">
-								<a class="btn btn-primary btn-sm" href="https://github.com/rulios-niim/VN-tempotec-v3-blade-nii" target="_blank" rel="noopener" data-i18n="credits_btn_github">Mở GitHub Open-Source &#x2197;</a>
-								<a class="btn btn-soft btn-sm" href="https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases" target="_blank" rel="noopener" data-i18n="credits_btn_releases">Tải Firmware (Releases) &#x2197;</a>
-								<a class="btn btn-soft btn-sm" href="https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/issues" target="_blank" rel="noopener" data-i18n="credits_btn_issues">Báo lỗi / Góp ý</a>
+								<a class="btn btn-primary btn-sm" href="https://github.com/rulios-niim/VN-tempotec-v3-blade-nii" target="_blank" rel="noopener" data-i18n="credits_btn_github">Open GitHub Repository ↗</a>
+								<a class="btn btn-soft btn-sm" href="https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases" target="_blank" rel="noopener" data-i18n="credits_btn_releases">Download Firmware (Releases) ↗</a>
+								<a class="btn btn-soft btn-sm" href="https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/issues" target="_blank" rel="noopener" data-i18n="credits_btn_issues">Report Bug / Issues</a>
 							</div>
 						</div>
 
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="features_title">Tính năng nổi bật</h2>
+								<h2 data-i18n="features_title">Features &amp; Highlights</h2>
 							</div>
 							<div data-i18n-html="features_body_html"></div>
 						</div>
 
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="credits_title">Thông tin &amp; Đóng góp nguồn (Credits)</h2>
+								<h2 data-i18n="credits_title">Credits &amp; Open-Source Attribution</h2>
 							</div>
 							<div data-i18n-html="credits_body_html"></div>
 						</div>
 
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="notices_title">Cảnh báo, Lưu ý &amp; Hướng dẫn báo lỗi</h2>
+								<h2 data-i18n="notices_title">Warnings, Notices &amp; Disclaimer</h2>
 							</div>
 							<div data-i18n-html="notices_body_html"></div>
 						</div>
@@ -638,16 +646,16 @@
 					<div class="tab-content" id="tab-showcase">
 						<div class="card showcase-hero-card">
 							<div class="card-head">
-								<h2 data-i18n="showcase_hero_title">&#x2726; Trải nghiệm thực tế V3 Blade Nii 2.5.1</h2>
+								<h2 data-i18n="showcase_hero_title">✦ V3 Blade Nii 2.6.0 in Action</h2>
 								<span class="card-badge mono">11 PNG &middot; 320&times;480</span>
 							</div>
 							<div data-i18n-html="showcase_hero_html"></div>
 							<div class="showcase-filters" role="group" aria-label="Showcase category filter">
-								<button type="button" class="chip showcase-filter-btn active" data-showcase-cat="all" data-i18n="showcase_cat_all">Tất cả (11)</button>
-								<button type="button" class="chip showcase-filter-btn" data-showcase-cat="audio" data-i18n="showcase_cat_audio">Âm thanh &amp; Giao diện</button>
-								<button type="button" class="chip showcase-filter-btn" data-showcase-cat="streaming" data-i18n="showcase_cat_streaming">Nhạc trực tuyến</button>
-								<button type="button" class="chip showcase-filter-btn" data-showcase-cat="games" data-i18n="showcase_cat_games">Giả lập &amp; Game</button>
-								<button type="button" class="chip showcase-filter-btn" data-showcase-cat="personal" data-i18n="showcase_cat_personal">Pet &amp; Hệ thống</button>
+								<button type="button" class="chip showcase-filter-btn active" data-showcase-cat="all" data-i18n="showcase_cat_all">All (11)</button>
+								<button type="button" class="chip showcase-filter-btn" data-showcase-cat="audio" data-i18n="showcase_cat_audio">Audio &amp; UI</button>
+								<button type="button" class="chip showcase-filter-btn" data-showcase-cat="streaming" data-i18n="showcase_cat_streaming">Streaming</button>
+								<button type="button" class="chip showcase-filter-btn" data-showcase-cat="games" data-i18n="showcase_cat_games">Emulators &amp; Games</button>
+								<button type="button" class="chip showcase-filter-btn" data-showcase-cat="personal" data-i18n="showcase_cat_personal">Pet &amp; System</button>
 							</div>
 						</div>
 						<div class="showcase-grid" id="showcase-grid"></div>
@@ -657,31 +665,31 @@
 					<div class="tab-content" id="tab-guide">
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="guide_install_title">Cài đặt, Cập nhật OTA &amp; Khôi phục</h2>
+								<h2 data-i18n="guide_install_title">Install, OTA Updates &amp; Restore</h2>
 							</div>
 							<div data-i18n-html="guide_install_html"></div>
 						</div>
 
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="guide_usage_title">Hướng dẫn sử dụng các tính năng</h2>
+								<h2 data-i18n="guide_usage_title">Detailed Feature Usage Guide</h2>
 							</div>
 							<div data-i18n-html="guide_usage_html"></div>
 						</div>
 
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="guide_sd_title">Cấu trúc thư mục thẻ nhớ microSD</h2>
+								<h2 data-i18n="guide_sd_title">microSD Card Folder Layout</h2>
 							</div>
 							<div data-i18n-html="guide_sd_html"></div>
 						</div>
 					</div>
 
-					<!-- Tab: Donate / Ủng hộ -->
+					<!-- Tab: Donate -->
 					<div class="tab-content" id="tab-donate">
 						<div class="card donate-thanks-card">
 							<div class="card-head">
-								<h2 data-i18n="donate_thanks_title">&#x2665; Lời cảm ơn chân thành</h2>
+								<h2 data-i18n="donate_thanks_title">♥ Sincere Thank You</h2>
 							</div>
 							<div data-i18n-html="donate_thanks_body_html"></div>
 						</div>
@@ -689,7 +697,7 @@
 						<div class="donate-grid">
 							<div class="card donate-method-card">
 								<div class="card-head">
-									<h2 data-i18n="donate_bank_title">Ngân hàng Việt Nam (VietQR)</h2>
+									<h2 data-i18n="donate_bank_title">Vietnam Bank Transfer (VietQR)</h2>
 								</div>
 								<div class="donate-qr-frame">
 									<img src="donate-qr.png" alt="VietQR Donate" class="donate-qr-img" loading="lazy">
@@ -699,12 +707,12 @@
 
 							<div class="card donate-method-card">
 								<div class="card-head">
-									<h2 data-i18n="donate_kofi_title">Quốc tế qua Ko-fi</h2>
+									<h2 data-i18n="donate_kofi_title">Support on Ko-fi</h2>
 								</div>
 								<div class="donate-kofi-box">
 									<div class="donate-kofi-badge" aria-hidden="true">&#x2615;</div>
 									<div class="donate-method-desc" data-i18n-html="donate_kofi_desc_html"></div>
-									<a class="btn btn-primary btn-sm donate-kofi-btn" href="https://ko-fi.com/seiiino" target="_blank" rel="noopener" data-i18n="donate_kofi_btn">&#x2615; Ủng hộ qua Ko-fi &#x2197;</a>
+									<a class="btn btn-primary btn-sm donate-kofi-btn" href="https://ko-fi.com/seiiino" target="_blank" rel="noopener" data-i18n="donate_kofi_btn">☕ Support on Ko-fi ↗</a>
 									<span class="donate-kofi-url mono">ko-fi.com/seiiino</span>
 								</div>
 							</div>
@@ -717,22 +725,22 @@
 							<div class="card-head">
 								<h2 data-i18n="vid_title">Video cho TempoTec V3 Blaze</h2>
 							</div>
-							<p class="hint" data-i18n-html="vid_desc_html"></p>
+							<p class="hint" data-i18n-html="vid_desc_html">Ingenic X1600E has no hardware H.264/HEVC decoder. V3 Blade Nii plays <strong>MPEG-1 video + MP2 audio</strong> in <code>.mpg</code> containers.</p>
 						</div>
 						<div class="card">
 							<div class="card-head">
-								<h2 data-i18n="vid_conv_title">Lệnh chuyển đổi nhanh ffmpeg</h2>
+								<h2 data-i18n="vid_conv_title">One-Click ffmpeg Converter</h2>
 							</div>
-							<p class="hint" data-i18n-html="vid_conv_hint_html"></p>
+							<p class="hint" data-i18n-html="vid_conv_hint_html">Convert videos to V3-ready <code>.mpg</code> (requires <a href="https://ffmpeg.org/download.html" target="_blank" rel="noopener">ffmpeg</a>).</p>
 							<div style="margin:8px 0;">
-								<div class="hint" style="margin-bottom:4px;"><strong data-i18n="vid_rec">Khuyên dùng (320×240, 24 fps):</strong></div>
+								<div class="hint" style="margin-bottom:4px;"><strong data-i18n="vid_rec">Recommended (320×240, 24 fps):</strong></div>
 								<pre id="vp-cmd-1" style="white-space:pre-wrap;word-break:break-all;background:rgba(0,0,0,.25);padding:10px;border-radius:8px;font-size:12px;line-height:1.4;margin:0;">ffmpeg -i input.mp4 -vf "scale=320:240:force_original_aspect_ratio=decrease,pad=320:240:(ow-iw)/2:(oh-ih)/2,fps=24" -c:v mpeg1video -q:v 6 -c:a mp2 -b:a 128k -ar 44100 -ac 2 output.mpg</pre>
-								<button class="btn btn-ghost btn-xs" type="button" data-i18n="btn_copy" onclick="navigator.clipboard.writeText(document.getElementById('vp-cmd-1').textContent)">Sao chép</button>
+								<button class="btn btn-ghost btn-xs" type="button" data-i18n="btn_copy" onclick="navigator.clipboard.writeText(document.getElementById('vp-cmd-1').textContent)">Copy</button>
 							</div>
 							<div style="margin:8px 0;">
-								<div class="hint" style="margin-bottom:4px;"><strong data-i18n="vid_small">Dung lượng nhẹ (bitrate thấp):</strong></div>
+								<div class="hint" style="margin-bottom:4px;"><strong data-i18n="vid_small">Smaller file (lower bitrate):</strong></div>
 								<pre id="vp-cmd-2" style="white-space:pre-wrap;word-break:break-all;background:rgba(0,0,0,.25);padding:10px;border-radius:8px;font-size:12px;line-height:1.4;margin:0;">ffmpeg -i input.mp4 -vf "scale=320:240:force_original_aspect_ratio=decrease,pad=320:240:(ow-iw)/2:(oh-ih)/2,fps=20" -c:v mpeg1video -b:v 600k -c:a mp2 -b:a 96k -ar 44100 -ac 2 output.mpg</pre>
-								<button class="btn btn-ghost btn-xs" type="button" data-i18n="btn_copy" onclick="navigator.clipboard.writeText(document.getElementById('vp-cmd-2').textContent)">Sao chép</button>
+								<button class="btn btn-ghost btn-xs" type="button" data-i18n="btn_copy" onclick="navigator.clipboard.writeText(document.getElementById('vp-cmd-2').textContent)">Copy</button>
 							</div>
 							<ul class="tips-list" data-i18n-html="vid_tips_html"></ul>
 						</div>
@@ -743,18 +751,18 @@
 				<section class="panel log-panel" aria-label="Live Device Logs">
 					<div class="log-header">
 						<div class="log-title">
-							<h2 data-i18n="logs_title">Nhật ký trực tiếp</h2>
+							<h2 data-i18n="logs_title">Live Logs</h2>
 							<span class="log-count" id="log-count">0</span>
 						</div>
 						<div class="log-controls">
-							<input type="search" id="log-filter" data-i18n-placeholder="logs_filter" placeholder="Lọc nhật ký..." aria-label="Filter logs">
-							<label class="log-check"><input type="checkbox" id="log-autoscroll" checked><span data-i18n="logs_follow">Theo dõi</span></label>
-							<button id="btn-log-copy" class="btn btn-ghost btn-xs" data-i18n="btn_copy">Sao chép</button>
-							<button id="btn-log-clear" class="btn btn-ghost btn-xs" data-i18n="logs_clear">Xóa</button>
+							<input type="search" id="log-filter" data-i18n-placeholder="logs_filter" placeholder="Filter logs..." aria-label="Filter logs">
+							<label class="log-check"><input type="checkbox" id="log-autoscroll" checked><span data-i18n="logs_follow">Follow</span></label>
+							<button id="btn-log-copy" class="btn btn-ghost btn-xs" data-i18n="btn_copy">Copy</button>
+							<button id="btn-log-clear" class="btn btn-ghost btn-xs" data-i18n="logs_clear">Clear</button>
 						</div>
 					</div>
 					<div class="log-stream-filters">
-						<button class="stream-chip active" data-stream="all" data-i18n="stream_all">Tất cả</button>
+						<button class="stream-chip active" data-stream="all" data-i18n="stream_all">All</button>
 						<button class="stream-chip" data-stream="stdout">stdout</button>
 						<button class="stream-chip" data-stream="stderr">stderr</button>
 						<button class="stream-chip" data-stream="emu">emulator</button>
@@ -777,7 +785,7 @@
 			</button>
 			<button type="button" class="mobile-nav-btn" data-mobile-nav="hardware">
 				<span class="mobile-nav-icon" aria-hidden="true">&#x2699;</span>
-				<span class="mobile-nav-label" data-i18n="mob_hw">Cứng</span>
+				<span class="mobile-nav-label" data-i18n="mob_hw">HW</span>
 			</button>
 			<button type="button" class="mobile-nav-btn" data-mobile-nav="sd">
 				<span class="mobile-nav-icon" aria-hidden="true">&#x25A4;</span>
@@ -793,19 +801,19 @@
 			</button>
 			<button type="button" class="mobile-nav-btn" data-mobile-nav="credits">
 				<span class="mobile-nav-icon" aria-hidden="true">&#x2139;</span>
-				<span class="mobile-nav-label" data-i18n="mob_credits">Tính năng</span>
+				<span class="mobile-nav-label" data-i18n="mob_credits">Features</span>
 			</button>
 			<button type="button" class="mobile-nav-btn mobile-nav-showcase" data-mobile-nav="showcase">
 				<span class="mobile-nav-icon" aria-hidden="true">&#x2726;</span>
-				<span class="mobile-nav-label" data-i18n="mob_showcase">Ảnh</span>
+				<span class="mobile-nav-label" data-i18n="mob_showcase">Gallery</span>
 			</button>
 			<button type="button" class="mobile-nav-btn" data-mobile-nav="guide">
 				<span class="mobile-nav-icon" aria-hidden="true">&#x2630;</span>
-				<span class="mobile-nav-label" data-i18n="mob_guide">H.dẫn</span>
+				<span class="mobile-nav-label" data-i18n="mob_guide">Guide</span>
 			</button>
 			<button type="button" class="mobile-nav-btn mobile-nav-donate" data-mobile-nav="donate">
 				<span class="mobile-nav-icon" aria-hidden="true">&#x2665;</span>
-				<span class="mobile-nav-label" data-i18n="mob_donate">Ủng hộ</span>
+				<span class="mobile-nav-label" data-i18n="mob_donate">Donate</span>
 			</button>
 		</nav>
 	</div>
@@ -815,14 +823,14 @@
 		<div class="modal-backdrop" id="shot-modal-backdrop"></div>
 		<div class="modal-card">
 			<div class="modal-head">
-				<h3 id="shot-modal-title" data-i18n="modal_shot">Ảnh chụp màn hình</h3>
-				<button class="btn btn-ghost btn-xs" id="shot-modal-close" data-i18n="btn_close">Đóng</button>
+				<h3 id="shot-modal-title" data-i18n="modal_shot">Screenshot</h3>
+				<button class="btn btn-ghost btn-xs" id="shot-modal-close" data-i18n="btn_close">Close</button>
 			</div>
 			<div class="modal-body">
 				<img id="shot-modal-img" alt="Device screenshot preview">
 			</div>
 			<div class="modal-foot">
-				<a id="shot-modal-download" class="btn btn-primary btn-sm" download data-i18n="btn_dl_png">Tải PNG</a>
+				<a id="shot-modal-download" class="btn btn-primary btn-sm" download data-i18n="btn_dl_png">Download PNG</a>
 			</div>
 		</div>
 	</div>
@@ -830,7 +838,7 @@
 	<div class="real-size-probe" id="real-size-probe" aria-hidden="true"></div>
 	<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
-	<script type="module" src="app.js?v=43"></script>
+	<script type="module" src="app.js?v=45"></script>
 	<script type="module" src="remote-ui.js?v=40"></script>
 </body>
 </html>

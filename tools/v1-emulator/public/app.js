@@ -115,6 +115,7 @@ const el = {
 	airpodsEnable: document.getElementById("airpods-enable"),
 	airpodsControls: document.getElementById("airpods-controls"),
 	airpodsModel: document.getElementById("airpods-model"),
+	airpodsNoise: document.getElementById("airpods-noise"),
 	apL: document.getElementById("ap-l"),
 	apR: document.getElementById("ap-r"),
 	apC: document.getElementById("ap-c"),
@@ -631,6 +632,7 @@ function syncUiFromState() {
 		el.airpodsEnable.checked = Boolean(ap.enabled);
 		el.airpodsControls.classList.toggle("enabled", Boolean(ap.enabled));
 		if (ap.model) el.airpodsModel.value = String(ap.model);
+		if (el.airpodsNoise && ap.noise) el.airpodsNoise.value = String(ap.noise);
 		el.apL.value = String(ap.left ?? 85);
 		el.apR.value = String(ap.right ?? 80);
 		el.apC.value = String(ap.caseBat ?? 65);
@@ -1444,8 +1446,8 @@ const EMU_I18N = {
 	vi: {
 		topbar_github: "GitHub ↗",
 		topbar_build_fw: "Build & Tải FW V3",
-		btn_sonixlink_web: "SonixLink (:7800)",
-		btn_sonixlink_web_title: "Mở giao diện SonixLink Web UI ở cổng 7800 (cần bật SonixLink trên màn hình V3)",
+		btn_sonixlink_web: "Nii Web (:7800)",
+		btn_sonixlink_web_title: "Mở giao diện Nii Web Hub ở cổng 7800 (cần bật Không dây → SonixLink → Nii trên màn hình V3)",
 		topbar_building_fw: "Đang build FW...",
 		btn_back_view: "Mặt sau",
 		btn_front_view: "Mặt trước",
@@ -1510,9 +1512,15 @@ const EMU_I18N = {
 		act_reset_cfg: "Đặt lại lần đầu",
 		hw_airpods_title: "Mô phỏng AirPods",
 		ap_model: "Mẫu tai nghe",
+		ap_noise: "Chống ồn",
+		ap_noise_anc: "Chống ồn chủ động (ANC)",
+		ap_noise_trans: "Xuyên âm (Transparency)",
+		ap_noise_adapt: "Thích ứng (Adaptive)",
+		ap_noise_off: "Tắt (Off)",
 		ap_left: "Trái",
 		ap_right: "Phải",
 		ap_case: "Hộp sạc",
+		ap_hint: "Sau khi bật (máy sẽ khởi động lại), vào <strong>Không dây → Bluetooth → AirPods</strong> trên màn hình V3 để xem pin &amp; chỉnh chống ồn.",
 		sd_upload: "Tải tệp lên",
 		sd_refresh: "Làm mới",
 		sd_dropzone: "Bấm hoặc kéo thả nhạc (.mp3, .flac, .wav, .ogg, .m4a), game (.gba, .gb/.gbc, .jar/.jad), ảnh nền, phông chữ (.ttf/.otf), sách (.epub) hoặc theme vào đây",
@@ -1603,7 +1611,7 @@ const EMU_I18N = {
 		mob_showcase: "Ảnh",
 		mob_guide: "H.dẫn",
 		mob_donate: "Ủng hộ",
-		showcase_hero_title: "✦ Trải nghiệm thực tế V3 Blade Nii 2.5.1",
+		showcase_hero_title: "✦ Trải nghiệm thực tế V3 Blade Nii 2.6.0",
 		showcase_hero_html: `<p class="showcase-hero-prose">Khám phá <strong>11 ảnh chụp màn hình thật 320×480</strong> trên <strong>TempoTec V3 Blaze</strong> — từ giao diện phát nhạc Aura xoay đĩa mượt mà, EQ 10 dải có Preset nhanh, USB DAC kép AK4493SEQ, kho Streaming trực tuyến đến giả lập GBA, Java J2ME &amp; thú cưng ảo Kanna. <strong>Bấm vào bất kỳ ảnh nào để phóng to!</strong></p>`,
 		showcase_cat_all: "Tất cả (11)",
 		showcase_cat_audio: "Âm thanh & Giao diện",
@@ -1673,20 +1681,20 @@ const EMU_I18N = {
 					<h3 class="feature-group-title">🎨 Giao diện, Đồng bộ Player &amp; Trung tâm điều khiển</h3>
 					<ul class="credits-list">
 						<li><strong>13 Player Themes:</strong> Standard, Waveform, Studio, Immersive, Poster, Album Art Max, Vinyl (đĩa xoay 30 FPS), Sticker, Aura (Sáng/Tối), Halo, CD Wave, Gallery, Punch — tự đồng bộ sang <strong>mini-player Trang chủ</strong> &amp; <strong>Màn hình chờ</strong>.</li>
-						<li><strong>Cá nhân hóa sâu:</strong> 6 theme hệ thống (gồm OLED &amp; Transparent), 13 ngôn ngữ (VI/EN…), <strong>Color Picker</strong> màu nhấn, <strong>7 ảnh nền có sẵn + bộ sưu tập vuốt xem trước</strong>, font mặc định <strong>Google Noto Sans + fallback Trung/Nhật/Hàn/Thái/Ả Rập</strong>, căn lề/giây/Âm lịch/chữ ký màn hình chính &amp; xoay màn hình <code>0°/90°/180°/270°</code>.</li>
+						<li><strong>Cá nhân hóa sâu:</strong> 7 theme hệ thống (thêm <strong>Colorful / Sặc sỡ</strong> lấy cảm hứng từ macOS, tinh chỉnh Sáng/Tối giữ <strong>icon &amp; bố cục mặc định</strong>, tách riêng bộ icon <strong>Tối giản (Nét mảnh)</strong>, OLED &amp; Transparent), logo <strong>Giới thiệu</strong> tràn viền không khung trắng, 13 ngôn ngữ (VI/EN…), <strong>Color Picker</strong> màu nhấn, <strong>7 ảnh nền có sẵn + bộ sưu tập vuốt xem trước</strong>, font mặc định <strong>Google Noto Sans + fallback Trung/Nhật/Hàn/Thái/Ả Rập</strong>, căn lề/giây/Âm lịch/chữ ký màn hình chính &amp; xoay màn hình <code>0°/90°/180°/270°</code> &amp; <strong>chạm 2 lần vùng trống màn hình chính để tắt màn</strong>.</li>
 						<li><strong>Âm lịch Việt Nam (Plugin ngoài):</strong> lịch âm truyền thống Việt Nam (UTC+7), Can Chi, nổi bật Tết Nguyên Đán (Giao thừa &rarr; Mùng 3 nền đỏ chữ vàng) &amp; các ngày lễ Việt Nam, tự làm mới mỗi <strong>1 giờ</strong> khi bật.</li>
-						<li><strong>Plugin ngoài Lazy (<code>/Plugins/</code>):</strong> mặc định nạp theo yêu cầu (<code>0 KB RAM</code> khi chưa mở) kèm công tắc Tự khởi động ưu tiên trên V3; có sẵn <strong>SD Photo Gallery</strong> (xem toàn bộ ảnh JPEG/PNG trên thẻ nhớ) đóng gói trong <code>V3_Blade_Nii_Plugins_Pack.zip</code>.</li>
+						<li><strong>Plugin ngoài Lazy (<code>/Plugins/</code>) &amp; Khiên bảo vệ 7 lớp:</strong> mặc định nạp theo yêu cầu (<code>0 KB RAM</code> khi chưa mở) kèm công tắc Tự khởi động ưu tiên trên V3; bảo vệ bằng <strong>SHA-256</strong>, kiểm tra ELF 64-byte/giới hạn <code>4 MB</code>, <strong>chạy thử cách ly bằng <code>fork()</code></strong> (tránh làm sập máy nếu file <code>.so</code> lỗi/crash), cờ <code>.loading</code> xuyên suốt cả Lazy &amp; <code>on_open()</code>, từ chối trùng <code>id</code> và nút thoát khẩn cấp <code>/Plugins/.disable</code>; có sẵn <strong>SD Photo Gallery</strong> đóng gói trong <code>V3_Blade_Nii_Plugins_Pack.zip</code>.</li>
 						<li><strong>Trung tâm điều khiển 3 nút/trang:</strong> tên nút dài tự cuộn ngang; thẻ theo dõi <strong>RAM</strong>, <strong>microSD</strong>, <strong>nguồn phát</strong>, các tiến trình <strong>chạy ngầm/nóng máy</strong> &amp; <strong>plugin ngoài đang chạy</strong> (chạm sẽ hỏi xác nhận trước khi dừng).</li>
-						<li><strong>Dạng lưới Thư viện 2 / 3 / 4 cột:</strong> tùy chọn số cột hiển thị cho cả Album và Thư mục trong <em>Cài đặt → Thư viện</em> hoặc trên SonixLink Web UI.</li>
+						<li><strong>Dạng lưới Thư viện 2 / 3 / 4 cột:</strong> hỗ trợ lưới ảnh bìa cho cả <strong>Album</strong>, <strong>Tất cả bài hát</strong> và <strong>Duyệt tệp</strong> trong <em>Cài đặt → Thư viện</em> hoặc trên Nii Web Hub.</li>
 						<li><strong>5 Chế độ hoạt động đặc thù:</strong> <em>Bình thường</em>, <em>Chỉ nghe nhạc Offline</em> (tắt Wi-Fi/dịch vụ nhưng vẫn giữ Bluetooth cho tai nghe không dây, chọn 1 lần theme Standard nhẹ), <em>Chỉ USB DAC</em>, <em>Siêu tiết kiệm pin</em> (15s tắt màn, LED tắt) và <em>Tập trung &amp; Ngủ</em> — tự lưu &amp; khôi phục cấu hình cũ khi về Bình thường.</li>
 						<li><strong>Log xoay vòng theo ngày (Chế độ lập trình) &amp; Ổn định 30 FPS:</strong> mặc định <strong>tắt</strong> để không ghi thẻ nhớ/ROM; chỉ tự bật log gọn theo ngày tại <code>.local/logs/sonix_YYYY-MM-DD.log</code> khi mở <em>Chế độ nhà phát triển</em> (tự xóa sau 2 ngày). Giữ nguyên đĩa xoay <strong>30 FPS mượt mà kèm khử răng cưa &amp; bóng đổ Aura</strong> cùng các bản vá ổn định USB/FB/Wi-Fi/WebUI.</li>
-						<li><strong>Màn hình cập nhật FW toàn màn hình:</strong> tách riêng khỏi popup cũ — 2 nút kiểm tra OTA / Thẻ SD đặt giữa màn hình, release notes dài hiển thị tràn khung cuộn dọc mượt mà kèm nút <em>Cập nhật</em> / <em>Quay lại</em> ghim cố định ở dưới.</li>
+						<li><strong>Màn hình cập nhật FW toàn màn hình:</strong> tự động theo đúng màu <strong>theme hệ thống</strong>, hỗ trợ <strong>vuốt phải quay lại</strong> — 2 nút kiểm tra OTA / Thẻ SD đặt giữa màn hình, release notes dài cuộn dọc mượt mà kèm nút <em>Cập nhật</em> / <em>Quay lại</em> ghim cố định ở dưới.</li>
 					</ul>
 				</div>
 				<div class="feature-group">
-					<h3 class="feature-group-title">📱 SonixLink qua Web UI (Điều khiển từ xa <code>:7800</code>)</h3>
+					<h3 class="feature-group-title">🌐 Nii Web Hub (<code>Không dây → SonixLink → Nii</code>, cổng <code>:7800</code> — tính năng mở rộng nằm trong SonixLink (dùng chung worker, tách riêng khỏi app SonixLink gốc))</h3>
 					<ul class="credits-list">
-						<li><strong>Quản trị toàn diện trên điện thoại/PC:</strong> đồng bộ đủ 13 theme Player + ảnh bìa bài hát, ưu tiên điều khiển <strong>USB DAC</strong> (bật/tắt chế độ DAC, trạng thái PCM/DSD, độ trễ thấp 46ms), <strong>gán preset Auto-EQ theo từng cổng ra</strong>, chỉnh lưới <strong>2/3/4 cột</strong>, quản lý <strong>Plugin ngoài</strong>, <strong>Phông chữ &amp; Ảnh nền</strong>, <strong>lọc tệp &amp; lối tắt thư mục</strong> &amp; xem log trực tiếp.</li>
+						<li><strong>Tách riêng khỏi SonixLink gốc:</strong> giữ SonixLink cho ứng dụng di động gốc, còn mọi điều khiển trình duyệt nằm dưới mục <strong>Không dây → SonixLink → Nii</strong> với biểu tượng riêng. Render 100% bằng JS phía trình duyệt, có <strong>chuyển đổi Sáng / Tối</strong>, đồng bộ 13 theme Player + ảnh bìa, điều khiển <strong>USB DAC</strong> (46ms), <strong>Auto-EQ</strong>, <strong>lưới tách riêng (Album / Tất cả bài hát / Duyệt tệp)</strong>, <strong>cấu hình Màn hình chính</strong>, <strong>vùng đề xuất YT Music (gồm VN)</strong>, <strong>kiểm tra OTA</strong>, <strong>Plugin ngoài</strong>, Phông chữ, Ảnh nền &amp; log trực tiếp.</li>
 						<li><strong>Tối ưu iPhone (Safari PWA):</strong> hiển thị địa chỉ IP &amp; mã QR ngay trên máy V3, thêm vào màn hình chính dùng như app gốc mà không cần app rời.</li>
 						<li><strong>An toàn trên Wi-Fi công cộng:</strong> mặc định khóa ở chế độ <strong>Chỉ xem</strong>, muốn thay đổi phải bật <em>Cho phép điều khiển qua Web</em> trên V3 và nhập mã 6 ký tự ngẫu nhiên (tự khóa 60s nếu sai 5 lần).</li>
 					</ul>
@@ -1756,12 +1764,12 @@ const EMU_I18N = {
 				<li><strong>Một tay:</strong> vuốt từ cạnh dưới lên để mở <em>Trung tâm điều khiển</em> (3 nút/trang); vuốt từ cạnh trên xuống để mở <em>EQ chi tiết</em> (tùy chỉnh lại trong <em>Cài đặt → Thao tác vuốt</em>).</li>
 				<li><strong>Chọn nhanh Preset EQ:</strong> ngay dưới công tắc <em>Bật</em> trong màn <strong>EQ</strong> có thanh cuộn ngang 10 preset sẵn (Phẳng, Rock, Pop, Jazz, Cổ điển, Dance, Âm trầm, Âm cao, Giọng hát, Acoustic) — chạm là tự bật EQ và áp dụng ngay; bấm <em>Tải Preset</em> bên phải để mở danh sách preset đã lưu.</li>
 				<li><strong>Player Theme đồng bộ:</strong> bấm nút đổi giao diện ngay trong màn Player (13 kiểu); mini-player Trang chủ &amp; Màn hình chờ sẽ tự đồng bộ theo.</li>
-				<li><strong>Kiểm tra nóng máy:</strong> mở Trung tâm điều khiển xem RAM, microSD, nguồn phát và các dịch vụ chạy ngầm (<em>Wi-Fi, SonixLink, Truyền tệp, AirPlay, DLNA, High Gain</em>); chạm vào thẻ màu hổ phách để tắt nhanh.</li>
+				<li><strong>Kiểm tra nóng máy:</strong> mở Trung tâm điều khiển xem RAM, microSD, nguồn phát và các dịch vụ chạy ngầm (<em>Wi-Fi, SonixLink, Nii Web, Truyền tệp, AirPlay, DLNA, High Gain</em>); chạm vào thẻ màu hổ phách để tắt nhanh.</li>
 			</ul>
-			<h3 class="guide-subhead">2. Kết nối SonixLink qua Web UI (iOS / Android / PC)</h3>
+			<h3 class="guide-subhead">2. Kết nối Nii Web Hub (iOS / Android / PC — tính năng mở rộng nằm trong SonixLink (dùng chung worker, tách riêng khỏi app SonixLink gốc))</h3>
 			<ol class="guide-steps">
 				<li>Kết nối V3 Blaze vào cùng mạng Wi-Fi với điện thoại hoặc máy tính.</li>
-				<li>Bật <strong>SonixLink</strong> trên V3 → màn hình sẽ hiện <strong>địa chỉ IP</strong>, <strong>mã QR</strong> và <strong>mã PIN 6 ký tự</strong> (đổi ngẫu nhiên mỗi lần bật).</li>
+				<li>Vào <strong>Không dây → SonixLink → Nii</strong> và bật <strong>Nii Web Hub</strong> → màn hình sẽ hiện <strong>địa chỉ IP</strong>, <strong>mã QR</strong> và <strong>mã PIN 6 ký tự</strong> (đổi ngẫu nhiên mỗi lần bật).</li>
 				<li>Mở <code>http://&lt;IP-V3&gt;:7800</code> (hoặc quét QR). Trên iPhone, bấm <em>Chia sẻ → Thêm vào màn hình chính</em> để dùng như app.</li>
 				<li>Mặc định Web UI ở chế độ <strong>Chỉ xem</strong> để an toàn. Muốn chỉnh nhạc, DAC, MSEB, EQ/PEQ, upload file… hãy bật <strong>Cho phép điều khiển qua Web</strong> trên V3 rồi nhập mã 6 ký tự.</li>
 			</ol>
@@ -1770,14 +1778,14 @@ const EMU_I18N = {
 				<li>Mở <strong>Cửa sổ Ẩn danh (Incognito / Private)</strong> trên máy tính — <em>tránh dùng trình duyệt chính đang mở YouTube hàng ngày vì PC sẽ tự xoay mã <code>__Secure-1PSIDTS</code> làm V3 hết phiên sau 10–20 phút</em>.</li>
 				<li>Đăng nhập <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a> trong cửa sổ ẩn danh đó.</li>
 				<li>Chuyển tab sang <code>https://www.youtube.com/robots.txt</code>, dùng tiện ích <strong>Get cookies.txt LOCALLY</strong> xuất <code>cookies.txt</code> cho domain <code>youtube.com</code> (hoặc sao chép header <code>Cookie:</code>).</li>
-				<li>Mở <strong>SonixLink Web UI → YouTube Music</strong>, nạp file <code>cookies.txt</code> hoặc dán chuỗi Cookie rồi bấm lưu.</li>
+				<li>Mở <strong>Nii Web Hub → YouTube Music</strong>, nạp file <code>cookies.txt</code> hoặc dán chuỗi Cookie rồi bấm lưu.</li>
 				<li><strong>Đóng ngay cửa sổ ẩn danh (tuyệt đối KHÔNG bấm Đăng xuất / Sign out!).</strong> V3 Blade Nii sẽ tự khử trùng lặp cookie và tự động cập nhật <code>Set-Cookie</code> xoay vòng từ Google để phiên sống bền lâu.</li>
 				<li>Trên V3, bấm <strong>Kiểm tra phiên đăng nhập</strong> để xác nhận ngày giờ máy chuẩn và cookie hợp lệ. Nếu bài hát tải lâu, bấm nút <strong>Hủy</strong> để tránh treo.</li>
 			</ol>
 			<h3 class="guide-subhead">4. Thiết lập Tidal &amp; Qobuz từ firmware gốc (<code>v3_analog_2025.upt.stock</code>)</h3>
 			<ol class="guide-steps">
 				<li>Dự án <strong>không kèm sẵn khóa độc quyền</strong> và <strong>không tải firmware gốc từ internet</strong>. Hãy chép tệp firmware gốc <code>v3_analog_2025.upt.stock</code> vào <strong>thư mục gốc thẻ nhớ microSD</strong> hoặc <code>/stock/v3_analog_2025.upt.stock</code> (cũng hỗ trợ <code>v3_stock.upt</code>, <code>v3_original.upt</code>, <code>v3_analog_2025.upt</code> trong <code>/stock/</code> hoặc <code>/firmware/</code>).</li>
-				<li>Trên V3 Blaze, mở <strong>Tidal</strong> hoặc <strong>Qobuz</strong> rồi bấm <strong>Thiết lập từ firmware gốc</strong> — hoặc vào <strong>SonixLink Web UI → Cài đặt → Tidal &amp; Qobuz → Trích xuất khóa từ thẻ microSD</strong>.</li>
+				<li>Trên V3 Blaze, mở <strong>Tidal</strong> hoặc <strong>Qobuz</strong> rồi bấm <strong>Thiết lập từ firmware gốc</strong> — hoặc vào <strong>Nii Web Hub → Cài đặt → Tidal &amp; Qobuz → Trích xuất khóa từ thẻ microSD</strong>.</li>
 				<li>Máy sẽ đọc trực tiếp <code>/usr/bin/hiby_player</code> ngoại tuyến từ tệp gốc trên thẻ nhớ, lưu khóa vào <code>streaming-keys.ini</code> và áp dụng ngay. Sau khi xong có thể xóa tệp <code>v3_analog_2025.upt.stock</code> để tiết kiệm ~44 MB.</li>
 			</ol>
 			<h3 class="guide-subhead">5. Podcasts, Radio, Sách nói (Audiobooks) &amp; EPUB</h3>
@@ -1910,8 +1918,8 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 	en: {
 		topbar_github: "GitHub ↗",
 		topbar_build_fw: "Build & Download V3 FW",
-		btn_sonixlink_web: "SonixLink (:7800)",
-		btn_sonixlink_web_title: "Open SonixLink Web UI on port 7800 (turn on SonixLink inside the V3 screen first)",
+		btn_sonixlink_web: "Nii Web (:7800)",
+		btn_sonixlink_web_title: "Open Nii Web Hub on port 7800 (turn on Wireless → SonixLink → Nii on V3 first)",
 		topbar_building_fw: "Building FW...",
 		btn_back_view: "Back View",
 		btn_front_view: "Front View",
@@ -1976,9 +1984,15 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 		act_reset_cfg: "First-Boot Reset",
 		hw_airpods_title: "AirPods Telemetry",
 		ap_model: "Model",
+		ap_noise: "Noise Control",
+		ap_noise_anc: "Active Noise Cancellation (ANC)",
+		ap_noise_trans: "Transparency",
+		ap_noise_adapt: "Adaptive",
+		ap_noise_off: "Off",
 		ap_left: "Left",
 		ap_right: "Right",
 		ap_case: "Case",
+		ap_hint: "After enabling (emulator reboots), open <strong>Wireless → Bluetooth → AirPods</strong> on the V3 screen to view battery &amp; noise control.",
 		sd_upload: "Upload Files",
 		sd_refresh: "Refresh",
 		sd_dropzone: "Click or drop audio (.mp3, .flac, .wav, .ogg, .m4a), games (.gba, .gb/.gbc, .jar/.jad), wallpapers, fonts (.ttf/.otf), books (.epub), or theme files here",
@@ -2069,7 +2083,7 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 		mob_showcase: "Gallery",
 		mob_guide: "Guide",
 		mob_donate: "Donate",
-		showcase_hero_title: "✦ V3 Blade Nii 2.5.1 in Action",
+		showcase_hero_title: "✦ V3 Blade Nii 2.6.0 in Action",
 		showcase_hero_html: `<p class="showcase-hero-prose">Explore <strong>11 real 320×480 screenshots</strong> captured on <strong>TempoTec V3 Blaze</strong> — featuring the Aura spinning-disc player, 10-band EQ with 1-tap presets, Dual AK4493SEQ USB DAC mode, online streaming hub, GBA &amp; Java J2ME emulators, mini-games, and virtual pet Kanna. <strong>Click any screenshot to zoom in!</strong></p>`,
 		showcase_cat_all: "All (11)",
 		showcase_cat_audio: "Audio & UI",
@@ -2139,20 +2153,20 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 					<h3 class="feature-group-title">🎨 Interface, Synced Player &amp; Control Centre</h3>
 					<ul class="credits-list">
 						<li><strong>13 Player Themes:</strong> Standard, Waveform, Studio, Immersive, Poster, Album Art Max, Vinyl (30 FPS spin), Sticker, Aura (Light/Dark), Halo, CD Wave, Gallery, Punch — synced to the <strong>Home mini-player</strong> &amp; <strong>Lock Screen</strong>.</li>
-						<li><strong>Customization:</strong> 6 system themes (incl. OLED &amp; Transparent), 13 languages, accent <strong>Color Picker</strong>, <strong>7 built-in wallpapers + swipe preview gallery</strong>, default <strong>Google Noto Sans + CJK/KR/TH/AR fallback</strong>, Home Screen align/seconds/lunar/signature &amp; <code>0°/90°/180°/270°</code> rotation.</li>
+						<li><strong>Customization:</strong> 7 system themes (new <strong>Colorful</strong> macOS-inspired theme, refined Dark/Light keeping <strong>default layered icons</strong>, with a separate <strong>Minimal Line</strong> built-in icon set, OLED &amp; Transparent), full-bleed <strong>About</strong> brand logo, 13 languages, accent <strong>Color Picker</strong>, <strong>7 built-in wallpapers + swipe preview gallery</strong>, default <strong>Google Noto Sans + CJK/KR/TH/AR fallback</strong>, Home Screen align/seconds/lunar/signature &amp; <code>0°/90°/180°/270°</code> rotation &amp; <strong>double-tap empty space on Home Screen to sleep</strong>.</li>
 						<li><strong>Vietnamese Lunar Calendar (External Plugin):</strong> Traditional Vietnamese UTC+7 lunar calendar, Can Chi, red/gold Tet highlight (Eve &rarr; Day 3) &amp; holidays, refreshing every <strong>1 hour</strong> when active.</li>
-						<li><strong>Lazy External Plugins (<code>/Plugins/</code>):</strong> on-demand loading by default (<code>0 KB RAM</code> until opened) with per-plugin Autostart override on V3; includes <strong>SD Photo Gallery</strong> (browse all JPEG/PNG photos on microSD) auto-packed in <code>V3_Blade_Nii_Plugins_Pack.zip</code>.</li>
+						<li><strong>Lazy External Plugins (<code>/Plugins/</code>) &amp; 7-Layer Safety Shield:</strong> on-demand loading by default (<code>0 KB RAM</code> until opened) with per-plugin Autostart override on V3; protected by optional <strong>SHA-256</strong> checksum verification, full 64-byte ELF/<code>4 MB</code> bounds checks, an isolated <strong><code>fork()</code> pre-flight probe</strong> (corrupt/crashing <code>.so</code> files only kill the disposable child), persistent <code>.loading</code> sentinels across both Autostart &amp; Lazy/<code>on_open()</code>, duplicate-<code>id</code> rejection, and a one-file <code>/Plugins/.disable</code> emergency bypass; includes <strong>SD Photo Gallery</strong> in <code>V3_Blade_Nii_Plugins_Pack.zip</code>.</li>
 						<li><strong>3-Button Control Centre:</strong> auto-scrolling labels underneath; monitors <strong>RAM</strong>, <strong>microSD</strong>, <strong>active source</strong>, running <strong>background heat sources</strong> &amp; <strong>active external plugins</strong> (tapping asks for confirmation before stopping).</li>
-						<li><strong>Library Grid (2 / 3 / 4 Columns):</strong> choose 2, 3, or 4 columns for both Album and Folder grids in <em>Settings → Library</em> or SonixLink Web UI.</li>
+						<li><strong>Library Grid (2 / 3 / 4 Columns):</strong> cover grid view for <strong>Albums</strong>, <strong>All Tracks</strong>, and <strong>File Browser</strong> in <em>Settings → Library</em> or Nii Web Hub.</li>
 						<li><strong>5 Special Operating Modes:</strong> <em>Normal</em>, <em>Pure Offline Music</em> (Wi-Fi/services off while keeping Bluetooth available, one-time Standard player switch), <em>Pure USB DAC</em>, <em>Ultra Power Saver</em> (15s timeout, LED off), and <em>Focus &amp; Sleep</em> — automatically snapshots and restores your Normal settings.</li>
 						<li><strong>Daily Auto-Rotating Logs (Dev Mode Only) &amp; Smooth 30 FPS:</strong> <strong>OFF by default</strong> (zero continuous SD/ROM writes); auto-enables lightweight logs at <code>.local/logs/sonix_YYYY-MM-DD.log</code> only when <em>Developer Mode</em> is unlocked (auto-deletes after 2 days). Preserves smooth <strong>30 FPS disc spin with AA &amp; Aura shadow</strong> alongside USB/FB/Wi-Fi/WebUI stability hardening.</li>
-						<li><strong>Dedicated Full-Screen Firmware Updater:</strong> replaces the small popup with centered OTA / SD buttons, full-height scrollable release notes, and pinned <em>Update</em> / <em>Back</em> buttons at the bottom.</li>
+						<li><strong>Dedicated Full-Screen Firmware Updater:</strong> matches the active <strong>system theme</strong> with <strong>swipe-right back</strong> — centered OTA / SD buttons, full-height scrollable release notes, and pinned <em>Update</em> / <em>Back</em> buttons at the bottom.</li>
 					</ul>
 				</div>
 				<div class="feature-group">
-					<h3 class="feature-group-title">📱 SonixLink Web UI (Remote Control Hub <code>:7800</code>)</h3>
+					<h3 class="feature-group-title">🌐 Nii Web Hub (<code>Wireless → SonixLink → Nii</code>, port <code>:7800</code> — separate from SonixLink)</h3>
 					<ul class="credits-list">
-						<li><strong>Full browser control:</strong> synced 13 Player Themes + album cover art, <strong>USB DAC</strong> controls (mode toggle, live PCM/DSD badge, 46ms Low Latency), <strong>per-output Auto-EQ bindings</strong>, <strong>2/3/4-column Library Grid</strong>, <strong>External SD Plugin manager</strong>, <strong>Font &amp; Wallpaper Managers</strong>, <strong>file filters &amp; quick folder shortcuts</strong>, Home Screen settings &amp; live logs.</li>
+						<li><strong>Separate from upstream SonixLink:</strong> keeps SonixLink dedicated to the original companion app, while the custom browser hub lives under <strong>Wireless → SonixLink → Nii</strong> with its own icon. 100% client-side JS rendering with <strong>Light / Dark toggle</strong>, synced 13 Player Themes + cover art, <strong>USB DAC</strong> (46ms), <strong>Auto-EQ</strong>, <strong>separate grid toggles (Albums / All Tracks / File Browser)</strong>, <strong>full Home Screen controls</strong>, <strong>YT Music region (incl. VN)</strong>, <strong>OTA check</strong>, <strong>External SD Plugins</strong>, Font &amp; Wallpaper Managers &amp; live logs.</li>
 						<li><strong>iPhone Safari PWA ready:</strong> displays IP address &amp; QR code directly on V3; add to Home Screen for an app-like experience without extra installs.</li>
 						<li><strong>Public Wi-Fi protection:</strong> defaults to <strong>Read-Only</strong> mode; requires enabling <em>Allow Web Control</em> on V3 plus a random 6-char pairing PIN (60s lockout after 5 wrong tries).</li>
 					</ul>
@@ -2222,12 +2236,12 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 				<li><strong>Gestures:</strong> swipe up from the bottom for <em>Control Centre</em> (3 buttons/page); swipe down from the top for <em>Detailed EQ</em> (customizable in <em>Settings → Gestures</em>).</li>
 				<li><strong>Quick EQ Presets:</strong> right below the <em>On</em> toggle on the <strong>EQ</strong> screen, swipe through 10 ready-made presets (Flat, Rock, Pop, Jazz, Classical, Dance, Bass, Treble, Vocal, Acoustic) — tapping any pill enables EQ and applies it instantly; tap <em>Load preset</em> for saved presets.</li>
 				<li><strong>Synced Player Themes:</strong> switch among 13 Player themes right inside the Player; the Home mini-player and Lock Screen sync automatically.</li>
-				<li><strong>Heat &amp; Battery Check:</strong> open Control Centre to inspect RAM, microSD, active source, and running background services (<em>Wi-Fi, SonixLink, Transfer, AirPlay, DLNA, High Gain</em>); tap amber pills to disable them immediately.</li>
+				<li><strong>Heat &amp; Battery Check:</strong> open Control Centre to inspect RAM, microSD, active source, and running background services (<em>Wi-Fi, SonixLink, Nii Web, Transfer, AirPlay, DLNA, High Gain</em>); tap amber pills to disable them immediately.</li>
 			</ul>
-			<h3 class="guide-subhead">2. SonixLink Web UI (iOS / Android / PC)</h3>
+			<h3 class="guide-subhead">2. Nii Web Hub (iOS / Android / PC — separate from SonixLink)</h3>
 			<ol class="guide-steps">
 				<li>Connect V3 Blaze to the same Wi-Fi network as your phone or PC.</li>
-				<li>Enable <strong>SonixLink</strong> on V3 to view its <strong>IP address</strong>, <strong>QR code</strong>, and random <strong>6-char pairing PIN</strong>.</li>
+				<li>Open <strong>Wireless → SonixLink → Nii</strong> and enable <strong>Nii Web Hub</strong> to view its <strong>IP address</strong>, <strong>QR code</strong>, and random <strong>6-char pairing PIN</strong>.</li>
 				<li>Open <code>http://&lt;V3-IP&gt;:7800</code> (on iPhone Safari, tap <em>Share → Add to Home Screen</em> for PWA mode).</li>
 				<li>Web UI defaults to <strong>Read-Only</strong>. Toggle <strong>Allow Web Control</strong> on V3 and enter the 6-char PIN to unlock DAC/EQ/MSEB/file changes.</li>
 			</ol>
@@ -2236,14 +2250,14 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 				<li>Open a new <strong>Incognito / Private window</strong> on your desktop — <em>do not export from your everyday browser tab, as Google rotates <code>__Secure-1PSIDTS</code> every 10–20 minutes and invalidates the V3 copy</em>.</li>
 				<li>Sign in to <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a> inside that Incognito window.</li>
 				<li>Navigate that tab to <code>https://www.youtube.com/robots.txt</code> and export <code>cookies.txt</code> (Netscape format) for <code>youtube.com</code> using <strong>Get cookies.txt LOCALLY</strong> (or copy the <code>Cookie:</code> header).</li>
-				<li>Open <strong>SonixLink Web UI → YouTube Music</strong>, upload <code>cookies.txt</code> or paste the cookie, and save it to V3.</li>
+				<li>Open <strong>Nii Web Hub → YouTube Music</strong>, upload <code>cookies.txt</code> or paste the cookie, and save it to V3.</li>
 				<li><strong>Close the Incognito window immediately — do NOT click Sign out!</strong> V3 Blade Nii deduplicates imported cookies and automatically persists rotated <code>Set-Cookie</code> tokens from Google.</li>
 				<li>Tap <strong>Verify session</strong> on V3 to check device clock and cookie validity. Use the <strong>Cancel</strong> button if a track takes too long to buffer.</li>
 			</ol>
 			<h3 class="guide-subhead">4. Tidal &amp; Qobuz Setup from Stock Firmware (<code>v3_analog_2025.upt.stock</code>)</h3>
 			<ol class="guide-steps">
 				<li>No proprietary keys are bundled and <strong>stock firmware is never downloaded from the internet</strong>. Copy your official <code>v3_analog_2025.upt.stock</code> file to the <strong>microSD root</strong> or <code>/stock/v3_analog_2025.upt.stock</code> (also supports <code>v3_stock.upt</code>, <code>v3_original.upt</code>, <code>v3_analog_2025.upt</code> inside <code>/stock/</code> or <code>/firmware/</code>).</li>
-				<li>On the V3 Blaze, open <strong>Tidal</strong> or <strong>Qobuz</strong> and tap <strong>Set up from stock firmware</strong> — or use <strong>SonixLink Web UI → Settings → Tidal &amp; Qobuz → Extract keys from microSD</strong>.</li>
+				<li>On the V3 Blaze, open <strong>Tidal</strong> or <strong>Qobuz</strong> and tap <strong>Set up from stock firmware</strong> — or use <strong>Nii Web Hub → Settings → Tidal &amp; Qobuz → Extract keys from microSD</strong>.</li>
 				<li>The device extracts keys offline from <code>/usr/bin/hiby_player</code> inside your stock file, saves them to <code>streaming-keys.ini</code>, and activates immediately. You may delete <code>v3_analog_2025.upt.stock</code> afterward to free ~44 MB.</li>
 			</ol>
 			<h3 class="guide-subhead">5. Podcasts, Radio, Audiobooks &amp; EPUB</h3>
@@ -2523,7 +2537,7 @@ const SHOWCASE_ITEMS = [
 		src: { vi: "showcase/showcase-about.png", en: "showcase/en/showcase-about.png" },
 		cat: "personal",
 		badge: { vi: "Hệ thống", en: "System Info" },
-		title: { vi: "Thông tin V3 Blade Nii 2.5.1", en: "V3 Blade Nii 2.5.1 System Info" },
+		title: { vi: "Thông tin V3 Blade Nii 2.6.0", en: "V3 Blade Nii 2.6.0 System Info" },
 		desc: {
 			vi: "Logo thương hiệu nổi bật, nhận diện chuẩn phần cứng TempoTec V3 Blaze & Dual AKM AK4493SEQ, theo dõi dung lượng thẻ nhớ trực quan và hỗ trợ cập nhật OTA qua Wi-Fi.",
 			en: "Signature branding banner, accurate TempoTec V3 Blaze & Dual AKM AK4493SEQ detection, live microSD usage bar, and built-in Wi-Fi OTA update support.",
@@ -2877,7 +2891,7 @@ function applyAirpods() {
 		left: Number(el.apL.value),
 		right: Number(el.apR.value),
 		caseBat: Number(el.apC.value),
-		noise: 2,
+		noise: Number(el.airpodsNoise?.value || 2),
 		reboot: true,
 	};
 	el.airpodsControls.classList.toggle("enabled", payload.enabled);
@@ -2901,6 +2915,11 @@ el.airpodsEnable.addEventListener("change", applyAirpods);
 el.airpodsModel.addEventListener("change", () => {
 	if (el.airpodsEnable.checked) applyAirpods();
 });
+if (el.airpodsNoise) {
+	el.airpodsNoise.addEventListener("change", () => {
+		if (el.airpodsEnable.checked) applyAirpods();
+	});
+}
 for (const [slider, label] of [
 	[el.apL, el.apLVal],
 	[el.apR, el.apRVal],
@@ -3705,11 +3724,12 @@ async function bootstrap() {
 	const [catalog, hasLocalServer] = await Promise.all([refreshBuildCatalog(), probeLocalServer()]);
 	localServerAvailable = hasLocalServer;
 	if (runtimeMode === "detecting" && hasLocalServer && params.get("mode")?.toLowerCase() !== "wasm" && !explicitUrl) {
-		applyPublicDemoMode(!wantDev);
+		const forcePublic = params.get("public") === "1";
+		applyPublicDemoMode(forcePublic);
 		runtimeMode = "native";
 		syncUiFromState();
 		connectWs();
-		if (wantDev && !loadRequest) setBuildResult("Testing the local working tree. After edits, choose Rebuild & boot local.");
+		if (!forcePublic && !loadRequest) setBuildResult("Testing the local working tree. After edits, choose Rebuild & boot local.");
 		return;
 	}
 

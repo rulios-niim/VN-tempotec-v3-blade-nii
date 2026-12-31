@@ -95,7 +95,7 @@ void opmodepage_init(gui_config_t *cfg) {
 		lv_obj_t *title = lv_label_create(head);
 		lv_label_set_text(title, tr(opmode_name_key((opmode_t)i)));
 		lv_obj_add_style(title, &theme_style_text, 0);
-		lv_obj_set_style_text_font(title, bp_pick(&font_ui_18, &font_ui_22), 0);
+		lv_obj_set_style_text_font(title, bp_is_tempotec_v1() ? &font_ui_18 : &font_ui_22, 0);
 		lv_obj_set_flex_grow(title, 1);
 		lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
 
@@ -109,7 +109,7 @@ void opmodepage_init(gui_config_t *cfg) {
 		lv_label_set_long_mode(desc, LV_LABEL_LONG_WRAP);
 		lv_obj_set_width(desc, lv_pct(100));
 		lv_obj_add_style(desc, &theme_style_text_dim, 0);
-		lv_obj_set_style_text_font(desc, bp_pick(&font_ui_14, &font_ui_18), 0);
+		lv_obj_set_style_text_font(desc, bp_is_tempotec_v1() ? &font_ui_14 : &font_ui_18, 0);
 
 		mode_cards[i] = card;
 		mode_titles[i] = title;

@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Ubuntu 22.04/24.04 one-command build script for V3 Blade Nii 2.5.1 (TempoTec V3 Blaze).
+# Ubuntu 22.04/24.04 one-command build script for V3 Blade Nii 2.6.0 (TempoTec V3 Blaze).
 #
 # Usage:
 #   ./build-ubuntu.sh --install-deps

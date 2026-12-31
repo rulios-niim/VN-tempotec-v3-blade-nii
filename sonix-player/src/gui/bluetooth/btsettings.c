@@ -7,6 +7,7 @@
 
 #include "lvgl/lvgl.h"
 
+#include "src/gui/bluetooth/airpodspage.h"
 #include "src/gui/bluetooth/btaudio.h"
 #include "src/gui/bluetooth/btreceiversession.h"
 #include "src/gui/bluetooth/btreceiverpage.h"
@@ -22,6 +23,8 @@
 #include "src/gui/shell/theme.h"
 #include "src/gui/shell/toast.h"
 #include "src/gui/shell/topbar.h"
+#include "src/system/addons/addons.h"
+#include "src/system/bluetooth/airpods.h"
 #include "src/system/bluetooth/bluetooth.h"
 #include "src/system/core/lang.h"
 #include "src/system/remote/sonixlink.h"
@@ -35,6 +38,8 @@ static bool compact_rows;
 static lv_obj_t *bt_switch;
 static lv_obj_t *status_label;
 static lv_obj_t *rx_mode_row;
+static lv_obj_t *airpods_row;
+static lv_obj_t *airpods_icon;
 static lv_obj_t *paired_label;
 static lv_obj_t *paired_list;
 static lv_obj_t *found_label;
@@ -706,8 +711,34 @@ static void scan_clicked_cb(lv_event_t *e) {
 	rebuild_lists();
 }
 
+static void airpods_row_cb(lv_event_t *e) {
+	(void)e;
+	if (!switcher_back_drag_active()) {
+		switch_screen(airpodspage_screen);
+	}
+}
+
+static void refresh_airpods_row(void) {
+	if (!airpods_row) {
+		return;
+	}
+	airpods_state_t ap;
+	bool present = addons_enabled("airpods") && airpods_get(&ap);
+	if (present) {
+		lv_obj_set_hidden(airpods_row, false);
+		if (airpods_icon) {
+			lv_image_set_src(airpods_icon, airpodspage_model_icon(ap.model));
+		}
+		lv_label_set_text(settingsrow_name_label(airpods_row), ap.name[0] ? ap.name : tr("airpods"));
+	} else {
+		lv_obj_set_hidden(airpods_row, true);
+	}
+}
+
 static void poll_cb(lv_timer_t *timer) {
 	(void)timer;
+
+	refresh_airpods_row();
 
 	bool on = bluetooth_get_enabled();
 	if (lv_obj_has_state(bt_switch, LV_STATE_CHECKED) != on) {
@@ -825,6 +856,7 @@ static void switched_elsewhere_cb(lv_event_t *e) {
 static void screen_loaded_cb(lv_event_t *e) {
 	(void)e;
 	drawn_serial = 0xFFFFFFFFu;
+	refresh_airpods_row();
 	lv_timer_resume(poll_timer);
 	lv_timer_ready(poll_timer);
 	bluetooth_refresh();
@@ -963,6 +995,13 @@ void btsettings_init(gui_config_t *cfg) {
 	lv_label_set_long_mode(status_label, LV_LABEL_LONG_WRAP);
 
 	rx_mode_row = settingsrow_add(container, "bt_receiver_mode_row", NULL, receiver_clicked_cb, NULL);
+
+	airpods_row = settingsrow_add(container, "airpods", NULL, airpods_row_cb, NULL);
+	airpods_icon = lv_image_create(airpods_row);
+	lv_obj_add_style(airpods_icon, &theme_style_icon, 0);
+	lv_image_set_src(airpods_icon, airpodspage_model_icon(AIRPODS_MODEL_UNKNOWN));
+	lv_obj_align(airpods_icon, LV_ALIGN_RIGHT_MID, -48, 0);
+	lv_obj_set_hidden(airpods_row, true);
 
 	paired_list = make_section(container, "bt_paired_devices", &paired_label);
 	found_list = make_section(container, "bt_other_devices", &found_label);

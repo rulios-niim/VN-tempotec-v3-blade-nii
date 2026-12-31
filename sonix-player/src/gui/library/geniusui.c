@@ -292,7 +292,10 @@ static void genius_begin(const char *seed_path, genius_mode_t mode, const char *
 	lv_obj_set_clickable(genius_ui.overlay, true);
 	lv_obj_set_scrollable(genius_ui.overlay, false);
 	lv_obj_t *card = lv_obj_create(genius_ui.overlay);
-	lv_obj_set_size(card, 380, LV_SIZE_CONTENT);
+	int card_w = (int)lv_display_get_horizontal_resolution(NULL) - 32;
+	if (card_w > 380) card_w = 380;
+	if (card_w < 220) card_w = 220;
+	lv_obj_set_size(card, card_w, LV_SIZE_CONTENT);
 	lv_obj_add_style(card, &theme_style_screen, 0);
 	lv_obj_set_style_pad_all(card, 20, 0);
 	lv_obj_set_style_pad_gap(card, 20, 0);
@@ -302,6 +305,7 @@ static void genius_begin(const char *seed_path, genius_mode_t mode, const char *
 	lv_obj_t *spinner = spinner_create(card, &icon_loader_big);
 	lv_obj_set_size(spinner, 48, 48);
 	lv_obj_t *label = lv_label_create(card);
+	lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
 	lv_label_set_text(label, tr("smartmix_building"));
 	lv_obj_set_width(label, lv_pct(100));
 	lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);

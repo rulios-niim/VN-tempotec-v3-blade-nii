@@ -1,7 +1,7 @@
 {
-  "name": "SonixLink Remote",
-  "short_name": "SonixLink",
-  "description": "Web remote control for TempoTec V3 Blaze (Sonix OS)",
+  "name": "Nii Web Hub — V3 Blade Nii",
+  "short_name": "Nii",
+  "description": "Client-side web control hub for TempoTec V3 Blaze (V3 Blade Nii)",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -9,7 +9,7 @@
   "theme_color": "#090b10",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230d111a'/%3E%3Ccircle cx='96' cy='96' r='62' fill='none' stroke='%233584e4' stroke-width='10'/%3E%3Cpath d='M84 68l44 28-44 28z' fill='%23ffffff'/%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230b0c10'/%3E%3Ctext x='28' y='128' font-family='Arial Rounded MT Bold,Arial,sans-serif' font-weight='900' font-size='96' fill='%23ffffff'%3ENii%3C/text%3E%3Ccircle cx='120' cy='58' r='11' fill='%23c6ff00'/%3E%3Ccircle cx='149' cy='58' r='11' fill='%23c6ff00'/%3E%3C/svg%3E",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"

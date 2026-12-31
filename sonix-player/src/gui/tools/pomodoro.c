@@ -156,12 +156,22 @@ static void tick_cb(lv_timer_t *t) {
 static void start_cb(lv_event_t *e) {
 	(void)e;
 	running = !running;
+	if (tick_timer) {
+		if (running) {
+			lv_timer_resume(tick_timer);
+		} else {
+			lv_timer_pause(tick_timer);
+		}
+	}
 	refresh_ui();
 }
 
 static void reset_cb(lv_event_t *e) {
 	(void)e;
 	running = false;
+	if (tick_timer) {
+		lv_timer_pause(tick_timer);
+	}
 	load_phase(false);
 	refresh_ui();
 }
@@ -180,6 +190,9 @@ static void preset_cb(lv_event_t *e) {
 	config_set_int("pomodoro", "preset", idx);
 	config_save();
 	running = false;
+	if (tick_timer) {
+		lv_timer_pause(tick_timer);
+	}
 	load_phase(false);
 	refresh_ui();
 }
@@ -302,4 +315,5 @@ void pomodoro_init(gui_config_t *cfg) {
 	switcher_attach_back_gesture(pomodoro_screen);
 
 	tick_timer = lv_timer_create(tick_cb, 1000, NULL);
+	lv_timer_pause(tick_timer);
 }

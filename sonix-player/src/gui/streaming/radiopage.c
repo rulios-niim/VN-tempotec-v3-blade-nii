@@ -24,6 +24,7 @@
 #include "src/gui/wireless/wifisettings.h"
 #include "src/system/core/config.h"
 #include "src/system/core/lang.h"
+#include "src/system/device/power.h"
 #include "src/system/library/library.h"
 #include "src/system/streaming/radio.h"
 #include "src/system/net/wifi.h"
@@ -1548,5 +1549,5 @@ void radiopage_init(gui_config_t *cfg) {
 
 	// The Wi-Fi can come and go while the page is open; the page follows it.
 	hub_timer = lv_timer_create(hub_poll_cb, 1000, NULL);
-	(void)hub_timer;
+	power_pause_in_standby(hub_timer);
 }

@@ -168,7 +168,11 @@ static const struct {
 	{60, "power_1_minute"},	 {120, "power_2_minutes"}, {300, "power_5_minutes"},
 };
 #define SCREEN_OFF_COUNT ((int)(sizeof(SCREEN_OFF) / sizeof(SCREEN_OFF[0])))
+#ifdef HOST_WEB_EMU
+#define SCREEN_OFF_DEFAULT 300
+#else
 #define SCREEN_OFF_DEFAULT 30
+#endif
 
 static int screen_off_index(void) {
 	int seconds = (int)config_get_int("power", "screen_off_seconds", SCREEN_OFF_DEFAULT);
@@ -177,7 +181,11 @@ static int screen_off_index(void) {
 			return i;
 		}
 	}
+#ifdef HOST_WEB_EMU
+	return SCREEN_OFF_COUNT - 1; // 5 minutes default in web emulator
+#else
 	return 2; // the 30 second default
+#endif
 }
 
 void settings_apply_screen_off(void) {
@@ -748,11 +756,11 @@ static void build_usb_page(gui_config_t *cfg) {
 	theme_register_refresh(refresh_usb_mode_pills);
 }
 
-static lv_obj_t *opmode_value_lbl;
+static lv_obj_t *opmode_row;
 
 void settings_refresh_opmode(void) {
-	if (opmode_value_lbl) {
-		lv_label_set_text(opmode_value_lbl, tr(opmode_name_key(opmode_get())));
+	if (opmode_row) {
+		settingsrow_add_caption(opmode_row, opmode_name_key(opmode_get()));
 	}
 }
 
@@ -766,7 +774,7 @@ void settings_init(gui_config_t *cfg) {
 	build_usb_page(cfg);
 	build_other_page(cfg);
 
-	lv_obj_t *opmode_row = settingsrow_add(container, "opmode_title", &opmode_value_lbl, switch_screen_cb, opmodepage_screen);
+	opmode_row = settingsrow_add(container, "opmode_title", NULL, switch_screen_cb, opmodepage_screen);
 	settingsrow_add_icon(opmode_row, &icon_keylock_quick, THEME_SEMANTIC_AMBER);
 	settings_refresh_opmode();
 

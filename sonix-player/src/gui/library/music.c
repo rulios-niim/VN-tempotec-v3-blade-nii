@@ -817,9 +817,17 @@ static void music_refresh_theme(void) {
 	lv_color_t browse_fill = theme_now_playing_fill();
 	for (int i = 0; i < TOKYO_BROWSE_COUNT; i++) {
 		if (browse_tiles[i].button) {
-			lv_obj_set_style_bg_color(browse_tiles[i].button, browse_fill, 0);
-			lv_obj_set_style_bg_opa(browse_tiles[i].button, LV_OPA_COVER, 0);
-			theme_glass_pane(browse_tiles[i].button);
+			if (theme_is_colorful()) {
+				lv_obj_set_style_bg_color(browse_tiles[i].button, theme_colorful_tile_bg(browse_tiles[i].tone), 0);
+				lv_obj_set_style_bg_opa(browse_tiles[i].button, LV_OPA_COVER, 0);
+				lv_obj_set_style_border_width(browse_tiles[i].button, 1, 0);
+				lv_obj_set_style_border_color(browse_tiles[i].button, theme_colorful_tile_border(browse_tiles[i].tone), 0);
+				lv_obj_set_style_border_opa(browse_tiles[i].button, LV_OPA_COVER, 0);
+			} else {
+				lv_obj_set_style_bg_color(browse_tiles[i].button, browse_fill, 0);
+				lv_obj_set_style_bg_opa(browse_tiles[i].button, LV_OPA_COVER, 0);
+				theme_glass_pane(browse_tiles[i].button);
+			}
 		}
 		if (browse_tiles[i].icon) {
 			lv_obj_set_style_image_recolor(browse_tiles[i].icon, theme_semantic_color(browse_tiles[i].tone), 0);

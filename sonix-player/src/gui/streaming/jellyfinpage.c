@@ -29,6 +29,7 @@
 #include "src/system/audio/audio.h"
 #include "src/system/core/lang.h"
 #include "src/system/core/utils.h"
+#include "src/system/device/power.h"
 #include "src/system/device/system.h"
 #include "src/system/net/tls.h"
 #include "src/system/playback/device_state.h"
@@ -2666,5 +2667,6 @@ void jellyfinpage_init(gui_config_t *cfg) {
 	theme_refresh_cb();
 
 	device_state_add_prepare_cb(jellyfinpage_prepare_track);
-	lv_timer_create(watch_timer_cb, 1000, NULL);
+	lv_timer_t *jf_watch_timer = lv_timer_create(watch_timer_cb, 1000, NULL);
+	power_slow_in_standby(jf_watch_timer, 4000);
 }

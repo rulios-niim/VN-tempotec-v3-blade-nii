@@ -176,7 +176,18 @@
     setRemVol: $("set-rem-vol"),
     setNpBoot: $("set-np-boot"),
     setLibCovers: $("set-lib-covers"),
+    setAlbumGrid: $("set-album-grid"),
+    setTracksGrid: $("set-tracks-grid"),
     setLibGrid: $("set-lib-grid"),
+    btnUiTheme: $("btn-ui-theme"),
+    hsEnabled: $("hs-enabled"),
+    hsMode: $("hs-mode"),
+    hsStyle: $("hs-style"),
+    hsPos: $("hs-pos"),
+    hsSize: $("hs-size"),
+    ytRegion: $("yt-region"),
+    btnOtaCheck: $("btn-ota-check"),
+    otaMsg: $("ota-msg"),
     infoTracks: $("info-tracks"),
     infoBat: $("info-bat"),
     infoMode: $("info-mode"),
@@ -219,7 +230,7 @@
       auth_viewonly: "Chỉ xem", auth_unlocked: "Đã mở khóa", auth_locked: "Đang khóa",
       auth_pill_title: "Trạng thái bảo mật Web UI",
       offline_banner: "Đang kết nối lại tới V3 Blade Nii...",
-      viewonly_banner: "Chế độ chỉ xem — Điều khiển từ xa đang tắt trên V3 Blade Nii (bật trong SonixLink trên máy nếu cần).",
+      viewonly_banner: "Chế độ chỉ xem — Điều khiển từ xa đang tắt trên V3 Blade Nii (bật trong Không dây → SonixLink → Nii trên máy nếu cần).",
       fmt_idle: "CHỜ", fmt_playing: "ĐANG PHÁT", fmt_paused: "TẠM DỪNG",
       no_track_title: "Chưa phát nhạc", no_track_artist: "Chọn bài trên V3 Blade Nii hoặc tab Thư viện",
       play_mode: "Chế độ phát", prev_track: "Bài trước", play_pause: "Phát / Tạm dừng",
@@ -246,7 +257,7 @@
       opmode_0: "Bình thường (Đầy đủ)", opmode_1: "Chỉ nghe nhạc Offline (Tắt Wi-Fi, giữ BT)",
       opmode_2: "Chỉ USB DAC", opmode_3: "Siêu tiết kiệm pin", opmode_4: "Tập trung & Ngủ",
       log_auto_daily: "Log xoay vòng theo ngày (tự xóa sau 2 ngày)",
-      opmode_warn_off: "Chuyển sang chế độ này sẽ tắt Wi-Fi và ngắt kết nối SonixLink WebUI. Tiếp tục?",
+      opmode_warn_off: "Chuyển sang chế độ này sẽ tắt Wi-Fi và ngắt kết nối Nii Web Hub. Tiếp tục?",
       extp_title: "Plugin ngoài (microSD /Plugins/)", extp_rescan: "Quét lại",
       extp_desc: "Mặc định chạy chế độ Lazy (0 KB RAM khi chưa mở). Bật Tự khởi động nếu muốn plugin chạy ngay khi mở máy.",
       extp_autostart: "Tự chạy khi bật máy", extp_stop: "Dừng",
@@ -261,7 +272,7 @@
       aud_eq_auto: "Tự động cân mức (Auto-Level)",
       set_disp_title: "Hiển thị & Giao diện", set_bright: "Độ sáng", set_screenoff: "Tự tắt màn hình",
       set_autooff: "Tự tắt nguồn khi nghỉ", opt_never: "Không bao giờ", opt_off: "Tắt",
-      set_theme: "Giao diện hệ thống (Theme)", set_layout: "Giao diện Player (13 kiểu)",
+      set_theme: "Giao diện hệ thống (Theme)", theme_colorful: "Colorful (Sặc sỡ)", set_layout: "Giao diện Player (13 kiểu)",
       set_lang: "Ngôn ngữ giao diện", set_rot: "Xoay màn hình", set_topswipe: "Thao tác vuốt từ trên xuống",
       swipe_eq: "EQ chi tiết", swipe_cc: "Trung tâm điều khiển",
       set_clockpos: "Vị trí đồng hồ thanh trạng thái", align_left: "Lề trái", align_center: "Căn giữa", align_right: "Lề phải",
@@ -272,12 +283,17 @@
       tog_fade: "Chuyển bài mượt (Crossfade)", tog_ab: "Lặp đoạn A-B",
       tog_rem_track: "Nhớ bài khi khởi động", tog_rem_vol: "Nhớ âm lượng khi tắt máy",
       tog_np_boot: "Mở thẳng Player khi boot", tog_lib_covers: "Ảnh bìa trong Thư viện", tog_lib_grid: "Dạng lưới trong Thư viện",
+      tog_album_grid: "Dạng lưới Album", tog_tracks_grid: "Dạng lưới Tất cả bài hát", tog_browse_grid: "Dạng lưới Duyệt tệp",
       set_accent: "Màu nhấn (Accent)", btn_apply_color: "Đổi màu",
       font_mgr_title: "Phông chữ (Font Manager)",
       font_mgr_desc: "Có sẵn Google Noto Sans (fallback Trung, Nhật, Hàn, Thái, Ả Rập, Việt), Pixel (VT323) và Viết tay trong firmware. Hoạt động cả khi không có thẻ nhớ.",
       font_ui_lbl: "Phông giao diện chính", font_clk_lbl: "Phông đồng hồ màn hình chính",
       font_upload_btn: "Tải lên phông (.ttf / .otf)", chk_apply_now: "Áp dụng ngay",
-      hs_title: "Màn hình chính / Khóa", hs_align_lbl: "Căn lề đồng hồ",
+      hs_title: "Màn hình chính / Khóa", hs_enable: "Bật màn hình chính",
+      hs_mode_lbl: "Chế độ nền", hs_mode_wp: "Hình nền", hs_mode_art: "Ảnh bìa", hs_mode_black: "Đen thuần",
+      hs_style_lbl: "Kiểu đồng hồ", hs_pos_lbl: "Vị trí dọc", pos_top: "Trên", pos_center: "Giữa", pos_bottom: "Dưới",
+      hs_size_lbl: "Cỡ chữ đồng hồ", size_sm: "Nhỏ", size_md: "Vừa", size_lg: "Lớn",
+      hs_align_lbl: "Căn lề đồng hồ",
       hs_sec: "Hiển thị giây (HH:MM:SS)", hs_lunar: "Hiển thị ngày Âm lịch Việt Nam",
       hs_sig_lbl: "Chữ ký / thông tin cá nhân", hs_sig_ph: "Ví dụ: Liên hệ 09xx... nếu nhặt được", btn_save: "Lưu",
       wp_title: "Ảnh nền (Wallpaper Manager)", btn_default: "Mặc định", wp_upload_btn: "Tải ảnh nền (.jpg / .png)",
@@ -291,31 +307,31 @@
       yt_pick_file: "Chọn file cookies.txt", yt_paste_lbl: "Hoặc dán chuỗi Cookie / nội dung Netscape cookies.txt",
       yt_save_btn: "Lưu & Kích hoạt phiên", yt_verify_btn: "Kiểm tra phiên", yt_logout_btn: "Đăng xuất",
       yt_guide_sum: "Hướng dẫn lấy Cookie trên máy tính", yt_adv_sum: "Tùy chọn nâng cao: Nguồn phát & LAN Relay",
-      yt_src_lbl: "Nguồn phát ưu tiên", btn_clear: "Xoá",
+      yt_region_lbl: "Quốc gia đề xuất (Recommendations)", yt_src_lbl: "Nguồn phát ưu tiên", btn_clear: "Xoá",
       sys_health_title: "Sức khỏe thiết bị", sys_ver: "Phiên bản", sys_hw: "Phần cứng",
       sys_tracks: "Bài hát đã quét", sys_bat: "Pin", sys_mode: "Chế độ phát",
       sys_uptime: "Thời gian hoạt động", sys_sd: "Thẻ nhớ microSD", sys_webui_src: "Nguồn giao diện WebUI",
       sys_ram: "RAM khả dụng", sys_actions_title: "Thao tác nhanh",
       btn_screen_toggle: "Bật/Tắt màn hình", btn_screenshot: "Chụp màn hình", btn_rescan: "Quét lại thẻ nhớ",
-      btn_restore_webui: "Khôi phục WebUI từ FW", tog_shot: "Cho phép phím tắt chụp màn hình",
+      btn_restore_webui: "Khôi phục WebUI từ FW", btn_ota_check: "Kiểm tra cập nhật OTA", tog_shot: "Cho phép phím tắt chụp màn hình",
       btn_reboot: "Khởi động lại V3", btn_poweroff: "Tắt nguồn",
-      sys_hint: "Giao diện WebUI luôn có bản gốc bảo vệ trong Firmware ROM. Nếu lỡ xóa /SonixLink/ trên thẻ nhớ, máy vẫn tự phục vụ từ ROM hoặc bấm \"Khôi phục WebUI từ FW\".",
+      sys_hint: "Giao diện Nii Web Hub luôn có bản gốc bảo vệ trong Firmware ROM. Nếu lỡ xóa /NiiHub/ hoặc /SonixLink/ trên thẻ nhớ, máy vẫn tự phục vụ từ ROM hoặc bấm \"Khôi phục WebUI từ FW\".",
       log_title: "Nhật ký hệ thống trực tiếp", log_filter_ph: "Lọc log (vd: error, ytmusic, audio)...",
       btn_copy: "Sao chép", btn_dl_log: "Tải .txt", log_auto: "Tự cập nhật (2s)", log_tosd: "Ghi log ra microSD",
       tab_now: "Đang phát", tab_lib: "Thư viện", tab_audio: "Âm thanh", tab_ctrl: "Cài đặt", tab_sys: "Hệ thống",
       btn_close: "Đóng", auth_modal_title: "Xác thực điều khiển V3 Blade Nii",
-      auth_modal_desc: "Nhập mã 6 ký tự đang hiển thị trên màn hình SonixLink của V3 Blade Nii (hoặc quét lại mã QR) để mở khóa các mục nhạy cảm.",
+      auth_modal_desc: "Nhập mã 6 ký tự đang hiển thị trên màn hình Không dây → SonixLink → Nii của V3 Blade Nii (hoặc quét lại mã QR) để mở khóa các mục nhạy cảm.",
       btn_unlock: "Mở khóa",
-      webui_rom: "Firmware ROM (An toàn)", webui_sd: "microSD (/SonixLink/)",
+      webui_rom: "Firmware ROM (An toàn)", webui_sd: "microSD (/NiiHub/)",
       sd_rw: "Ghi được (R/W)", sd_ro: "Chỉ đọc / Không có thẻ",
-      webui_restored_sd: "Đã khôi phục WebUI từ Firmware ROM ra thẻ /SonixLink/!",
+      webui_restored_sd: "Đã khôi phục Nii Web Hub từ Firmware ROM ra thẻ nhớ!",
       webui_restored_rom: "Không có thẻ microSD ghi được — đang chạy trực tiếp từ Firmware ROM.",
     },
     en: {
       auth_viewonly: "View-only", auth_unlocked: "Unlocked", auth_locked: "Locked",
       auth_pill_title: "Web UI security status",
       offline_banner: "Reconnecting to V3 Blade Nii...",
-      viewonly_banner: "View-only mode — Remote control is disabled on V3 Blade Nii (enable it in SonixLink on the device).",
+      viewonly_banner: "View-only mode — Remote control is disabled on V3 Blade Nii (enable it in Wireless → SonixLink → Nii on the device).",
       fmt_idle: "IDLE", fmt_playing: "PLAYING", fmt_paused: "PAUSED",
       no_track_title: "Nothing playing", no_track_artist: "Select a track on V3 Blade Nii or in Library",
       play_mode: "Playback mode", prev_track: "Previous", play_pause: "Play / Pause",
@@ -342,7 +358,7 @@
       opmode_0: "Normal (Full)", opmode_1: "Pure Offline Music (Wi-Fi off, BT allowed)",
       opmode_2: "Pure USB DAC", opmode_3: "Ultra Power Saver", opmode_4: "Focus & Sleep",
       log_auto_daily: "Daily auto-rotating log (auto-delete after 2 days)",
-      opmode_warn_off: "Switching to this mode turns off Wi-Fi and disconnects SonixLink WebUI. Continue?",
+      opmode_warn_off: "Switching to this mode turns off Wi-Fi and disconnects Nii Web Hub. Continue?",
       extp_title: "External Plugins (microSD /Plugins/)", extp_rescan: "Rescan",
       extp_desc: "Lazy mode is enabled by default (0 KB RAM until opened). Turn on Autostart to load a plugin at boot.",
       extp_autostart: "Autostart at boot", extp_stop: "Stop",
@@ -357,7 +373,7 @@
       aud_eq_auto: "Auto-Level",
       set_disp_title: "Display & Appearance", set_bright: "Brightness", set_screenoff: "Screen-off timeout",
       set_autooff: "Auto power-off", opt_never: "Never", opt_off: "Off",
-      set_theme: "System theme", set_layout: "Player layout (13 styles)",
+      set_theme: "System theme", theme_colorful: "Colorful", set_layout: "Player layout (13 styles)",
       set_lang: "Device language", set_rot: "Screen rotation", set_topswipe: "Top swipe action",
       swipe_eq: "Detailed EQ", swipe_cc: "Control centre",
       set_clockpos: "Status bar clock position", align_left: "Left", align_center: "Center", align_right: "Right",
@@ -368,12 +384,17 @@
       tog_fade: "Crossfade", tog_ab: "A-B loop",
       tog_rem_track: "Remember last track", tog_rem_vol: "Remember volume",
       tog_np_boot: "Open Player at boot", tog_lib_covers: "Library cover art", tog_lib_grid: "Library grid view",
+      tog_album_grid: "Album grid view", tog_tracks_grid: "All tracks grid view", tog_browse_grid: "File browser grid view",
       set_accent: "Accent color", btn_apply_color: "Apply",
       font_mgr_title: "Font Manager",
       font_mgr_desc: "Built-in Google Noto Sans (with CJK/KR/TH/AR/VI fallback), Pixel (VT323) and Handwritten fonts work even without a microSD card.",
       font_ui_lbl: "Main UI font", font_clk_lbl: "Home screen clock font",
       font_upload_btn: "Upload font (.ttf / .otf)", chk_apply_now: "Apply now",
-      hs_title: "Home Screen / Lock Screen", hs_align_lbl: "Clock alignment",
+      hs_title: "Home Screen / Lock Screen", hs_enable: "Enable home screen",
+      hs_mode_lbl: "Background mode", hs_mode_wp: "Wallpaper", hs_mode_art: "Album art", hs_mode_black: "Pure black",
+      hs_style_lbl: "Clock style", hs_pos_lbl: "Vertical position", pos_top: "Top", pos_center: "Center", pos_bottom: "Bottom",
+      hs_size_lbl: "Clock size", size_sm: "Small", size_md: "Medium", size_lg: "Large",
+      hs_align_lbl: "Clock alignment",
       hs_sec: "Show seconds (HH:MM:SS)", hs_lunar: "Show Vietnamese Lunar date",
       hs_sig_lbl: "Custom signature / owner note", hs_sig_ph: "e.g. Owner name or phone number", btn_save: "Save",
       wp_title: "Wallpaper Manager", btn_default: "Default", wp_upload_btn: "Upload wallpaper (.jpg / .png)",
@@ -387,29 +408,29 @@
       yt_pick_file: "Choose cookies.txt", yt_paste_lbl: "Or paste Cookie header / Netscape cookies.txt",
       yt_save_btn: "Save & Activate Session", yt_verify_btn: "Verify session", yt_logout_btn: "Sign out",
       yt_guide_sum: "How to export cookies on PC", yt_adv_sum: "Advanced: Playback source & LAN Relay",
-      yt_src_lbl: "Preferred source", btn_clear: "Clear",
+      yt_region_lbl: "Recommendations region", yt_src_lbl: "Preferred source", btn_clear: "Clear",
       sys_health_title: "Device Health", sys_ver: "Version", sys_hw: "Hardware",
       sys_tracks: "Indexed tracks", sys_bat: "Battery", sys_mode: "Playback mode",
       sys_uptime: "Uptime", sys_sd: "microSD Card", sys_webui_src: "WebUI Source",
       sys_ram: "Available RAM", sys_actions_title: "Quick Actions",
       btn_screen_toggle: "Toggle screen", btn_screenshot: "Screenshot", btn_rescan: "Rescan microSD",
-      btn_restore_webui: "Restore WebUI from FW", tog_shot: "Allow screenshot shortcut",
+      btn_restore_webui: "Restore WebUI from FW", btn_ota_check: "Check OTA updates", tog_shot: "Allow screenshot shortcut",
       btn_reboot: "Reboot V3", btn_poweroff: "Power off",
-      sys_hint: "The WebUI is always protected inside Firmware ROM. If /SonixLink/ is deleted from microSD, the player falls back to ROM or restores it via \"Restore WebUI from FW\".",
+      sys_hint: "Nii Web Hub is always protected inside Firmware ROM. If /NiiHub/ or /SonixLink/ is deleted from microSD, the player falls back to ROM or restores it via \"Restore WebUI from FW\".",
       log_title: "Live System Logs", log_filter_ph: "Filter logs (e.g. error, ytmusic, audio)...",
       btn_copy: "Copy", btn_dl_log: "Download .txt", log_auto: "Auto refresh (2s)", log_tosd: "Save logs to microSD",
       tab_now: "Now Playing", tab_lib: "Library", tab_audio: "Audio", tab_ctrl: "Settings", tab_sys: "System",
       btn_close: "Close", auth_modal_title: "Authenticate V3 Blade Nii Control",
-      auth_modal_desc: "Enter the 6-character code shown on the SonixLink screen of V3 Blade Nii (or re-scan the QR code) to unlock protected settings.",
+      auth_modal_desc: "Enter the 6-character code shown on the Wireless → SonixLink → Nii screen of V3 Blade Nii (or re-scan the QR code) to unlock protected settings.",
       btn_unlock: "Unlock",
-      webui_rom: "Firmware ROM (Protected)", webui_sd: "microSD (/SonixLink/)",
+      webui_rom: "Firmware ROM (Protected)", webui_sd: "microSD (/NiiHub/)",
       sd_rw: "Writable (R/W)", sd_ro: "Read-only / No card",
-      webui_restored_sd: "Restored WebUI from Firmware ROM to /SonixLink/!",
+      webui_restored_sd: "Restored Nii Web Hub from Firmware ROM to microSD!",
       webui_restored_rom: "No writable microSD card — running directly from Firmware ROM.",
     },
   };
 
-  let uiLang = "vi";
+  let uiLang = "en";
   try {
     const saved = localStorage.getItem("sonix_ui_lang");
     if (saved === "vi" || saved === "en") uiLang = saved;
@@ -451,6 +472,30 @@
   if (el.btnLangPill) {
     el.btnLangPill.onclick = () => applyLang(uiLang === "vi" ? "en" : "vi", true);
   }
+
+  let uiTheme = "dark";
+  try {
+    const savedTheme = localStorage.getItem("nii_ui_theme");
+    if (savedTheme === "light" || savedTheme === "dark") uiTheme = savedTheme;
+  } catch { /* ignore */ }
+  function applyUiTheme(mode, save = false) {
+    uiTheme = mode === "light" ? "light" : "dark";
+    const isLight = uiTheme === "light";
+    document.documentElement.classList.toggle("ui-light", isLight);
+    if (el.btnUiTheme) {
+      el.btnUiTheme.textContent = isLight ? "☀" : "☾";
+      el.btnUiTheme.title = isLight ? "Light theme (switch to dark)" : "Dark theme (switch to light)";
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", isLight ? "#f3f5fa" : "#090b10");
+    if (save) {
+      try { localStorage.setItem("nii_ui_theme", uiTheme); } catch { /* ignore */ }
+    }
+  }
+  if (el.btnUiTheme) {
+    el.btnUiTheme.onclick = () => applyUiTheme(uiTheme === "light" ? "dark" : "light", true);
+  }
+  applyUiTheme(uiTheme, false);
 
   async function loadActiveFont(fontId, forceReload = false) {
     const id = fontId || "notosans";
@@ -677,13 +722,13 @@
           ? `<div class="lock-gate-card">
           <div class="lock-gate-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
           <h3>View-only mode</h3>
-          <p>Remote Web control is <strong>OFF</strong> on V3 Blade Nii to protect your device on public Wi-Fi.<br>Enable <strong>Allow Web Control</strong> in SonixLink on the device to unlock settings.</p>
+          <p>Remote Web control is <strong>OFF</strong> on V3 Blade Nii to protect your device on public Wi-Fi.<br>Enable <strong>Allow Web Control</strong> in <strong>Wireless → SonixLink → Nii</strong> on the device to unlock settings.</p>
         </div>`
           : `<div class="lock-gate-card">
           <div class="lock-gate-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
           <h3>Chế độ chỉ xem</h3>
           <p>Điều khiển nâng cao qua Web UI đang <strong>TẮT</strong> trên V3 Blade Nii để bảo vệ thiết bị khi dùng Wi-Fi công cộng.<br>Dù có mã đúng vẫn chỉ xem được thông tin phát nhạc.</p>
-          <p style="margin-bottom:0;font-size:11.5px">Hãy vào mục <strong>SonixLink</strong> trên máy và bật <strong>Cho phép điều khiển qua Web</strong> nếu bạn muốn chỉnh cài đặt.</p>
+          <p style="margin-bottom:0;font-size:11.5px">Hãy vào mục <strong>Không dây → SonixLink → Nii</strong> trên máy và bật <strong>Cho phép điều khiển qua Web</strong> nếu bạn muốn chỉnh cài đặt.</p>
         </div>`;
       } else {
         const lockNote = lockoutSec > 0
@@ -692,7 +737,7 @@
         box.innerHTML = `<div class="lock-gate-card">
           <div class="lock-gate-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
           <h3>${uiLang === "en" ? "Protected area" : "Khu vực được bảo vệ"}</h3>
-          <p>${uiLang === "en" ? "Enter the 6-character code displayed on the <strong>SonixLink</strong> screen of V3 Blade Nii to unlock audio, settings, plugins, files and logs." : "Nhập mã 6 ký tự đang hiển thị trên màn hình <strong>SonixLink</strong> của V3 Blade Nii để mở khóa âm thanh, cài đặt, plugin, tệp và nhật ký."}</p>
+          <p>${uiLang === "en" ? "Enter the 6-character code displayed on the <strong>Wireless → SonixLink → Nii</strong> screen of V3 Blade Nii to unlock audio, settings, plugins, files and logs." : "Nhập mã 6 ký tự đang hiển thị trên màn hình <strong>Không dây → SonixLink → Nii</strong> của V3 Blade Nii để mở khóa âm thanh, cài đặt, plugin, tệp và nhật ký."}</p>
           <input type="text" class="auth-input" data-gate-input maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A2B3C4" ${lockoutSec > 0 ? "disabled" : ""}>
           ${lockNote}
           <div class="yt-actions">
@@ -792,7 +837,7 @@
     }
     const clean = String(code || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
     if (clean.length !== 6) {
-      if (!silent) setErr(errNode, "Mã đăng nhập gồm đúng 6 ký tự trên màn hình SonixLink.");
+      if (!silent) setErr(errNode, "Mã đăng nhập gồm đúng 6 ký tự trên màn hình Không dây → SonixLink → Nii.");
       return false;
     }
     try {
@@ -847,7 +892,7 @@
   if (el.btnAuthPill) {
     el.btnAuthPill.onclick = async () => {
       if (!allowControl) {
-        toast("Hãy bật 'Cho phép điều khiển qua Web' trong SonixLink trên V3 Blade Nii.", false);
+        toast("Hãy bật 'Cho phép điều khiển qua Web' trong Không dây → SonixLink → Nii trên V3 Blade Nii.", false);
         return;
       }
       if (isAuthed) {
@@ -966,7 +1011,7 @@
 
   async function sendCmd(query, body) {
     if (!allowControl) {
-      toast("Chế độ chỉ xem — Bật điều khiển qua Web trong SonixLink trên máy.", false);
+      toast("Chế độ chỉ xem — Bật điều khiển qua Web trong Không dây → SonixLink → Nii trên máy.", false);
       return false;
     }
     const opts = { method: "POST" };
@@ -1170,7 +1215,7 @@
     try {
       const info = await apiGet("/api/info");
       el.devName.textContent = info.brand || "V3 Blade Nii";
-      if (el.infoOs) el.infoOs.textContent = info.os_version || info.firmware || "V3 Blade Nii 2.5.1";
+      if (el.infoOs) el.infoOs.textContent = info.os_version || info.firmware || "V3 Blade Nii 2.6.0";
       el.infoModel.textContent = info.model || "TempoTec V3 Blaze";
       if (info.webui_source) {
         webuiSource = info.webui_source;
@@ -1948,8 +1993,16 @@
       if (el.setRemVol) el.setRemVol.checked = !!s.remember_volume;
       if (el.setNpBoot) el.setNpBoot.checked = !!s.nowplaying_at_boot;
       if (el.setLibCovers) el.setLibCovers.checked = !!s.browse_covers;
-      if (el.setLibGrid) el.setLibGrid.checked = !!(s.album_grid || s.browse_grid);
+      if (el.setAlbumGrid) el.setAlbumGrid.checked = !!s.album_grid;
+      if (el.setTracksGrid) el.setTracksGrid.checked = !!s.tracks_grid;
+      if (el.setLibGrid) el.setLibGrid.checked = !!s.browse_grid;
       if (el.setGridCols) el.setGridCols.value = String(s.grid_columns || 2);
+      if (el.hsEnabled) el.hsEnabled.checked = s.hs_enabled !== false;
+      if (el.hsMode && s.hs_mode !== undefined) el.hsMode.value = String(s.hs_mode);
+      if (el.hsStyle && s.hs_clock_style !== undefined) el.hsStyle.value = String(s.hs_clock_style);
+      if (el.hsPos && s.hs_clock_pos !== undefined) el.hsPos.value = String(s.hs_clock_pos);
+      if (el.hsSize && s.hs_clock_size !== undefined) el.hsSize.value = String(s.hs_clock_size);
+      if (el.ytRegion && s.yt_region) el.ytRegion.value = String(s.yt_region).toUpperCase();
       if (el.hsAlign) el.hsAlign.value = String(s.hs_align ?? 1);
       if (el.hsSeconds) el.hsSeconds.checked = !!s.hs_show_seconds;
       if (el.hsLunar) {
@@ -2010,6 +2063,12 @@
     syncPlayerTheme(curState);
     postSettings({ aura_light: el.setAuraLight.checked ? 1 : 0 }, "Đã đổi chế độ Aura");
   };
+  if (el.hsEnabled) el.hsEnabled.onchange = () => postSettings({ hs_enabled: el.hsEnabled.checked ? 1 : 0 }, "Đã cập nhật màn hình chính");
+  if (el.hsMode) el.hsMode.onchange = () => postSettings({ hs_mode: el.hsMode.value }, "Đã đổi chế độ nền màn hình chính");
+  if (el.hsStyle) el.hsStyle.onchange = () => postSettings({ hs_clock_style: el.hsStyle.value }, "Đã đổi kiểu đồng hồ");
+  if (el.hsPos) el.hsPos.onchange = () => postSettings({ hs_clock_pos: el.hsPos.value }, "Đã đổi vị trí dọc đồng hồ");
+  if (el.hsSize) el.hsSize.onchange = () => postSettings({ hs_clock_size: el.hsSize.value }, "Đã đổi cỡ chữ đồng hồ");
+  if (el.ytRegion) el.ytRegion.onchange = () => postSettings({ yt_region: el.ytRegion.value }, `Đã đổi vùng đề xuất YouTube Music: ${el.ytRegion.value}`);
   if (el.hsAlign) el.hsAlign.onchange = () => postSettings({ hs_align: el.hsAlign.value }, "Đã cập nhật căn lề đồng hồ màn hình chính");
   if (el.hsSeconds) el.hsSeconds.onchange = () => postSettings({ hs_show_seconds: el.hsSeconds.checked ? 1 : 0 }, "Đã cập nhật hiển thị giây");
   if (el.hsLunar) el.hsLunar.onchange = () => postSettings({ hs_show_lunar: el.hsLunar.checked ? 1 : 0 }, "Đã cập nhật hiển thị Âm lịch Việt Nam");
@@ -2035,10 +2094,9 @@
   if (el.setRemVol) el.setRemVol.onchange = () => postSettings({ remember_volume: el.setRemVol.checked ? 1 : 0 }, "Đã cập nhật nhớ âm lượng");
   if (el.setNpBoot) el.setNpBoot.onchange = () => postSettings({ nowplaying_at_boot: el.setNpBoot.checked ? 1 : 0 }, "Đã cập nhật mở Player khi khởi động");
   if (el.setLibCovers) el.setLibCovers.onchange = () => postSettings({ browse_covers: el.setLibCovers.checked ? 1 : 0 }, "Đã cập nhật ảnh bìa thư viện");
-  if (el.setLibGrid) el.setLibGrid.onchange = () => {
-    const on = el.setLibGrid.checked ? 1 : 0;
-    postSettings({ browse_grid: on, album_grid: on }, "Đã cập nhật dạng lưới thư viện");
-  };
+  if (el.setAlbumGrid) el.setAlbumGrid.onchange = () => postSettings({ album_grid: el.setAlbumGrid.checked ? 1 : 0 }, "Đã cập nhật dạng lưới Album");
+  if (el.setTracksGrid) el.setTracksGrid.onchange = () => postSettings({ tracks_grid: el.setTracksGrid.checked ? 1 : 0 }, "Đã cập nhật dạng lưới Tất cả bài hát");
+  if (el.setLibGrid) el.setLibGrid.onchange = () => postSettings({ browse_grid: el.setLibGrid.checked ? 1 : 0 }, "Đã cập nhật dạng lưới Duyệt tệp");
   if (el.setGridCols) el.setGridCols.onchange = () => postSettings({ grid_columns: el.setGridCols.value }, `Đã đổi số cột lưới: ${el.setGridCols.value}`);
   el.btnAccentApply.onclick = () => {
     const hex = el.setAccent.value;
@@ -2092,6 +2150,65 @@
         toast(res.restored_to_sd ? t("webui_restored_sd") : t("webui_restored_rom"), true);
       } catch (err) {
         toast(`Lỗi khôi phục WebUI: ${err.message}`, false);
+      }
+    };
+  }
+  let otaPollTimer = null;
+  function renderOtaStatus(res) {
+    if (!el.otaMsg) return false;
+    const cur = res.current || "2.6.0";
+    const st = Number(res.state ?? 0);
+    const rcode = Number(res.result ?? 0);
+    const tag = (res.latest_tag || "").trim();
+    const name = (res.latest_name || "").trim();
+    if (st === 1) {
+      showPanelMsg(el.otaMsg, uiLang === "en" ? "Checking GitHub Releases for updates..." : "Đang kiểm tra bản cập nhật trên GitHub Releases...", true);
+      return false;
+    }
+    if (rcode === 0 && tag) {
+      const curClean = cur.replace(/^v/i, "");
+      const tagClean = tag.replace(/^v/i, "");
+      if (tagClean === curClean) {
+        showPanelMsg(el.otaMsg, uiLang === "en" ? `You are up to date (${cur}).` : `Bạn đang dùng bản mới nhất (${cur}).`, true);
+      } else {
+        const extra = name ? ` — ${name}` : "";
+        showPanelMsg(el.otaMsg, uiLang === "en" ? `New version available: ${tag}${extra} (installed: ${cur}). Update from Settings → System on V3.` : `Có bản mới: ${tag}${extra} (đang dùng: ${cur}). Mở Cài đặt → Hệ thống trên V3 để cập nhật.`, true);
+      }
+      return true;
+    }
+    showPanelMsg(el.otaMsg, uiLang === "en" ? `Could not check OTA (code ${rcode}). Check Wi-Fi connection.` : `Không kiểm tra được OTA (mã ${rcode}). Hãy kiểm tra kết nối Wi-Fi.`, false);
+    return true;
+  }
+  if (el.btnOtaCheck) {
+    el.btnOtaCheck.onclick = async () => {
+      if (otaPollTimer) { clearInterval(otaPollTimer); otaPollTimer = null; }
+      el.btnOtaCheck.disabled = true;
+      showPanelMsg(el.otaMsg, uiLang === "en" ? "Checking GitHub Releases for updates..." : "Đang kiểm tra bản cập nhật trên GitHub Releases...", true);
+      try {
+        const first = await apiPostForm("/api/system", { action: "ota_check" });
+        if (renderOtaStatus(first)) {
+          el.btnOtaCheck.disabled = false;
+          return;
+        }
+        let tries = 0;
+        otaPollTimer = setInterval(async () => {
+          tries++;
+          try {
+            const st = await apiGet("/api/system?action=ota_status");
+            if (renderOtaStatus(st) || tries >= 10) {
+              clearInterval(otaPollTimer); otaPollTimer = null;
+              el.btnOtaCheck.disabled = false;
+            }
+          } catch {
+            if (tries >= 10) {
+              clearInterval(otaPollTimer); otaPollTimer = null;
+              el.btnOtaCheck.disabled = false;
+            }
+          }
+        }, 1200);
+      } catch (err) {
+        showPanelMsg(el.otaMsg, (uiLang === "en" ? "OTA check failed: " : "Lỗi kiểm tra OTA: ") + err.message, false);
+        el.btnOtaCheck.disabled = false;
       }
     };
   }
@@ -2416,7 +2533,7 @@
       renderLogs();
     } catch (err) {
       if (err && err.status === 401) {
-        el.logView.textContent = "Cần nhập mã đăng nhập trên màn hình SonixLink của V3 Blaze để xem log.";
+        el.logView.textContent = "Cần nhập mã đăng nhập trên màn hình Không dây → SonixLink → Nii của V3 Blade Nii để xem log.";
       } else {
         el.logView.textContent = "Không đọc được log từ V3 Blaze.";
       }

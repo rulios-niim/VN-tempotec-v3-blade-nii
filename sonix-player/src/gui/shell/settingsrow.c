@@ -478,11 +478,11 @@ static void fit_row(lv_obj_t *row) {
 	// Function-glyph icons reserve width only in those themes; accent icons
 	// reserve it everywhere so their labels never run underneath the glyph.
 	lv_obj_t *leading = settingsrow_leading_icon(row);
-	int32_t leading_width = (theme_uses_function_glyphs() || settingsrow_icon_is_accent(row)) && leading ? lv_obj_get_width(leading) + ROW_LABEL_GAP : 0;
+	int32_t leading_width = leading ? lv_obj_get_width(leading) + ROW_LABEL_GAP : 0;
 	avail -= leading_width;
 
 	lv_obj_t *caption = settingsrow_caption(row);
-	bool captioned = caption && compact_rows() && theme_uses_compact_layout();
+	bool captioned = caption && compact_rows();
 	if (caption) {
 		lv_obj_set_hidden(caption, !captioned);
 	}
@@ -732,7 +732,6 @@ static void settingsrow_refresh_theme(void) {
 		theme_apply_slider_knob(built_sliders[i]);
 	}
 
-	bool function_glyphs = theme_uses_function_glyphs();
 	for (int i = 0; i < built_card_count; i++) {
 		settingsrow_card_edges(built_cards[i], settingsrow_edges_flat(built_cards[i]));
 	}
@@ -748,18 +747,13 @@ static void settingsrow_refresh_theme(void) {
 			settingsrow_update_edges(row, settingsrow_edges_flat(row));
 		}
 		bool accent = leading_icons[i].accent;
-		lv_obj_set_hidden(icon, !function_glyphs && !accent);
+		lv_obj_set_hidden(icon, false);
 		lv_obj_t *label = lv_obj_get_child(row, 0);
 		if (label && lv_obj_check_type(label, &lv_label_class)) {
 			lv_obj_set_style_text_font(label, row_font(), 0);
 		}
-		if (function_glyphs || accent) {
-			lv_obj_set_style_image_recolor(icon, accent ? theme()->accent : theme_semantic_color(leading_icons[i].tone), 0);
-			lv_obj_set_style_image_recolor_opa(icon, LV_OPA_COVER, 0);
-		} else {
-			lv_obj_remove_local_style_prop(icon, LV_STYLE_IMAGE_RECOLOR, 0);
-			lv_obj_remove_local_style_prop(icon, LV_STYLE_IMAGE_RECOLOR_OPA, 0);
-		}
+		lv_obj_set_style_image_recolor(icon, accent ? theme()->accent : theme_semantic_color(leading_icons[i].tone), 0);
+		lv_obj_set_style_image_recolor_opa(icon, LV_OPA_COVER, 0);
 		fit_row(row);
 	}
 	for (int i = 0; i < caption_count; i++) {
@@ -831,7 +825,7 @@ static void make_ticks(lv_obj_t *parent, lv_obj_t *slider, int steps, int y) {
 		// Inside the track, so they read as notches on the scale rather than a
 		// second row of dots below it: a light mark visible on the accent fill
 		// and on the grey trough alike.
-		lv_obj_set_style_bg_color(tick, lv_color_white(), 0);
+		lv_obj_set_style_bg_color(tick, theme()->dark ? lv_color_white() : theme()->text_secondary, 0);
 		lv_obj_set_style_bg_opa(tick, LV_OPA_60, 0);
 		lv_obj_set_style_border_width(tick, 0, 0);
 		lv_obj_set_clickable(tick, false);
@@ -1017,7 +1011,7 @@ lv_obj_t *settingsrow_toggle_slider(lv_obj_t *parent, const char *name, int step
 		lv_obj_set_style_radius(tick, LV_RADIUS_CIRCLE, 0);
 		// Same light mark as the plain slider card: it must show on the accent
 		// fill and on the grey trough alike.
-		lv_obj_set_style_bg_color(tick, lv_color_white(), 0);
+		lv_obj_set_style_bg_color(tick, theme()->dark ? lv_color_white() : theme()->text_secondary, 0);
 		lv_obj_set_style_bg_opa(tick, LV_OPA_60, 0);
 		lv_obj_set_style_border_width(tick, 0, 0);
 		lv_obj_set_clickable(tick, false);

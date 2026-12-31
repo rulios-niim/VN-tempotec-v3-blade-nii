@@ -1187,7 +1187,8 @@ void glassbgpage_init(gui_config_t *cfg) {
 	lv_obj_set_style_border_color(wp_mode_btn, theme()->accent, 0);
 	lv_obj_set_style_border_opa(wp_mode_btn, LV_OPA_50, 0);
 	lv_obj_set_style_shadow_width(wp_mode_btn, 0, 0);
-	lv_obj_align(wp_mode_btn, LV_ALIGN_TOP_RIGHT, -10, (int)cfg->top_bar_height + 6);
+	lv_obj_align(wp_mode_btn, LV_ALIGN_TOP_RIGHT, -(int)cfg->padding,
+				 (int)cfg->top_bar_height + (int)cfg->padding + (settingsrow_corner_button_size(cfg) - 30) / 2);
 	lv_obj_add_event_cb(wp_mode_btn, wp_toggle_mode_cb, LV_EVENT_CLICKED, NULL);
 	wp_mode_lbl = lv_label_create(wp_mode_btn);
 	lv_obj_set_style_text_font(wp_mode_lbl, &font_ui_14, 0);

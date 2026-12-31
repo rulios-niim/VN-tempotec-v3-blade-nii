@@ -26,6 +26,7 @@
 #include "src/gui/shell/scrolltext.h"
 #include "src/gui/streaming/podcastpage.h"
 #include "src/gui/wireless/dlna.h"
+#include "src/gui/wireless/niihub.h"
 #include "src/gui/wireless/sonixlink.h"
 #include "src/gui/wireless/wifitransfer.h"
 #include "src/gui/shell/theme.h"
@@ -354,6 +355,7 @@ static bool press_dragged;
 enum {
 	QP_BG_WIFI = 0,
 	QP_BG_BT,
+	QP_BG_NIIHUB,
 	QP_BG_SONIXLINK,
 	QP_BG_TRANSFER,
 	QP_BG_AIRPLAY,
@@ -541,6 +543,8 @@ static const char *bg_pill_label_text(int idx) {
 		return tr("wi_fi");
 	case QP_BG_BT:
 		return tr("bluetooth");
+	case QP_BG_NIIHUB:
+		return qp_tr("qp_bg_niihub", "Nii Web", "Nii Web");
 	case QP_BG_SONIXLINK:
 		return tr("sonixlink");
 	case QP_BG_TRANSFER:
@@ -559,7 +563,7 @@ static const char *bg_pill_label_text(int idx) {
 }
 
 static bool bg_pill_is_warm(int idx) {
-	return idx == QP_BG_SONIXLINK || idx == QP_BG_TRANSFER || idx == QP_BG_HIGHGAIN;
+	return idx == QP_BG_NIIHUB || idx == QP_BG_SONIXLINK || idx == QP_BG_TRANSFER || idx == QP_BG_HIGHGAIN;
 }
 
 static void refresh_sys_card_theme(void) {
@@ -657,6 +661,7 @@ static void refresh_sys_card(bool force) {
 	bool active[QP_BG_COUNT];
 	active[QP_BG_WIFI] = wifi_get_enabled();
 	active[QP_BG_BT] = bluetooth_get_enabled();
+	active[QP_BG_NIIHUB] = niihub_get_enabled();
 	active[QP_BG_SONIXLINK] = sonixlink_get_enabled();
 	active[QP_BG_TRANSFER] = wifitransfer_get_enabled();
 	active[QP_BG_AIRPLAY] = airplay_get_enabled();
@@ -1280,9 +1285,22 @@ static void veil_clicked_cb(lv_event_t *e) {
 // button always drifts a little up or down on the way; that drift must not take
 // the whole sheet with it. The row itself is scrolled by LVGL, which claims the
 // press once it has travelled sideways far enough.
+static bool qp_is_descendant(lv_obj_t *obj, lv_obj_t *ancestor) {
+	if (!obj || !ancestor) {
+		return false;
+	}
+	for (lv_obj_t *cur = obj; cur; cur = lv_obj_get_parent(cur)) {
+		if (cur == ancestor) {
+			return true;
+		}
+	}
+	return false;
+}
+
 static void panel_drag_cb(lv_event_t *e) {
 	static lv_point_t start;
 	static bool tracking;
+	static bool started_in_np;
 	static enum { DRAG_NONE, DRAG_SHEET } engaged;
 
 	lv_indev_t *indev = lv_indev_active();
@@ -1298,6 +1316,7 @@ static void panel_drag_cb(lv_event_t *e) {
 	if (code == LV_EVENT_PRESSED) {
 		lv_indev_get_point(indev, &start);
 		tracking = panel_open;
+		started_in_np = np_card && qp_is_descendant(lv_event_get_target(e), np_card);
 		engaged = DRAG_NONE;
 		press_dragged = false;
 		return;
@@ -1314,6 +1333,12 @@ static void panel_drag_cb(lv_event_t *e) {
 		if (engaged == DRAG_NONE) {
 			if (lv_indev_get_scroll_obj(indev)) {
 				return; // the finger is already turning the page
+			}
+			if (started_in_np && np_card) {
+				if ((dy < 0 && lv_obj_get_scroll_bottom(np_card) > 0) ||
+					(dy > 0 && lv_obj_get_scroll_top(np_card) > 0)) {
+					return; // let LVGL scroll the system status card instead
+				}
 			}
 			int adx = p.x - start.x;
 			if (adx < 0) {
@@ -1342,13 +1367,16 @@ static void panel_drag_cb(lv_event_t *e) {
 			// outside is a control centre that sometimes ignores a quick swipe.
 			// The gesture did happen: the finger went down on the sheet and came
 			// up this far from where it landed.
+			bool np_can_scroll = started_in_np && np_card &&
+								 (lv_obj_get_scroll_top(np_card) > 0 || lv_obj_get_scroll_bottom(np_card) > 0);
 			int close_dir = gestures_stock() ? 1 : -1; // the dy that puts it away
 			int dx = p.x - start.x;
 			int adx = dx < 0 ? -dx : dx;
-			if (code == LV_EVENT_RELEASED && dy * close_dir >= QP_EDGE_FLICK_PX && dy * close_dir > adx) {
+			if (!np_can_scroll && code == LV_EVENT_RELEASED && dy * close_dir >= QP_EDGE_FLICK_PX && dy * close_dir > adx) {
 				quickpanel_close();
 			}
 		}
+		started_in_np = false;
 		engaged = DRAG_NONE;
 	}
 }
@@ -3358,6 +3386,9 @@ static void bg_pill_click_cb(lv_event_t *e) {
 	case QP_BG_BT:
 		bt_clicked_cb(NULL);
 		break;
+	case QP_BG_NIIHUB:
+		niihub_set_enabled(false);
+		break;
 	case QP_BG_SONIXLINK:
 		sonixlink_clicked_cb(NULL);
 		break;
@@ -3394,6 +3425,9 @@ static void bg_pill_hold_cb(lv_event_t *e) {
 		break;
 	case QP_BG_BT:
 		target = btsettings_screen;
+		break;
+	case QP_BG_NIIHUB:
+		target = niihub_screen;
 		break;
 	case QP_BG_SONIXLINK:
 		target = sonixlink_screen;
@@ -3619,16 +3653,16 @@ void quickpanel_init(gui_config_t *cfg) {
 	level_both = quickpanel_both_sliders();
 	level_is_volume = level_mode() == QP_LEVEL_VOLUME;
 	if (qp_v3) {
-		circle_button_size = 56;
+		circle_button_size = 50;
 		circle_button_gap = 10;
 		qp_buttons_per_line = QP_SLOT_VISIBLE;
-		card_padding = 12;
-		hint_strip_h = 28;
-		card_top_gap = 6;
-		card_gap = 10;
-		card_row_gap = 10;
-		dots_room = 14;
-		level_row_h = 34;
+		card_padding = 10;
+		hint_strip_h = 22;
+		card_top_gap = 4;
+		card_gap = 8;
+		card_row_gap = 7;
+		dots_room = 12;
+		level_row_h = 30;
 		panel_pad_top = cfg->padding + 4;
 		panel_pad_bottom = 6;
 	} else {
@@ -3704,8 +3738,8 @@ void quickpanel_init(gui_config_t *cfg) {
 	int controls_h;
 	int now_playing_h;
 	if (qp_v3) {
-		// One row of 3 labeled tiles (56 + 4 + ~19 = 79 px), slider, padding and gaps.
-		controls_h = 2 * card_padding + qp_tile_h + card_row_gap + level_row_h + 16;
+		// One row of 3 labeled tiles (50 + 4 + ~18 = 72 px), slider, padding and gaps.
+		controls_h = 2 * card_padding + qp_tile_h + card_row_gap + level_row_h + 4;
 		if (controls_h > cards_room - 180) {
 			controls_h = cards_room - 180;
 		}
@@ -3968,13 +4002,16 @@ void quickpanel_init(gui_config_t *cfg) {
 	np_card = make_card(panel, card_w, now_playing_h, card_top + controls_h + card_gap);
 	lv_obj_set_flex_flow(np_card, LV_FLEX_FLOW_COLUMN);
 	lv_obj_set_flex_align(np_card, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
-	lv_obj_set_style_pad_gap(np_card, qp_v3 ? 8 : (qp_compact ? 5 : 12), 0);
+	lv_obj_set_style_pad_gap(np_card, qp_v3 ? 6 : (qp_compact ? 5 : 12), 0);
+	lv_obj_set_scrollable(np_card, true);
+	lv_obj_set_scroll_dir(np_card, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(np_card, LV_SCROLLBAR_MODE_AUTO);
 
 	make_usage_block(np_card, &sys_ram_title, &sys_ram_val, &sys_ram_bar);
 	make_usage_block(np_card, &sys_sd_title, &sys_sd_val, &sys_sd_bar);
 
 	sys_src_row = lv_obj_create(np_card);
-	lv_obj_set_size(sys_src_row, lv_pct(100), qp_v3 ? 34 : (qp_compact ? 28 : 44));
+	lv_obj_set_size(sys_src_row, lv_pct(100), qp_v3 ? 28 : (qp_compact ? 28 : 44));
 	lv_obj_set_style_radius(sys_src_row, qp_compact ? 8 : 12, 0);
 	lv_obj_set_style_border_width(sys_src_row, 0, 0);
 	lv_obj_set_style_shadow_width(sys_src_row, 0, 0);
@@ -4002,7 +4039,7 @@ void quickpanel_init(gui_config_t *cfg) {
 	scrolltext_set(sys_src_val, qp_tr("qp_source_idle", "Đang chờ", "Idle"));
 
 	sys_opmode_row = lv_obj_create(np_card);
-	lv_obj_set_size(sys_opmode_row, lv_pct(100), qp_v3 ? 34 : (qp_compact ? 28 : 44));
+	lv_obj_set_size(sys_opmode_row, lv_pct(100), qp_v3 ? 28 : (qp_compact ? 28 : 44));
 	lv_obj_set_style_radius(sys_opmode_row, qp_compact ? 8 : 12, 0);
 	lv_obj_set_style_border_width(sys_opmode_row, 0, 0);
 	lv_obj_set_style_shadow_width(sys_opmode_row, 0, 0);
@@ -4035,10 +4072,11 @@ void quickpanel_init(gui_config_t *cfg) {
 
 	sys_bg_wrap = lv_obj_create(np_card);
 	lv_obj_set_width(sys_bg_wrap, lv_pct(100));
-	lv_obj_set_flex_grow(sys_bg_wrap, 1);
+	lv_obj_set_height(sys_bg_wrap, LV_SIZE_CONTENT);
 	lv_obj_set_style_bg_opa(sys_bg_wrap, LV_OPA_TRANSP, 0);
 	lv_obj_set_style_border_width(sys_bg_wrap, 0, 0);
 	lv_obj_set_style_pad_all(sys_bg_wrap, 0, 0);
+	lv_obj_set_style_pad_bottom(sys_bg_wrap, 4, 0);
 	lv_obj_set_style_pad_gap(sys_bg_wrap, qp_compact ? 6 : 8, 0);
 	lv_obj_set_scrollable(sys_bg_wrap, false);
 	lv_obj_set_event_bubble(sys_bg_wrap, true);

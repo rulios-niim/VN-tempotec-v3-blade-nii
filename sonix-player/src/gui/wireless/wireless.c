@@ -338,9 +338,10 @@ static lv_obj_t *wireless_action_grid(lv_obj_t *parent) {
 	const int tile_gap = 4;
 	const int card_pad = 4;
 	const int tile_height = 48;
+	const int rows = (WIRELESS_ACTION_COUNT + 1) / 2;
 	const int content_width = wireless_cfg->screen_width - 2 * wireless_cfg->padding;
 	const int tile_width = LV_MAX(1, (content_width - 2 * card_pad - tile_gap) / 2);
-	lv_obj_t *card = wireless_card(parent, 2 * tile_height + tile_gap + 2 * card_pad);
+	lv_obj_t *card = wireless_card(parent, rows * tile_height + (rows - 1) * tile_gap + 2 * card_pad);
 	lv_obj_set_style_pad_all(card, card_pad, 0);
 	lv_obj_set_style_pad_gap(card, tile_gap, 0);
 	lv_obj_set_flex_flow(card, LV_FLEX_FLOW_ROW_WRAP);
@@ -445,9 +446,17 @@ static void wireless_refresh_theme(void) {
 			lv_obj_set_style_image_recolor_opa(action_icons[i].icon, LV_OPA_COVER, 0);
 		}
 		if (action_icons[i].button) {
-			lv_obj_set_style_bg_color(action_icons[i].button, theme()->surface_pressed, 0);
-			lv_obj_set_style_bg_opa(action_icons[i].button, LV_OPA_COVER, 0);
-			theme_glass_pane(action_icons[i].button);
+			if (theme_is_colorful()) {
+				lv_obj_set_style_bg_color(action_icons[i].button, theme_colorful_tile_bg(action_icons[i].tone), 0);
+				lv_obj_set_style_bg_opa(action_icons[i].button, LV_OPA_COVER, 0);
+				lv_obj_set_style_border_width(action_icons[i].button, 1, 0);
+				lv_obj_set_style_border_color(action_icons[i].button, theme_colorful_tile_border(action_icons[i].tone), 0);
+				lv_obj_set_style_border_opa(action_icons[i].button, LV_OPA_COVER, 0);
+			} else {
+				lv_obj_set_style_bg_color(action_icons[i].button, theme()->surface_pressed, 0);
+				lv_obj_set_style_bg_opa(action_icons[i].button, LV_OPA_COVER, 0);
+				theme_glass_pane(action_icons[i].button);
+			}
 		}
 	}
 	radio_row_t *radio_rows[] = {&wifi_row, &bluetooth_row};
@@ -502,8 +511,8 @@ void wireless_init(gui_config_t *cfg) {
 		{"dlna", &icon_menu_dlna, &dlna_screen, NULL},
 	};
 
-	// Dark and Light keep their established six-tile page. Tokyo Night on the
-	// V1 adds live Wi-Fi/Bluetooth state and keeps every service destination.
+	// Symmetrical 2x3 Wireless grid; Nii Web Hub lives inside SonixLink as a
+	// clearly separated V3 Blade Nii Extension card sharing the same worker.
 	wireless_grid = gridpage_build(wireless_screen, cfg, entries, (int)(sizeof(entries) / sizeof(entries[0])), 2, 3, true);
 	settingsrow_title(wireless_screen, cfg, "wireless");
 	tokyo_panel_build(cfg);

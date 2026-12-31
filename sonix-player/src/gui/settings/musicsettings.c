@@ -1354,6 +1354,7 @@ static lv_obj_t *display_screen;
 static lv_obj_t *library_screen;
 static lv_obj_t *album_view_switch;
 static lv_obj_t *album_grid_switch;
+static lv_obj_t *tracks_grid_switch;
 static lv_obj_t *browse_covers_switch;
 static lv_obj_t *browse_grid_switch;
 static lv_obj_t *grid_cols_pills;
@@ -1605,6 +1606,10 @@ static void album_view_cb(lv_event_t *e) {
 
 static void album_grid_cb(lv_event_t *e) {
 	medialist_set_album_grid(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
+}
+
+static void tracks_grid_cb(lv_event_t *e) {
+	medialist_set_tracks_grid(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
 }
 
 static void browse_covers_cb(lv_event_t *e) {
@@ -2433,6 +2438,12 @@ static void build_library_page(gui_config_t *cfg) {
 	option_note(container, "musicsettings_album_grid_note");
 	if (medialist_album_grid()) {
 		lv_obj_add_state(album_grid_switch, LV_STATE_CHECKED);
+	}
+
+	settingsrow_toggle(container, "musicsettings_tracks_grid", &tracks_grid_switch, tracks_grid_cb);
+	option_note(container, "musicsettings_tracks_grid_note");
+	if (medialist_tracks_grid()) {
+		lv_obj_add_state(tracks_grid_switch, LV_STATE_CHECKED);
 	}
 
 	settingsrow_toggle(container, "musicsettings_browse_covers", &browse_covers_switch, browse_covers_cb);

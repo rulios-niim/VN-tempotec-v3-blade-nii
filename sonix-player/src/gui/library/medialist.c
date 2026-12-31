@@ -407,6 +407,7 @@ void medialist_set_album_view(bool on) {
 // the setting is read here and the panel decides for itself whether it is one
 // of the lists it means.
 static bool album_grid;
+static bool tracks_grid;
 
 static void album_grid_load(void) {
 	static bool loaded;
@@ -415,6 +416,7 @@ static void album_grid_load(void) {
 	}
 	loaded = true;
 	album_grid = config_get_bool("library", "album_grid", false);
+	tracks_grid = config_get_bool("library", "tracks_grid", false);
 	int cols = (int)config_get_int("library", "grid_columns", 0);
 	albumgrid_set_columns_override((cols >= 2 && cols <= 4) ? cols : 0);
 }
@@ -433,6 +435,23 @@ void medialist_set_album_grid(bool on) {
 	// Whatever is drawn switches shape on the spot: the album list is one
 	// screen, and a setting that is only read the next time it opens would
 	// look like it did nothing.
+	panel_t *panels[] = {&panel_names, &panel_tracks, &panel_artist_albums};
+	for (size_t i = 0; i < sizeof(panels) / sizeof(panels[0]); i++) {
+		medialist_panel_apply_grid(panels[i]);
+	}
+}
+
+bool medialist_tracks_grid(void) {
+	album_grid_load();
+	return tracks_grid;
+}
+
+void medialist_set_tracks_grid(bool on) {
+	album_grid_load();
+	tracks_grid = on;
+	config_set_bool("library", "tracks_grid", on);
+	config_save();
+
 	panel_t *panels[] = {&panel_names, &panel_tracks, &panel_artist_albums};
 	for (size_t i = 0; i < sizeof(panels) / sizeof(panels[0]); i++) {
 		medialist_panel_apply_grid(panels[i]);
@@ -773,7 +792,9 @@ static bool load_row_cb(const char *name, const char *path, const char *artist, 
 // cover is.
 // ---------------------------------------------------------------------------
 
-static bool panel_is_album_grid(const panel_t *p) { return p->grid_mode && p->kind == LIBRARY_LIST_ALBUMS; }
+static bool panel_is_album_grid(const panel_t *p) {
+	return p->grid_mode && (p->kind == LIBRARY_LIST_ALBUMS || p->kind == LIBRARY_LIST_TRACKS);
+}
 
 // The geometry for the panel as it is right now: its list's own width, its
 // viewport's height, and the line height of the font the names are drawn in.
@@ -2067,7 +2088,9 @@ static void medialist_panel_apply_grid(panel_t *p) {
 	if (!p->rows[0].button || !p->list || !p->body) {
 		return; // never built, or built for nothing yet
 	}
-	bool want = medialist_album_grid() && p->kind == LIBRARY_LIST_ALBUMS && !p->from_paths;
+	bool want = !p->from_paths &&
+				((p->kind == LIBRARY_LIST_ALBUMS && medialist_album_grid()) ||
+				 (p->kind == LIBRARY_LIST_TRACKS && medialist_tracks_grid()));
 	if (!want && !p->grid_mode) {
 		return;
 	}
@@ -4508,7 +4531,8 @@ static void panel_open(const char *title, library_list_t kind, library_filter_t 
 	bool desc = (sortable && sort_desc) || (kind == LIBRARY_LIST_FAVOURITES && fav_reversed);
 
 	p->from_paths = false;
-	p->grid_mode = medialist_album_grid() && kind == LIBRARY_LIST_ALBUMS;
+	p->grid_mode = (kind == LIBRARY_LIST_ALBUMS && medialist_album_grid()) ||
+				   (kind == LIBRARY_LIST_TRACKS && medialist_tracks_grid());
 	p->list_order = order;
 	p->list_desc = desc;
 	p->play_counts_rev = library_play_counts_revision();
@@ -4694,6 +4718,7 @@ void medialist_init(gui_config_t *cfg) {
 	// Display options > Library) re-flows whichever panels are built.
 	panel_names.grid_mode = medialist_album_grid();
 	build_panel(&panel_tracks, cfg, true, SLOT_BASE_TRACKS);
+	panel_tracks.grid_mode = medialist_tracks_grid();
 	build_panel(&panel_artist_albums, cfg, false, SLOT_BASE_ARTIST_ALBUMS);
 	// The records of one artist carry the disc button too, lit, to go back to
 	// the tracks; leftmost, as on the track list.

@@ -120,7 +120,7 @@ if [ -f "$LAUNCH_BIN" ]; then
         die "sonix_launch is not a 32-bit little-endian MIPS ELF binary!"
 fi
 
-BUILD_STAMP="${V3_BUILD_VERSION:-2.5.1}"
+BUILD_STAMP="${V3_BUILD_VERSION:-2.6.0}"
 
 step "Unpacking stock UPT"
 cleanup
@@ -342,7 +342,7 @@ p = pathlib.Path(sys.argv[1])
 model, stamp, base = sys.argv[2], sys.argv[3], sys.argv[4]
 data = json.loads(p.read_text(encoding='utf-8'))
 assert data.get("device-name") == model, f"Unexpected device-name: {data.get('device-name')}"
-data["OS_version"] = "V3 Blade Nii 2.5.1"
+data["OS_version"] = "V3 Blade Nii 2.6.0"
 data["build_version"] = stamp
 data["base_build_version"] = base
 p.write_text(json.dumps(data, indent=4, ensure_ascii=False) + "\n", encoding='utf-8', newline='\n')

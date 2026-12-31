@@ -37,7 +37,9 @@
 #include "src/system/core/logging.h"
 #include "src/system/device/led.h"
 #include "src/system/device/opmode.h"
+#include "src/system/device/ota.h"
 #include "src/system/device/screenshot.h"
+#include "src/system/core/region.h"
 #include "src/system/library/albumart.h"
 #include "src/system/image/art_shrink.h"
 #include "src/system/core/config.h"
@@ -101,6 +103,7 @@ static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_t worker;
 static bool worker_running;
 static bool enabled;
+static bool nii_enabled;
 static bool allow_control;
 static bool verbose;
 static char auth_code[SONIXLINK_CODE_LEN + 1];
@@ -443,10 +446,10 @@ static void generate_auth_code_locked(void) {
 void sonixlink_get_code(char *out, size_t out_size) {
 	if (!out || out_size == 0) return;
 	pthread_mutex_lock(&lock);
-	if (enabled && allow_control && auth_code[0] == '\0') {
+	if (nii_enabled && allow_control && auth_code[0] == '\0') {
 		generate_auth_code_locked();
 	}
-	snprintf(out, out_size, "%s", (enabled && allow_control) ? auth_code : "");
+	snprintf(out, out_size, "%s", (nii_enabled && allow_control) ? auth_code : "");
 	pthread_mutex_unlock(&lock);
 }
 
@@ -462,13 +465,45 @@ void sonixlink_set_allow_control(bool allow) {
 	allow_control = allow;
 	auth_fail_count = 0;
 	auth_lockout_until_ms = 0;
-	if (allow && enabled) {
+	if (allow && nii_enabled) {
 		generate_auth_code_locked();
 	} else {
 		auth_code[0] = '\0';
 	}
 	pthread_mutex_unlock(&lock);
 	config_set_int("wireless", "sonixlink_allow_control", allow ? 1 : 0);
+	config_save();
+}
+
+bool niihub_get_enabled(void) {
+	pthread_mutex_lock(&lock);
+	bool on = nii_enabled;
+	pthread_mutex_unlock(&lock);
+	return on;
+}
+
+void niihub_set_enabled(bool on) {
+#ifdef __EMSCRIPTEN__
+	(void)on;
+	return;
+#endif
+	bool regenerated = false;
+	pthread_mutex_lock(&lock);
+	bool was = nii_enabled;
+	nii_enabled = on;
+	auth_fail_count = 0;
+	auth_lockout_until_ms = 0;
+	if (on && allow_control && (!was || auth_code[0] == '\0')) {
+		generate_auth_code_locked();
+		regenerated = true;
+	} else if (!on || !allow_control) {
+		auth_code[0] = '\0';
+	}
+	pthread_mutex_unlock(&lock);
+	if (regenerated) {
+		printf("niihub: generated new web pairing code\n");
+	}
+	config_set_int("wireless", "nii_hub", on ? 1 : 0);
 	config_save();
 }
 
@@ -484,22 +519,9 @@ void sonixlink_set_enabled(bool on) {
 	(void)on;
 	return;
 #endif
-	bool regenerated = false;
 	pthread_mutex_lock(&lock);
-	bool was = enabled;
 	enabled = on;
-	auth_fail_count = 0;
-	auth_lockout_until_ms = 0;
-	if (on && allow_control && (!was || auth_code[0] == '\0')) {
-		generate_auth_code_locked();
-		regenerated = true;
-	} else if (!on || !allow_control) {
-		auth_code[0] = '\0';
-	}
 	pthread_mutex_unlock(&lock);
-	if (regenerated) {
-		printf("sonixlink: generated new web pairing code\n");
-	}
 	config_set_int("wireless", "sonixlink", on ? 1 : 0);
 	config_save();
 }
@@ -1038,10 +1060,10 @@ static void route_info(client_t *c) {
 	const char *model_name = sysinfo_device_name();
 	buf_json_field(&j, "model", (model_name && model_name[0]) ? model_name : "TempoTec V3 Blaze", true);
 	const char *os_ver = sysinfo_os_version();
-	buf_json_field(&j, "firmware", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.5.1", true);
-	buf_json_field(&j, "os_version", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.5.1", true);
+	buf_json_field(&j, "firmware", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.6.0", true);
+	buf_json_field(&j, "os_version", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.6.0", true);
 	const char *build_ver = sysinfo_build_version();
-	buf_json_field(&j, "build_version", (build_ver && build_ver[0]) ? build_ver : "2.5.1", true);
+	buf_json_field(&j, "build_version", (build_ver && build_ver[0]) ? build_ver : "2.6.0", true);
 	buf_json_field(&j, "serial", sysinfo_serial_number(), true);
 	const char *cur_lang = lang_current();
 	buf_json_field(&j, "language", (cur_lang && cur_lang[0]) ? cur_lang : "English", true);
@@ -2637,7 +2659,7 @@ static void export_web_ui_to_sd_ex(const char *root, bool force, bool *wrote_ind
 	if (snprintf(dir, sizeof(dir), "%s/SonixLink", root) >= (int)sizeof(dir)) return;
 	mkdir(dir, 0755);
 	bool refresh = force;
-	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v18", dir) < (int)sizeof(marker)) {
+	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v19", dir) < (int)sizeof(marker)) {
 		if (access(marker, F_OK) != 0) refresh = true;
 	}
 	bool have_index = false;
@@ -3476,6 +3498,7 @@ static int theme_name_to_id(const char *name) {
 	if (strcmp(name, "amber-on-black") == 0 || strcmp(name, "amber") == 0) return 3;
 	if (strcmp(name, "oled") == 0) return 4;
 	if (strcmp(name, "transparent") == 0 || strcmp(name, "liquid-glass") == 0 || strcmp(name, "glass") == 0) return 5;
+	if (strcmp(name, "colorful") == 0) return 6;
 	return 0;
 }
 
@@ -3618,14 +3641,25 @@ static void route_settings_get(client_t *c) {
 	buf_fmt(&b, "\"browse_covers\":%s,", config_get_bool("library", "browse_covers", false) ? "true" : "false");
 	buf_fmt(&b, "\"browse_grid\":%s,", config_get_bool("library", "browse_grid", false) ? "true" : "false");
 	buf_fmt(&b, "\"album_grid\":%s,", config_get_bool("library", "album_grid", false) ? "true" : "false");
+	buf_fmt(&b, "\"tracks_grid\":%s,", config_get_bool("library", "tracks_grid", false) ? "true" : "false");
 	int gcols = (int)config_get_int("library", "grid_columns", 2);
 	if (gcols < 2 || gcols > 4) gcols = 2;
 	buf_fmt(&b, "\"grid_columns\":%d,", gcols);
+	buf_fmt(&b, "\"hs_enabled\":%s,", config_get_bool("homescreen", "enabled", true) ? "true" : "false");
+	buf_fmt(&b, "\"hs_mode\":%d,", (int)config_get_int("homescreen", "mode", 0));
+	buf_fmt(&b, "\"hs_clock_style\":%d,", (int)config_get_int("homescreen", "clock_style", 0));
+	buf_fmt(&b, "\"hs_clock_pos\":%d,", (int)config_get_int("homescreen", "clock_pos", 0));
+	buf_fmt(&b, "\"hs_clock_size\":%d,", (int)config_get_int("homescreen", "clock_size", 1));
 	buf_fmt(&b, "\"hs_align\":%d,", (int)config_get_int("homescreen", "clock_align", 1));
 	buf_fmt(&b, "\"hs_show_seconds\":%s,", config_get_bool("homescreen", "show_seconds", false) ? "true" : "false");
 	buf_fmt(&b, "\"hs_show_lunar\":%s,", config_get_bool("lunar_calendar", "show_on_home", false) ? "true" : "false");
 	buf_fmt(&b, "\"lunar_enabled\":%s,", config_get_bool("extplugins", "lunar_calendar", false) ? "true" : "false");
 	buf_json_field(&b, "webui_source", sonixlink_webui_is_sd() ? "sd" : "rom", true);
+	buf_fmt(&b, "\"niihub_enabled\":%s,", niihub_get_enabled() ? "true" : "false");
+	buf_fmt(&b, "\"sonixlink_enabled\":%s,", sonixlink_get_enabled() ? "true" : "false");
+	char yt_r[16] = "", yt_l[16] = "";
+	ytmusic_region_active(yt_r, sizeof(yt_r), yt_l, sizeof(yt_l));
+	buf_json_field(&b, "yt_region", yt_r[0] ? yt_r : "US", true);
 	struct stat sr_st;
 	buf_fmt(&b, "\"sd_present\":%s,", (root[0] && stat(root, &sr_st) == 0 && S_ISDIR(sr_st.st_mode)) ? "true" : "false");
 	const char *hs_ct = config_get("homescreen", "custom_text", "");
@@ -3787,12 +3821,43 @@ static void route_settings_set(client_t *c, const char *query) {
 	if (param_bool(c, query, "album_grid", &bv)) {
 		enqueue_setting("album_grid", bv ? 1 : 0);
 	}
+	if (param_bool(c, query, "tracks_grid", &bv)) {
+		enqueue_setting("tracks_grid", bv ? 1 : 0);
+	}
 	if (param_int(c, query, "grid_columns", &iv)) {
 		if (iv < 2) iv = 2;
 		if (iv > 4) iv = 4;
 		enqueue_setting("grid_columns", iv);
 	}
 	bool hs_dirty = false;
+	if (param_bool(c, query, "hs_enabled", &bv)) {
+		config_set_bool("homescreen", "enabled", bv);
+		hs_dirty = true;
+	}
+	if (param_int(c, query, "hs_mode", &iv)) {
+		if (iv >= 0 && iv <= 3) {
+			config_set_int("homescreen", "mode", iv);
+			hs_dirty = true;
+		}
+	}
+	if (param_int(c, query, "hs_clock_style", &iv)) {
+		if (iv >= 0 && iv <= 2) {
+			config_set_int("homescreen", "clock_style", iv);
+			hs_dirty = true;
+		}
+	}
+	if (param_int(c, query, "hs_clock_pos", &iv)) {
+		if (iv >= 0 && iv <= 2) {
+			config_set_int("homescreen", "clock_pos", iv);
+			hs_dirty = true;
+		}
+	}
+	if (param_int(c, query, "hs_clock_size", &iv)) {
+		if (iv >= 0 && iv <= 2) {
+			config_set_int("homescreen", "clock_size", iv);
+			hs_dirty = true;
+		}
+	}
 	if (param_int(c, query, "hs_align", &iv)) {
 		if (iv >= 0 && iv <= 2) {
 			config_set_int("homescreen", "clock_align", iv);
@@ -3806,6 +3871,18 @@ static void route_settings_set(client_t *c, const char *query) {
 	if (param_bool(c, query, "hs_show_lunar", &bv)) {
 		config_set_bool("lunar_calendar", "show_on_home", bv);
 		hs_dirty = true;
+	}
+	char yt_reg_buf[16] = "";
+	if (param_get(c, query, "yt_region", yt_reg_buf, sizeof(yt_reg_buf)) && yt_reg_buf[0]) {
+		region_t rlist[REGION_LIST_MAX];
+		int rc = region_list(rlist, REGION_LIST_MAX);
+		for (int ri = 0; ri < rc; ri++) {
+			const char *cc = rlist[ri].country[0] ? rlist[ri].country : "US";
+			if (strcasecmp(cc, yt_reg_buf) == 0 || strcasecmp(rlist[ri].id, yt_reg_buf) == 0) {
+				region_select(ri);
+				break;
+			}
+		}
 	}
 	char hs_ct_buf[128] = "";
 	if (param_get(c, query, "hs_custom_text", hs_ct_buf, sizeof(hs_ct_buf))) {
@@ -3837,6 +3914,36 @@ static void route_system(client_t *c, const char *query) {
 		buf_str(&b, "{\"ok\":true,\"action\":\"restore_webui\",");
 		buf_fmt(&b, "\"restored_to_sd\":%s,", wrote ? "true" : "false");
 		buf_json_field(&b, "webui_source", sonixlink_webui_is_sd() ? "sd" : "rom", false);
+		buf_str(&b, "}");
+		reply_json(c, &b);
+		return;
+	}
+	if (strcmp(action, "ota_check") == 0) {
+		bool started = ota_check_start();
+		ota_state_t st = ota_state();
+		ota_result_t res = ota_result();
+		const ota_release_t *rel = ota_release();
+		const char *cur = ota_installed_version();
+		buf_str(&b, "{\"ok\":true,\"action\":\"ota_check\",");
+		buf_fmt(&b, "\"started\":%s,", started ? "true" : "false");
+		buf_fmt(&b, "\"state\":%d,\"result\":%d,", (int)st, (int)res);
+		buf_json_field(&b, "current", cur ? cur : "", true);
+		buf_json_field(&b, "latest_tag", (rel && res == OTA_OK) ? rel->tag : "", true);
+		buf_json_field(&b, "latest_name", (rel && res == OTA_OK) ? rel->name : "", false);
+		buf_str(&b, "}");
+		reply_json(c, &b);
+		return;
+	}
+	if (strcmp(action, "ota_status") == 0) {
+		ota_state_t st = ota_state();
+		ota_result_t res = ota_result();
+		const ota_release_t *rel = ota_release();
+		const char *cur = ota_installed_version();
+		buf_str(&b, "{\"ok\":true,\"action\":\"ota_status\",");
+		buf_fmt(&b, "\"state\":%d,\"result\":%d,", (int)st, (int)res);
+		buf_json_field(&b, "current", cur ? cur : "", true);
+		buf_json_field(&b, "latest_tag", (rel && res == OTA_OK) ? rel->tag : "", true);
+		buf_json_field(&b, "latest_name", (rel && res == OTA_OK) ? rel->name : "", false);
 		buf_str(&b, "}");
 		reply_json(c, &b);
 		return;
@@ -4867,11 +4974,14 @@ static bool serve_web_asset(client_t *c, const char *filename, const char *mime,
 	bool found = false;
 	long min_sz = min_web_asset_size(filename);
 	if (!force_rom && root[0]) {
-		int n = snprintf(path, sizeof(path), "%s/SonixLink/%s", root, filename);
-		if (n > 0 && (size_t)n < sizeof(path)) {
-			struct stat sst;
-			if (stat(path, &sst) == 0 && S_ISREG(sst.st_mode) && sst.st_size >= min_sz && access(path, R_OK) == 0) {
-				found = true;
+		static const char *const sd_dirs[] = {"NiiHub", "SonixLink", NULL};
+		for (int di = 0; sd_dirs[di] && !found; di++) {
+			int n = snprintf(path, sizeof(path), "%s/%s/%s", root, sd_dirs[di], filename);
+			if (n > 0 && (size_t)n < sizeof(path)) {
+				struct stat sst;
+				if (stat(path, &sst) == 0 && S_ISREG(sst.st_mode) && sst.st_size >= min_sz && access(path, R_OK) == 0) {
+					found = true;
+				}
 			}
 		}
 	}
@@ -4926,6 +5036,27 @@ static void route_root(client_t *c, bool force_rom) {
 // ---------------------------------------------------------------------------
 // The request
 // ---------------------------------------------------------------------------
+
+static bool require_niihub(client_t *c, bool is_html) {
+	if (niihub_get_enabled()) {
+		return true;
+	}
+	if (is_html) {
+		static const char html[] =
+			"<!doctype html><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+			"<title>Nii Web Hub</title>"
+			"<body style=\"font:16px system-ui;background:#0b0d14;color:#e5e7eb;padding:2rem;text-align:center\">"
+			"<h2>Nii Web Hub is turned off</h2>"
+			"<p>Turn on <b>Wireless &rarr; SonixLink &rarr; Nii</b> on your V3 Blade Nii to open the web control panel.</p></body>";
+		reply_raw(c, "403 Forbidden", "text/html; charset=utf-8", html, sizeof(html) - 1);
+		return false;
+	}
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	buf_str(&b, "{\"ok\":false,\"error\":\"niihub_disabled\"}");
+	reply_json_status(c, "403 Forbidden", &b);
+	return false;
+}
 
 static void serve_request(client_t *c) {
 	// "METHOD /path?query HTTP/1.1". The method is not looked at: nothing here
@@ -4995,49 +5126,66 @@ static void serve_request(client_t *c) {
 	} else if (strcmp(target, "/api/playlist") == 0) {
 		route_playlist(c, query);
 	} else if (strcmp(target, "/api/auth/status") == 0) {
+		if (!require_niihub(c, false)) return;
 		route_auth_status(c, query);
 	} else if (strcmp(target, "/api/auth/login") == 0) {
+		if (!require_niihub(c, false)) return;
 		route_auth_login(c, query);
 	} else if (strcmp(target, "/api/auth/logout") == 0) {
+		if (!require_niihub(c, false)) return;
 		route_auth_logout(c);
 	} else if (strcmp(target, "/api/ytmusic/status") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_ytmusic_status(c);
 	} else if (strcmp(target, "/api/ytmusic/session") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_ytmusic_session(c);
 	} else if (strcmp(target, "/api/ytmusic/logout") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_ytmusic_logout(c);
 	} else if (strcmp(target, "/api/ytmusic/config") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_ytmusic_config(c, query);
 	} else if (strcmp(target, "/api/ytmusic/verify") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_ytmusic_verify(c);
 	} else if (strcmp(target, "/api/stockkeys/status") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_stockkeys_status(c);
 	} else if (strcmp(target, "/api/stockkeys/extract") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_stockkeys_extract(c);
 	} else if (strcmp(target, "/api/addons") == 0) {
+		if (!require_niihub(c, false)) return;
 		route_addons(c);
 	} else if (strcmp(target, "/api/addons/set") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_addons_set(c, query);
 	} else if (strcmp(target, "/api/extplugins") == 0) {
+		if (!require_niihub(c, false)) return;
 		route_extplugins(c);
 	} else if (strcmp(target, "/api/extplugins/set") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_extplugins_set(c, query);
 	} else if (strcmp(target, "/api/extplugins/stop") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_extplugins_stop(c, query);
 	} else if (strcmp(target, "/api/extplugins/rescan") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_extplugins_rescan(c);
 	} else if (strcmp(target, "/api/audio") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (strncmp(line, "POST ", 5) == 0 || (c->body.data && c->body.len > 0) || (query && query[0])) {
 			if (!require_auth(c, query)) return;
 			route_audio_set(c, query);
@@ -5045,6 +5193,7 @@ static void serve_request(client_t *c) {
 			route_audio_get(c);
 		}
 	} else if (strcmp(target, "/api/settings") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (strncmp(line, "POST ", 5) == 0 || (c->body.data && c->body.len > 0) || (query && query[0])) {
 			if (!require_auth(c, query)) return;
 			route_settings_set(c, query);
@@ -5052,62 +5201,81 @@ static void serve_request(client_t *c) {
 			route_settings_get(c);
 		}
 	} else if (strcmp(target, "/api/system") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_system(c, query);
 	} else if (strcmp(target, "/api/logs") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_logs(c, query);
 	} else if (strcmp(target, "/api/logs/download") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_logs_download(c);
 	} else if (strcmp(target, "/api/file") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_file_get(c, query);
 	} else if (strcmp(target, "/api/file/mkdir") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_file_mkdir(c, query);
 	} else if (strcmp(target, "/api/file/delete") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_file_delete(c, query);
 	} else if (strcmp(target, "/api/file/rename") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_file_rename(c, query);
 	} else if (strcmp(target, "/api/file/upload") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_file_upload(c, query);
 	} else if (strcmp(target, "/api/font/active") == 0) {
+		if (!require_niihub(c, false)) return;
 		route_font_active(c);
 	} else if (strcmp(target, "/api/fonts") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_fonts_list(c);
 	} else if (strcmp(target, "/api/fonts/set") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_fonts_set(c, query);
 	} else if (strcmp(target, "/api/fonts/upload") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_fonts_upload(c, query);
 	} else if (strcmp(target, "/api/wallpapers") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_wallpapers_list(c);
 	} else if (strcmp(target, "/api/wallpapers/set") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_wallpapers_set(c, query);
 	} else if (strcmp(target, "/api/wallpapers/upload") == 0) {
+		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_wallpapers_upload(c, query);
 	} else if (strcmp(target, "/") == 0 || strcmp(target, "/index.html") == 0) {
+		if (!require_niihub(c, true)) return;
 		char rom_s[8] = "";
 		bool force_rom = query_value(query, "rom", rom_s, sizeof(rom_s)) && strcmp(rom_s, "1") == 0;
 		route_root(c, force_rom);
 	} else if (strcmp(target, "/app.css") == 0) {
+		if (!require_niihub(c, false)) return;
 		char rom_s[8] = "";
 		bool force_rom = query_value(query, "rom", rom_s, sizeof(rom_s)) && strcmp(rom_s, "1") == 0;
 		if (!serve_web_asset(c, "app.css", "text/css; charset=utf-8", force_rom)) reply_status(c, "404 Not Found", "missing");
 	} else if (strcmp(target, "/app.js") == 0) {
+		if (!require_niihub(c, false)) return;
 		char rom_s[8] = "";
 		bool force_rom = query_value(query, "rom", rom_s, sizeof(rom_s)) && strcmp(rom_s, "1") == 0;
 		if (!serve_web_asset(c, "app.js", "application/javascript; charset=utf-8", force_rom)) reply_status(c, "404 Not Found", "missing");
 	} else if (strcmp(target, "/manifest.json") == 0) {
+		if (!require_niihub(c, false)) return;
 		char rom_s[8] = "";
 		bool force_rom = query_value(query, "rom", rom_s, sizeof(rom_s)) && strcmp(rom_s, "1") == 0;
 		if (!serve_web_asset(c, "manifest.json", "application/manifest+json; charset=utf-8", force_rom)) reply_status(c, "404 Not Found", "missing");
@@ -5617,7 +5785,7 @@ static void *sonixlink_worker(void *unused) {
 			printf("sonixlink: a phone connected over Bluetooth\n");
 		}
 
-		if (!sonixlink_get_enabled()) {
+		if (!sonixlink_get_enabled() && !niihub_get_enabled()) {
 			if (listener >= 0) {
 				for (int i = 0; i < MAX_CLIENTS; i++) {
 					if (clients[i].fd >= 0) {
@@ -5800,10 +5968,11 @@ void sonixlink_init(void) {
 
 	pthread_mutex_lock(&lock);
 	enabled = config_get_int("wireless", "sonixlink", 0) != 0;
+	nii_enabled = config_get_int("wireless", "nii_hub", 0) != 0;
 	allow_control = config_get_int("wireless", "sonixlink_allow_control", 0) != 0;
 	auth_fail_count = 0;
 	auth_lockout_until_ms = 0;
-	if (enabled && allow_control) {
+	if (nii_enabled && allow_control) {
 		generate_auth_code_locked();
 	} else {
 		auth_code[0] = '\0';

@@ -29,6 +29,7 @@
 #include "src/system/decode/growfile.h"
 #include "src/system/playback/device_state.h"
 #include "src/system/core/lang.h"
+#include "src/system/device/power.h"
 #include "src/system/playback/playlist.h"
 #include "src/system/streaming/qobuz.h"
 #include "src/system/streaming/qobuzcache.h"
@@ -2731,7 +2732,8 @@ void qobuzpage_init(gui_config_t *cfg) {
     switcher_attach_back_gesture(dl_history_screen);
     player_sheet_attach_drag(dl_history_screen, true);
     player_sheet_attach_drag(dl_history_container, true);
-    lv_timer_create(dl_history_tick, 1000, NULL);
+    lv_timer_t *dl_hist_timer = lv_timer_create(dl_history_tick, 1000, NULL);
+    power_pause_in_standby(dl_hist_timer);
 
 	// Four destinations, so two square tiles fill the panel under the heading
 	// exactly. New releases are reached through their genre -- the same four
@@ -2764,7 +2766,8 @@ void qobuzpage_init(gui_config_t *cfg) {
 
 	// The queue watchdog: tells the prefetch thread which track is missing next.
 	// One second is enough -- this is about tracks, not frames.
-	lv_timer_create(queue_watch_cb, 1000, NULL);
+	lv_timer_t *q_watch_timer = lv_timer_create(queue_watch_cb, 1000, NULL);
+	power_slow_in_standby(q_watch_timer, 4000);
 	// Created paused: the first cover request starts it.
 	art_timer = lv_timer_create(art_poll_cb, 120, NULL);
 	lv_timer_pause(art_timer);

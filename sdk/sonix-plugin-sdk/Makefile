@@ -23,6 +23,9 @@ target:
 		id=$$(sed -n 's/^id[[:space:]]*=[[:space:]]*//p' examples/$$dir/plugin.ini | head -1); \
 		mkdir -p $(DIST_DIR)/$$id; \
 		cp examples/$$dir/plugin.ini examples/$$dir/plugin.so $(DIST_DIR)/$$id/; \
+		sed -i '/^sha256[[:space:]]*=/d' $(DIST_DIR)/$$id/plugin.ini; \
+		sum=$$(sha256sum $(DIST_DIR)/$$id/plugin.so | awk '{print $$1}'); \
+		printf 'sha256 = %s\n' "$$sum" >> $(DIST_DIR)/$$id/plugin.ini; \
 	done
 	@echo "==> Done! Copy contents of $(DIST_DIR)/ to <microSD>/Plugins/"
 
@@ -34,6 +37,9 @@ host:
 		id=$$(sed -n 's/^id[[:space:]]*=[[:space:]]*//p' examples/$$dir/plugin.ini | head -1); \
 		mkdir -p $(DIST_DIR)/$$id; \
 		cp examples/$$dir/plugin.ini examples/$$dir/plugin.so $(DIST_DIR)/$$id/; \
+		sed -i '/^sha256[[:space:]]*=/d' $(DIST_DIR)/$$id/plugin.ini; \
+		sum=$$(sha256sum $(DIST_DIR)/$$id/plugin.so | awk '{print $$1}'); \
+		printf 'sha256 = %s\n' "$$sum" >> $(DIST_DIR)/$$id/plugin.ini; \
 	done
 	@echo "==> Done! Staged under $(DIST_DIR)/"
 

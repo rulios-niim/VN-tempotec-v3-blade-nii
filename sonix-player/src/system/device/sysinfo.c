@@ -38,7 +38,7 @@ static const sysinfo_model_t MODELS[] = {
 		.ak4493_dual = true,
 		.tap_wake = true,
 		.one_flank = false,
-		.media_keys_swapped = false,
+		.media_keys_swapped = true,
 		.headset_switch_idle_one = false,
 	},
 	{

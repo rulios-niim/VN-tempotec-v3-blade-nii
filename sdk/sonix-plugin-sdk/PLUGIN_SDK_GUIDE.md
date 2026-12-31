@@ -16,8 +16,15 @@ Mỗi plugin đặt trong một thư mục riêng dưới `/Plugins/`:
       └── assets/        # (Tùy chọn) dữ liệu riêng của plugin
 ```
 
-> **Lưu ý FAT32 / exFAT (`noexec`)**: Firmware tự động sao chép `plugin.so` sang `/tmp/sonix-plugins/<id>.so` kèm `chmod 0755` trước khi gọi `dlopen()`.
-> **Chống vòng lặp crash**: Trước khi gọi `dlopen()` / `on_init()`, firmware tạo file cờ `.loading` trong thư mục plugin và xóa sau khi nạp thành công. Nếu máy bị crash trong lúc nạp, ở lần khởi động sau plugin đó sẽ tự động bị **tắt (auto-disabled)** và báo trạng thái `Crashed`.
+> **Lưu ý FAT32 / exFAT (`noexec`)**: Firmware tự động sao chép `plugin.so` sang `/tmp/sonix-plugins/<id>.so` kèm `chmod 0755` (giới hạn tối đa `4 MB`) trước khi gọi `dlopen()`.
+> **Khiên bảo vệ 7 lớp chống hỏng/crash hệ thống (`v2.6.0+`)**:
+> 1. **Nút thoát khẩn cấp (`/Plugins/.disable`)**: chỉ cần tạo file rỗng `.disable` trong thư mục `<SD>/Plugins/` để bỏ qua toàn bộ plugin ngoài khi khởi động.
+> 2. **Từ chối trùng `id` & chặn path traversal**: hai thư mục trùng `id` sẽ báo lỗi `duplicate plugin id` để không ghi đè cấu hình hay `/tmp/<id>.so`.
+> 3. **Kiểm tra header ELF đầy đủ (`64 byte`) & kích thước file**: kiểm tra magic `\x7fELF`, endianness little-endian, `ET_DYN`, kiến trúc (`MIPS32` trên V3), kích thước `64 B .. 4 MB` và giới hạn bảng program/section header nằm gọn trong kích thước file để loại bỏ ngay file `.so` cụt/lỗi.
+> 4. **Xác thực SHA-256 tùy chọn**: `Makefile` tự ghi trường `sha256 = <64 hex>` vào `dist/Plugins/<id>/plugin.ini`; firmware kiểm tra lại mã băm trên thẻ nhớ (khi ở chế độ Lazy) **và** trên bản sao `/tmp/<id>.so` trước khi nạp.
+> 5. **Chạy thử cách ly bằng tiến trình con (`fork()` pre-flight probe)**: trước khi gọi `dlopen()` trong tiến trình chính, firmware mở thử `dlopen` + `dlsym` + kiểm tra `abi_version` trong 1 tiến trình con có `alarm(3)`. Nếu `.so` bị hỏng hoặc constructor segfault/treo, **chỉ tiến trình con chết** — máy V3 không bị sập, plugin tự động bị tắt và báo `Crashed`.
+> 6. **Cờ `.loading` xuyên suốt (gồm Lazy mode & `on_open()`)**: cờ `.loading` được ghi xuống thẻ nhớ (kèm `fsync`) trước khi nạp **và** trước khi gọi `on_open()`. Ở chế độ Lazy lẫn Autostart, nếu lần trước bị crash giữa chừng, plugin sẽ tự động bị **tắt (auto-disabled)** ở lần quét sau.
+> 7. **Giới hạn dung lượng staging `/tmp` (`4 MB`)**: ngăn file rác/lỗi làm tràn RAMFS `/tmp`.
 
 ---
 
@@ -43,6 +50,7 @@ min_abi = 1
 | `description` | Không | Mô tả ngắn gọn. |
 | `entry` | Không | Tên file `.so` (không chứa `/` hoặc `..`). Mặc định `plugin.so`. |
 | `min_abi` | Không | Phiên bản ABI tối thiểu (hiện tại là `1`). |
+| `sha256` | Không | Mã băm SHA-256 (64 ký tự hex) của `plugin.so`. Được `sdk/sonix-plugin-sdk/Makefile` tự động ghi vào `dist/Plugins/<id>/plugin.ini`; nếu sai định dạng hoặc không khớp, firmware sẽ từ chối nạp. |
 | `lazy` | Không | Mặc định `1` (chế độ **Lazy / On-demand**: không nạp vào RAM khi khởi động, chỉ `dlopen()` khi bấm Mở). Đặt `0` (hoặc `autostart = 1`) chỉ mang tính gợi ý — **cài đặt Autostart trên máy V3 luôn ưu tiên và mặc định tắt** để tiết kiệm RAM/pin. |
 
 ---
@@ -64,7 +72,7 @@ const sonix_plugin_info_t *sonix_plugin_register(void);
 | Hàm / Trường | Mục đích |
 |---|---|
 | `abi_version` | Luôn bằng `SONIX_PLUGIN_ABI_VERSION` (`1u`). |
-| `firmware_version` | Chuỗi phiên bản FW (vd. `"2.5.0"`). |
+| `firmware_version` | Chuỗi phiên bản FW (vd. `"2.6.0"`). |
 | `screen_width`, `screen_height` | Kích thước màn hình (`320`, `480` trên V3 Blaze). |
 | `sd_root()` | Đường dẫn gốc thẻ nhớ microSD (vd. `"/mnt/sd_0"`). |
 | `log(tag, fmt, ...)` | Ghi log vào `stderr` / log hệ thống của V3. |
@@ -166,8 +174,7 @@ Drop compiled plugins into `<SD>/Plugins/<id>/` with `plugin.ini` and `plugin.so
 
 - **Lazy / On-demand by default**: plugins start in `READY` state (0 KB RAM, 0% CPU) until the user taps **Open**. Per-plugin **Autostart at boot** can be toggled on the V3 device (device setting overrides manifest `lazy` default). Running plugins also appear in the **Control Centre** where tapping asks for confirmation before stopping them.
 - **FAT32/exFAT safe**: firmware copies `plugin.so` to `/tmp/sonix-plugins/<id>.so` (`0755`) before `dlopen()`, bypassing `noexec` mounts.
-- **Crash-loop protection**: a `.loading` sentinel is written before `dlopen()`/`on_init()` and removed on success; any failed boot auto-disables the offending plugin.
-- **ELF validation**: rejects mismatched architectures before loading.
+- **Crash-loop protection & 7-layer safety shield (`v2.6.0+`)**: validates file size (`64 B .. 4 MB`), full 64-byte ELF `ET_DYN`/endianness/header bounds, rejects duplicate `id`s, verifies optional `sha256` checksums (auto-populated by `Makefile`), runs an isolated `fork()` pre-flight probe (`alarm(3)` + `dlopen` + `dlsym` + ABI check) so corrupt/crashing `.so` constructors only kill the disposable child process, wraps `on_init()` **and** `on_open()` with a persistent `.loading` sentinel across both Autostart and Lazy modes, and honors `<SD>/Plugins/.disable` as a one-file emergency bypass.
 - **Pure C ABI v1** (`sonix_plugin_api.h`): storage, logging, config persistence, translations, toasts, playback snapshot/control, screen creation/switching, `gui_post()`, `homescreen_set_subline()`, and `picture_open_file()`.
 - **Full LVGL access**: firmware links with `-Wl,--export-dynamic`, so `USE_LVGL=1` plugins can build rich native 320×480 screens.
 - **`V3_Blade_Nii_Plugins_Pack.zip`**: automatically built and zipped alongside firmware releases by `./build-ubuntu.sh --stock ...`.

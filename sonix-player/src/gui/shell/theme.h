@@ -18,11 +18,12 @@ typedef enum {
 	THEME_KIND_AMBER_ON_BLACK = 3,
 	THEME_KIND_OLED = 4,
 	THEME_KIND_LIQUID_GLASS = 5,
-	THEME_KIND_CUSTOM = 6,
+	THEME_KIND_COLORFUL = 6,
+	THEME_KIND_CUSTOM = 7,
 } theme_kind_t;
 
 #define THEME_KIND_TRANSPARENT THEME_KIND_LIQUID_GLASS
-#define THEME_KIND_COUNT 6 // built-in themes; Custom is a separate SD-card choice
+#define THEME_KIND_COUNT 7 // built-in themes; Custom is a separate SD-card choice
 
 // The translucency levels the Transparent theme draws its shared surfaces at.
 // The screen stays clear so the wallpaper / blurred artwork on the bottom layer
@@ -213,6 +214,9 @@ bool theme_is_oled(void);
 // Liquid Glass: the frosted, semi-transparent palette. Pages that paint a
 // local fill or opacity by hand ask this to draw it as glass instead.
 bool theme_is_liquid_glass(void);
+bool theme_is_colorful(void);
+lv_color_t theme_colorful_tile_bg(theme_semantic_t role);
+lv_color_t theme_colorful_tile_border(theme_semantic_t role);
 // The single-hue palettes, Amber on Black and OLED: every glyph and status
 // mark wears the accent, and nothing borrows a second hue (no Bluetooth blue,
 // codec colours or balanced-output gold). The roles still come from the

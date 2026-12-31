@@ -1083,5 +1083,6 @@ void timeset_init(gui_config_t *cfg) {
 
 	theme_register_refresh(timeset_refresh_theme);
 	timeset_refresh_theme(); // ground the overlays + glass rollers from the start
-	lv_timer_create(timeset_auto_sync_poll_cb, 1000, NULL);
+	lv_timer_t *sync_timer = lv_timer_create(timeset_auto_sync_poll_cb, 1000, NULL);
+	power_pause_in_standby(sync_timer);
 }

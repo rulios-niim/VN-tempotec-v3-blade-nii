@@ -95,6 +95,7 @@ static struct {
 	char card_root[ICONSET_PATH_MAX];
 	char name[ICONSET_NAME_MAX];
 	bool active;
+	bool builtin_glyphs;
 	palette_t palette;
 	slot_t *slots; // iconset_entry_count entries while a set is loaded
 	// Folder names for iconset_choices(); pointers stay valid until the
@@ -111,7 +112,11 @@ void iconset_set_card_root(const char *root) {
 
 bool iconset_active(void) { return live.active; }
 
-const char *iconset_active_name(void) { return live.active ? live.name : ""; }
+static bool iconset_glyph_mode(void) { return live.active || live.builtin_glyphs; }
+
+const char *iconset_active_name(void) {
+	return live.builtin_glyphs ? ICONSET_BUILTIN_MINIMAL : (live.active ? live.name : "");
+}
 
 /* ---------------------------------------------------------------------- */
 /* palette.ini                                                            */
@@ -471,6 +476,12 @@ static void set_unload(void) {
 bool iconset_select(const char *name) {
 	if (!name || name[0] == '\0') {
 		set_unload();
+		live.builtin_glyphs = false;
+		return true;
+	}
+	if (strcmp(name, ICONSET_BUILTIN_MINIMAL) == 0) {
+		set_unload();
+		live.builtin_glyphs = true;
 		return true;
 	}
 	// A folder name goes into a path: no separators, no climbing out.
@@ -480,9 +491,10 @@ bool iconset_select(const char *name) {
 	if (!live.card_root[0]) {
 		return false;
 	}
-	if (live.active && strcmp(live.name, name) == 0) {
+	if (live.active && !live.builtin_glyphs && strcmp(live.name, name) == 0) {
 		return true;
 	}
+	live.builtin_glyphs = false;
 	return set_load(name);
 }
 
@@ -583,7 +595,7 @@ lv_opa_t sonix_iconset_recolor_bypass(lv_obj_t *obj, lv_color_t recolor, lv_opa_
 
 void iconset_init(void) {
 	// Publish the set to the theme before anything asks about glyph modes.
-	theme_set_icon_sources(iconset_active, iconset_semantic_color);
+	theme_set_icon_sources(iconset_glyph_mode, iconset_semantic_color);
 	theme_set_icon_art_source(iconset_has_art);
 
 	const char *saved = config_get("ui", "icon_set", "");

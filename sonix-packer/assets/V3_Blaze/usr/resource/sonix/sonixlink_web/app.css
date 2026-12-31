@@ -14,6 +14,44 @@
   --accent: #3584e4;
   --ok: #22c55e;
   --err: #ef4444;
+  --nii-lime: #c6ff00;
+}
+
+html.ui-light {
+  --bg: #f1f4f9;
+  --surface: rgba(255, 255, 255, 0.92);
+  --surface-strong: #ffffff;
+  --border: rgba(15, 23, 42, 0.12);
+  --text: #111827;
+  --dim: rgba(55, 65, 81, 0.78);
+}
+
+html.ui-light .bg-glow {
+  background:
+    radial-gradient(circle at 50% 10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 55%),
+    linear-gradient(180deg, #f8fafc 0%, #e9eef5 100%);
+}
+html.ui-light select.field option,
+html.ui-light .yt-select option {
+  background: #ffffff;
+  color: #111827;
+}
+html.ui-light .topbar {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+html.ui-light .top-chip {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+html.ui-light .card,
+html.ui-light .tabbar {
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+}
+.nii-mark {
+  display: inline-block;
+  flex: 0 0 auto;
+  border-radius: 5px;
+  vertical-align: middle;
 }
 
 * {

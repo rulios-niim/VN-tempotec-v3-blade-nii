@@ -181,7 +181,7 @@ static void topbar_apply_player_ink(void) {
 		statusbarstyle_icon(icons[i], tint_icons, ink);
 	statusbarstyle_fill(bat_fill, tint_fill, ink);
 
-	lv_obj_t *labels[] = {clock_label, bat_label};
+	lv_obj_t *labels[] = {vol_label, clock_label, bat_label};
 	for (size_t i = 0; i < sizeof(labels) / sizeof(labels[0]); i++) {
 		if (!labels[i]) continue;
 		if (light_text)
@@ -420,9 +420,6 @@ void topbar_refresh_volume(int percent) {
 	char text[VOLUMEREADOUT_TEXT_MAX];
 	volumereadout_text(percent, text, sizeof(text));
 	lv_label_set_text(vol_label, text);
-
-	// Keep the main-screen volume number white at every level.
-	lv_obj_set_style_text_color(vol_label, lv_color_white(), 0);
 
 	const lv_image_dsc_t *icon = &icon_volume_high;
 	if (percent < VOLUME_LOW_PERCENT) {
@@ -1347,7 +1344,6 @@ void topbar_init(gui_config_t *cfg) {
 	vol_label = lv_label_create(container_left);
 	lv_label_set_text(vol_label, "--");
 	lv_obj_add_style(vol_label, &theme_style_text, 0);
-	lv_obj_set_style_text_color(vol_label, lv_color_white(), 0);
 	lv_obj_set_style_text_font(vol_label, topbar_compact ? &font_ui_14 : &font_ui_24, 0);
 	// As wide as the widest reading, so nothing after it moves with the level;
 	// measured again whenever the face or the text size changes.

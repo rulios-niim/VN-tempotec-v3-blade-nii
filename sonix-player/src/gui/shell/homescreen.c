@@ -35,6 +35,9 @@ lv_obj_t *homescreen_settings_screen;
 
 #define HS_SWIPE_MIN_PX 38
 #define HS_TOP_EDGE_GUARD_PX 28
+#define HS_DTAP_MAX_MS 420
+#define HS_DTAP_MAX_DIST_PX 44
+#define HS_DTAP_TAP_SLOP_PX 16
 
 enum {
 	HS_CLOCK_A = 0, // Modern horizontal
@@ -96,6 +99,7 @@ enum {
 static int panel_w = 320, panel_h = 480;
 static bool hs_enabled = true;
 static bool hs_wake_lock = true;
+static bool hs_double_tap_sleep = true;
 static int hs_mode = HS_MODE_WALLPAPER;
 static bool hs_clock_widget = true;
 static int hs_clock_style = HS_CLOCK_A;
@@ -160,6 +164,7 @@ static int last_clock_key = -1;
 // Home screen settings widgets
 static lv_obj_t *set_enable_sw;
 static lv_obj_t *set_wake_row, *set_wake_sw;
+static lv_obj_t *set_dtap_sleep_row, *set_dtap_sleep_sw;
 static lv_obj_t *set_mode_card;
 static lv_obj_t *set_mode_pills[HS_MODE_COUNT];
 static lv_obj_t *set_album_card;
@@ -238,6 +243,51 @@ static bool hs_lock_anim_running;
 static bool hs_lock_dismissing;
 static bool hs_lock_open_player;
 
+// Double-tap empty space on Home/Lock screen to sleep
+static bool hs_last_tap_valid;
+static uint32_t hs_last_tap_ms;
+static lv_point_t hs_last_tap_pt;
+
+static void hs_reset_double_tap(void) {
+	hs_last_tap_valid = false;
+}
+
+static bool hs_point_in_obj_pad(lv_obj_t *obj, lv_point_t pt, int pad) {
+	if (!obj || lv_obj_is_hidden(obj)) return false;
+	lv_area_t a;
+	lv_obj_get_coords(obj, &a);
+	return pt.x >= a.x1 - pad && pt.x <= a.x2 + pad && pt.y >= a.y1 - pad && pt.y <= a.y2 + pad;
+}
+
+static void hs_handle_empty_tap(lv_event_t *e, lv_point_t start_pt, lv_point_t end_pt) {
+	if (!hs_double_tap_sleep || !power_screen_is_on()) {
+		hs_reset_double_tap();
+		return;
+	}
+	if (LV_ABS(end_pt.x - start_pt.x) > HS_DTAP_TAP_SLOP_PX ||
+		LV_ABS(end_pt.y - start_pt.y) > HS_DTAP_TAP_SLOP_PX) {
+		hs_reset_double_tap();
+		return;
+	}
+	lv_obj_t *orig = lv_event_get_target_obj(e);
+	if ((orig != homescreen_screen && orig != hs_lock_overlay && orig != hs_content) ||
+		hs_point_in_obj_pad(hs_np_pill, start_pt, 8) ||
+		hs_point_in_obj_pad(hs_np_pill, end_pt, 8)) {
+		hs_reset_double_tap();
+		return;
+	}
+	if (hs_last_tap_valid && lv_tick_elaps(hs_last_tap_ms) <= HS_DTAP_MAX_MS &&
+		LV_ABS(end_pt.x - hs_last_tap_pt.x) <= HS_DTAP_MAX_DIST_PX &&
+		LV_ABS(end_pt.y - hs_last_tap_pt.y) <= HS_DTAP_MAX_DIST_PX) {
+		hs_reset_double_tap();
+		power_screen_off();
+		return;
+	}
+	hs_last_tap_valid = true;
+	hs_last_tap_ms = lv_tick_get();
+	hs_last_tap_pt = end_pt;
+}
+
 static bool hs_lock_is_visible(void) {
 	return hs_lock_overlay && !lv_obj_is_hidden(hs_lock_overlay);
 }
@@ -254,6 +304,7 @@ static int clamp_int(int v, int lo, int hi) {
 static void hs_load_config(void) {
 	hs_enabled = config_get_bool("homescreen", "enabled", true);
 	hs_wake_lock = config_get_bool("homescreen", "wake_lock", true);
+	hs_double_tap_sleep = config_get_bool("homescreen", "double_tap_sleep", true);
 	hs_mode = clamp_int((int)config_get_int("homescreen", "mode", HS_MODE_WALLPAPER), 0, HS_MODE_COUNT - 1);
 	hs_clock_widget = config_get_bool("homescreen", "clock_widget", true);
 	hs_clock_style = clamp_int((int)config_get_int("homescreen", "clock_style", HS_CLOCK_A), 0, HS_CLOCK_COUNT - 1);
@@ -271,6 +322,7 @@ static void hs_load_config(void) {
 static void hs_save_config(void) {
 	config_set_bool("homescreen", "enabled", hs_enabled);
 	config_set_bool("homescreen", "wake_lock", hs_wake_lock);
+	config_set_bool("homescreen", "double_tap_sleep", hs_double_tap_sleep);
 	config_set_int("homescreen", "mode", hs_mode);
 	config_set_bool("homescreen", "clock_widget", hs_clock_widget);
 	config_set_int("homescreen", "clock_style", hs_clock_style);
@@ -798,6 +850,7 @@ void homescreen_notify_player_layout(void) {
 
 static void hs_np_play_cb(lv_event_t *e) {
 	(void)e;
+	hs_reset_double_tap();
 	if (hs_swipe_consumed) {
 		hs_swipe_consumed = false;
 		return;
@@ -924,6 +977,7 @@ static void hs_slide_exec_y(void *var, int32_t v);
 
 static void hs_screen_loaded_cb(lv_event_t *e) {
 	(void)e;
+	hs_reset_double_tap();
 	if (hs_content) {
 		lv_anim_delete(hs_content, hs_slide_exec_x);
 		lv_anim_delete(hs_content, hs_slide_exec_y);
@@ -945,6 +999,7 @@ static void hs_screen_loaded_cb(lv_event_t *e) {
 
 static void hs_screen_unloaded_cb(lv_event_t *e) {
 	(void)e;
+	hs_reset_double_tap();
 	if (!hs_lock_is_visible()) {
 		hs_sync_display_mode(false, false);
 	}
@@ -1180,6 +1235,7 @@ static void hs_swipe_cb(lv_event_t *e) {
 			}
 			hs_drag_mode = cand;
 			hs_swipe_consumed = true;
+			hs_reset_double_tap();
 			if (target == main_menu_screen && !hs_slide_build()) {
 				hs_drag_mode = HS_DRAG_NONE;
 				hs_tracking = false;
@@ -1208,6 +1264,7 @@ static void hs_swipe_cb(lv_event_t *e) {
 				lv_obj_t *target = hs_target_for_mode(fm);
 				if (target) {
 					hs_swipe_consumed = true;
+					hs_reset_double_tap();
 					if (target == player_screen) {
 						hs_sync_display_mode(false, false);
 						switch_screen(player_screen);
@@ -1218,11 +1275,16 @@ static void hs_swipe_cb(lv_event_t *e) {
 						hs_sync_display_mode(false, false);
 						switch_screen(main_menu_screen);
 					}
+				} else {
+					hs_handle_empty_tap(e, hs_swipe_start, pt);
 				}
+			} else {
+				hs_reset_double_tap();
 			}
 			return;
 		}
 
+		hs_reset_double_tap();
 		lv_obj_t *target = hs_target_for_mode(mode);
 		int cur = hs_drag_offset_for(mode, dx, dy);
 		bool commit = (code == LV_EVENT_RELEASED) && hs_drag_commits(mode, dx, dy);
@@ -1240,6 +1302,7 @@ static void hs_swipe_cb(lv_event_t *e) {
 
 static void hs_np_clicked_cb(lv_event_t *e) {
 	(void)e;
+	hs_reset_double_tap();
 	if (hs_swipe_consumed) {
 		hs_swipe_consumed = false;
 		return;
@@ -1260,6 +1323,7 @@ static void hs_np_clicked_cb(lv_event_t *e) {
 // ---------------------------------------------------------------------------
 
 static void hs_lock_finish_dismiss(void) {
+	hs_reset_double_tap();
 	if (!hs_lock_overlay) {
 		return;
 	}
@@ -1351,6 +1415,7 @@ static void hs_lock_drag_cb(lv_event_t *e) {
 			}
 			hs_lock_drag_mode = cand;
 			hs_swipe_consumed = true;
+			hs_reset_double_tap();
 		}
 		int off = hs_drag_offset_for(hs_lock_drag_mode, dx, dy);
 		if (hs_mode_is_vertical(hs_lock_drag_mode)) {
@@ -1372,13 +1437,19 @@ static void hs_lock_drag_cb(lv_event_t *e) {
 				lv_obj_t *target = hs_target_for_mode(fm);
 				if (target) {
 					hs_swipe_consumed = true;
+					hs_reset_double_tap();
 					hs_lock_open_player = (target == player_screen);
 					hs_lock_slide_finish(fm, 0, hs_drag_end_for(fm), true);
+				} else {
+					hs_handle_empty_tap(e, hs_lock_start, pt);
 				}
+			} else {
+				hs_reset_double_tap();
 			}
 			return;
 		}
 
+		hs_reset_double_tap();
 		lv_obj_t *target = hs_target_for_mode(mode);
 		int cur = hs_drag_offset_for(mode, dx, dy);
 		bool dismiss = (code == LV_EVENT_RELEASED) && hs_drag_commits(mode, dx, dy);
@@ -1388,6 +1459,7 @@ static void hs_lock_drag_cb(lv_event_t *e) {
 }
 
 bool homescreen_wake_prepare(void) {
+	hs_reset_double_tap();
 	if (!hs_content || !hs_lock_overlay) {
 		return false;
 	}
@@ -1456,6 +1528,10 @@ static void hs_refresh_settings_summary(void) {
 		if (hs_wake_lock) lv_obj_add_state(set_wake_sw, LV_STATE_CHECKED);
 		else lv_obj_remove_state(set_wake_sw, LV_STATE_CHECKED);
 	}
+	if (set_dtap_sleep_sw) {
+		if (hs_double_tap_sleep) lv_obj_add_state(set_dtap_sleep_sw, LV_STATE_CHECKED);
+		else lv_obj_remove_state(set_dtap_sleep_sw, LV_STATE_CHECKED);
+	}
 	if (set_clock_widget_sw) {
 		if (hs_clock_widget) lv_obj_add_state(set_clock_widget_sw, LV_STATE_CHECKED);
 		else lv_obj_remove_state(set_clock_widget_sw, LV_STATE_CHECKED);
@@ -1497,6 +1573,7 @@ static void hs_refresh_settings_summary(void) {
 	}
 
 	if (set_wake_row) lv_obj_set_hidden(set_wake_row, !hs_enabled);
+	if (set_dtap_sleep_row) lv_obj_set_hidden(set_dtap_sleep_row, !hs_enabled);
 	if (set_mode_card) lv_obj_set_hidden(set_mode_card, !hs_enabled);
 	if (set_album_card) lv_obj_set_hidden(set_album_card, !hs_enabled || hs_mode != HS_MODE_ALBUM);
 	if (set_viz_card) lv_obj_set_hidden(set_viz_card, !hs_enabled || hs_mode != HS_MODE_VISUALIZER);
@@ -1567,6 +1644,13 @@ static void set_enable_cb(lv_event_t *e) {
 
 static void set_wake_cb(lv_event_t *e) {
 	hs_wake_lock = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+	hs_save_config();
+	hs_refresh_settings_summary();
+}
+
+static void set_dtap_sleep_cb(lv_event_t *e) {
+	hs_double_tap_sleep = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+	hs_reset_double_tap();
 	hs_save_config();
 	hs_refresh_settings_summary();
 }
@@ -2167,6 +2251,7 @@ static void build_settings_screen(gui_config_t *cfg) {
 
 	settingsrow_toggle(container, "homescreen_enable", &set_enable_sw, set_enable_cb);
 	set_wake_row = settingsrow_toggle(container, "homescreen_wake_lock", &set_wake_sw, set_wake_cb);
+	set_dtap_sleep_row = settingsrow_toggle(container, "homescreen_double_tap_sleep", &set_dtap_sleep_sw, set_dtap_sleep_cb);
 
 	lv_obj_t *mode_pills = NULL;
 	set_mode_card = settingsrow_pills(container, "homescreen_mode", &mode_pills);

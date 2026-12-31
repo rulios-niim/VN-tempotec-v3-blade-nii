@@ -225,6 +225,11 @@ void sonixlink_init(void);
 // The switch, remembered across reboots in [wireless] sonixlink.
 bool sonixlink_get_enabled(void);
 void sonixlink_set_enabled(bool on);
+// Nii Web Control Hub switch (separate from upstream SonixLink app protocol).
+// Remembered across reboots in [wireless] nii_hub. Shares the same HTTP worker
+// thread on port 7800 with zero extra RAM/thread overhead.
+bool niihub_get_enabled(void);
+void niihub_set_enabled(bool on);
 // Master switch for remote control & sensitive Web UI APIs (default: false).
 // When false, even a valid pairing code cannot modify settings or play commands.
 bool sonixlink_get_allow_control(void);

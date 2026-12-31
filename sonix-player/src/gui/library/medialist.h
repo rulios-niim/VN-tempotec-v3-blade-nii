@@ -40,6 +40,8 @@ void medialist_set_album_view(bool on);
 // > Library.
 bool medialist_album_grid(void);
 void medialist_set_album_grid(bool on);
+bool medialist_tracks_grid(void);
+void medialist_set_tracks_grid(bool on);
 void medialist_reload_grid(void);
 
 // "Go to the current track": All tracks, Albums, Artists, Album artists and

@@ -37,6 +37,8 @@
 #include "src/gui/shell/settingsrow.h"
 #include "src/gui/shell/switcher.h"
 #include "src/gui/shell/theme.h"
+#include "src/gui/wireless/nii_icon.h"
+#include "src/gui/wireless/niihub.h"
 #include "src/gui/wireless/wifisettings.h"
 #include "src/gui/bluetooth/btsettings.h"
 #include "src/system/addons/addons.h"
@@ -78,18 +80,15 @@ lv_obj_t *sonixlink_screen;
 static const char *sd_root;
 
 static lv_obj_t *toggle;
-static lv_obj_t *allow_control_toggle;
 static lv_obj_t *glyph;
-static lv_obj_t *qr_box;
-static lv_obj_t *qr_code;
-static lv_obj_t *url_label;
-static lv_obj_t *code_label;
 static lv_obj_t *ip_label;
-static char last_qr_url[128];
 static lv_obj_t *status_label;
 // Shown while neither link is up: Wi-Fi and Bluetooth side by side, each
 // leading to its own page.
 static lv_obj_t *links_row;
+static lv_obj_t *nii_ext_card;
+static lv_obj_t *nii_ext_badge;
+static lv_obj_t *nii_ext_badge_lbl;
 static lv_timer_t *page_timer;
 static lv_timer_t *pump_timer;
 
@@ -795,6 +794,8 @@ static void apply_command(const sonixlink_command_t *cmd) {
 			browser_refresh();
 		} else if (strcmp(key, "album_grid") == 0) {
 			medialist_set_album_grid(val != 0);
+		} else if (strcmp(key, "tracks_grid") == 0) {
+			medialist_set_tracks_grid(val != 0);
 		} else if (strcmp(key, "grid_columns") == 0) {
 			int gc = val < 2 ? 2 : (val > 4 ? 4 : val);
 			config_set_int("library", "grid_columns", gc);
@@ -1001,7 +1002,7 @@ static void apply_queue_edit(const sonixlink_command_t *cmd) {
 // progress bar move, slow while nothing is listening, slower still when the
 // service is off -- which is nearly always.
 static int pump_period(void) {
-	if (!sonixlink_get_enabled()) {
+	if (!sonixlink_get_enabled() && !niihub_get_enabled()) {
 		return PUMP_IDLE_MS;
 	}
 	return sonixlink_is_connected() ? PUMP_MS : PUMP_WAITING_MS;
@@ -1042,11 +1043,11 @@ static void auto_off_check(void) {
 
 static void pump_cb(lv_timer_t *timer) {
 	lv_timer_set_period(timer, pump_period());
-	if (!sonixlink_get_enabled()) {
+	if (!sonixlink_get_enabled() && !niihub_get_enabled()) {
 		return;
 	}
 	auto_off_check();
-	if (!sonixlink_get_enabled()) {
+	if (!sonixlink_get_enabled() && !niihub_get_enabled()) {
 		lv_timer_set_period(timer, pump_period());
 		return;
 	}
@@ -1099,7 +1100,22 @@ static bool current_device_ip(char *out, size_t out_sz) {
 #endif
 }
 
+static void refresh_nii_ext(void) {
+	if (nii_ext_card) {
+		lv_obj_set_style_border_color(nii_ext_card, theme()->accent, 0);
+	}
+	if (nii_ext_badge && nii_ext_badge_lbl) {
+		bool nii_on = niihub_get_enabled();
+		lv_obj_set_style_bg_color(nii_ext_badge, nii_on ? lv_color_make(34, 197, 94) : theme()->surface_pressed, 0);
+		lv_obj_set_style_bg_opa(nii_ext_badge, LV_OPA_COVER, 0);
+		lv_label_set_text(nii_ext_badge_lbl, tr(nii_on ? "on" : "off"));
+		lv_obj_set_style_text_color(nii_ext_badge_lbl, nii_on ? lv_color_white() : theme()->text_secondary, 0);
+	}
+}
+
 static void refresh(void) {
+	refresh_nii_ext();
+
 	char ip[64] = "";
 	bool have_ip = current_device_ip(ip, sizeof(ip));
 	if (ip_label) {
@@ -1118,72 +1134,17 @@ static void refresh(void) {
 		lv_obj_set_style_text_color(status_label, theme()->text_primary, 0);
 		lv_obj_add_state(toggle, LV_STATE_DISABLED);
 		show(links_row);
-		if (qr_box) hide(qr_box);
-		if (url_label) hide(url_label);
-		if (code_label) hide(code_label);
 		if (glyph) show(glyph);
 		return;
 	}
 	lv_obj_remove_local_style_prop(status_label, LV_STYLE_TEXT_COLOR, 0);
 	lv_obj_remove_state(toggle, LV_STATE_DISABLED);
 	hide(links_row);
+	if (glyph) show(glyph);
 
 	if (!switch_is_on()) {
-		if (qr_box) hide(qr_box);
-		if (url_label) hide(url_label);
-		if (code_label) hide(code_label);
-		if (glyph) show(glyph);
 		lv_label_set_text(status_label, tr(SL_OFF_HELP));
 		return;
-	}
-
-	char code[16] = "";
-	bool allow_ctrl = sonixlink_get_allow_control();
-	if (allow_ctrl) {
-		sonixlink_get_code(code, sizeof(code));
-	}
-	if (allow_control_toggle) {
-		if (allow_ctrl) lv_obj_add_state(allow_control_toggle, LV_STATE_CHECKED);
-		else lv_obj_remove_state(allow_control_toggle, LV_STATE_CHECKED);
-	}
-	if (code_label) {
-		if (allow_ctrl && code[0]) {
-			char cbuf[96];
-			const char *fmt = tr("sonixlink_pairing_code");
-			snprintf(cbuf, sizeof(cbuf), strcmp(fmt, "sonixlink_pairing_code") != 0 ? fmt : "Code: %s", code);
-			lv_label_set_text(code_label, cbuf);
-			lv_obj_set_style_text_color(code_label, theme()->text_primary, 0);
-			show(code_label);
-		} else {
-			const char *vo = tr("sonixlink_view_only_note");
-			lv_label_set_text(code_label, strcmp(vo, "sonixlink_view_only_note") != 0 ? vo : "View-only mode");
-			lv_obj_set_style_text_color(code_label, theme()->text_secondary, 0);
-			show(code_label);
-		}
-	}
-
-	if (have_ip && qr_box && qr_code && url_label) {
-		char url[96], qr_payload[128];
-		snprintf(url, sizeof(url), "http://%s:%d", ip, SONIXLINK_PORT);
-		if (allow_ctrl && code[0]) {
-			snprintf(qr_payload, sizeof(qr_payload), "%s/#%s", url, code);
-		} else {
-			snprintf(qr_payload, sizeof(qr_payload), "%s", url);
-		}
-		if (strcmp(last_qr_url, qr_payload) != 0) {
-			snprintf(last_qr_url, sizeof(last_qr_url), "%s", qr_payload);
-			lv_qrcode_update(qr_code, qr_payload, (uint32_t)strlen(qr_payload));
-		}
-		char hint[192];
-		snprintf(hint, sizeof(hint), "%s\n%s", url, tr("sonixlink_web_qr_hint"));
-		lv_label_set_text(url_label, hint);
-		if (glyph) hide(glyph);
-		show(qr_box);
-		show(url_label);
-	} else {
-		if (qr_box) hide(qr_box);
-		if (url_label) hide(url_label);
-		if (glyph) show(glyph);
 	}
 
 	lv_label_set_text(status_label, sonixlink_is_connected() ? tr("connected") : tr("sonixlink_waiting"));
@@ -1206,14 +1167,6 @@ static void page_poll_cb(lv_timer_t *timer) {
 		pump_pace();
 		refresh();
 	}
-}
-
-static void allow_control_changed_cb(lv_event_t *e) {
-	(void)e;
-	bool allow = allow_control_toggle && lv_obj_has_state(allow_control_toggle, LV_STATE_CHECKED);
-	sonixlink_set_allow_control(allow);
-	last_qr_url[0] = '\0';
-	refresh();
 }
 
 static void toggle_changed_cb(lv_event_t *e) {
@@ -1284,13 +1237,9 @@ static void bluetooth_row_cb(lv_event_t *e) {
 	switch_screen(btsettings_screen);
 }
 
-static void restore_webui_cb(lv_event_t *e) {
+static void nii_ext_clicked_cb(lv_event_t *e) {
 	(void)e;
-	if (sonixlink_restore_web_ui()) {
-		toast_success("sonixlink_webui_restored");
-	} else {
-		toast_plain("sonixlink_webui_rom_only");
-	}
+	switch_screen(niihub_screen);
 }
 
 // ---------------------------------------------------------------------------
@@ -1305,12 +1254,6 @@ void sonixlink_page_init(gui_config_t *cfg) {
 	lv_obj_t *container = settingsrow_page(sonixlink_screen, cfg, "sonixlink");
 
 	settingsrow_toggle(container, "sonixlink", &toggle, toggle_changed_cb);
-	settingsrow_toggle(container, "sonixlink_allow_web_control", &allow_control_toggle, allow_control_changed_cb);
-	settingsrow_add(container, "sonixlink_restore_webui", NULL, restore_webui_cb, NULL);
-	if (allow_control_toggle) {
-		if (sonixlink_get_allow_control()) lv_obj_add_state(allow_control_toggle, LV_STATE_CHECKED);
-		else lv_obj_remove_state(allow_control_toggle, LV_STATE_CHECKED);
-	}
 
 	ip_label = lv_label_create(container);
 	lv_obj_set_width(ip_label, lv_pct(100));
@@ -1324,65 +1267,25 @@ void sonixlink_page_init(gui_config_t *cfg) {
 
 	// Straight into the flex flow, with no alignment of its own: the container
 	// settingsrow_page() builds already centres its children on the cross axis.
-	// The 200 px logo nearly fills the V1's 240 px panel and pushes the status
-	// copy and the link row below the fold, so there -- as on the DAC page --
-	// the image gets a compact layout box as well as a smaller draw scale, and
-	// takes only the space it visibly occupies.
 	glyph = lv_image_create(container);
 	lv_image_set_src(glyph, &icon_sonixlink_page);
-	int icon_size = compact ? 96 : 200;
+	int icon_size = compact ? 64 : 120;
 	int source_side = LV_MAX((int)icon_sonixlink_page.header.w, (int)icon_sonixlink_page.header.h);
 	lv_obj_set_size(glyph, icon_size, icon_size);
 	lv_image_set_inner_align(glyph, LV_IMAGE_ALIGN_CENTER);
 	if (source_side > 0) {
 		lv_image_set_scale(glyph, (uint32_t)(LV_SCALE_NONE * icon_size / source_side));
 	}
-	lv_obj_set_style_margin_top(glyph, compact ? 8 : 40, 0);
-
-	// iPhone / browser Web Remote QR card (shown when SonixLink + Wi-Fi are active)
-	qr_box = lv_obj_create(container);
-	lv_obj_remove_style_all(qr_box);
-	int qr_sz = compact ? 136 : 164;
-	lv_obj_set_size(qr_box, qr_sz + 16, qr_sz + 16);
-	lv_obj_set_style_bg_color(qr_box, lv_color_white(), 0);
-	lv_obj_set_style_bg_opa(qr_box, LV_OPA_COVER, 0);
-	lv_obj_set_style_radius(qr_box, 14, 0);
-	lv_obj_set_style_margin_top(qr_box, compact ? 10 : 18, 0);
-	qr_code = lv_qrcode_create(qr_box);
-	lv_qrcode_set_size(qr_code, qr_sz);
-	lv_qrcode_set_dark_color(qr_code, lv_color_black());
-	lv_qrcode_set_light_color(qr_code, lv_color_white());
-	lv_obj_center(qr_code);
-	hide(qr_box);
-
-	url_label = lv_label_create(container);
-	lv_obj_set_width(url_label, lv_pct(100));
-	lv_label_set_long_mode(url_label, LV_LABEL_LONG_WRAP);
-	lv_obj_set_style_text_font(url_label, &font_ui_14, 0);
-	lv_obj_set_style_text_color(url_label, theme()->accent, 0);
-	lv_obj_set_style_text_align(url_label, LV_TEXT_ALIGN_CENTER, 0);
-	lv_obj_set_style_margin_top(url_label, 6, 0);
-	lv_label_set_text(url_label, "");
-	hide(url_label);
-
-	code_label = lv_label_create(container);
-	lv_obj_set_width(code_label, lv_pct(100));
-	lv_label_set_long_mode(code_label, LV_LABEL_LONG_WRAP);
-	lv_obj_set_style_text_font(code_label, &font_ui_20, 0);
-	lv_obj_set_style_text_color(code_label, theme()->text_primary, 0);
-	lv_obj_set_style_text_align(code_label, LV_TEXT_ALIGN_CENTER, 0);
-	lv_obj_set_style_margin_top(code_label, 6, 0);
-	lv_label_set_text(code_label, "");
-	hide(code_label);
+	lv_obj_set_style_margin_top(glyph, compact ? 10 : 20, 0);
 
 	status_label = lv_label_create(container);
 	lv_obj_set_width(status_label, lv_pct(100));
 	lv_label_set_long_mode(status_label, LV_LABEL_LONG_WRAP);
 	lv_obj_add_style(status_label, &theme_style_text_dim, 0);
-	lv_obj_set_style_text_font(status_label, &font_ui_22, 0);
+	lv_obj_set_style_text_font(status_label, compact ? &font_ui_16 : &font_ui_20, 0);
 	lv_obj_set_style_text_align(status_label, LV_TEXT_ALIGN_CENTER, 0);
 	lv_obj_set_style_pad_hor(status_label, 4, 0);
-	lv_obj_set_style_margin_top(status_label, compact ? 8 : 20, 0);
+	lv_obj_set_style_margin_top(status_label, compact ? 6 : 12, 0);
 
 	// The notice says what is missing; these lead to where it is fixed. Two
 	// halves of one row, since either link will do.
@@ -1401,6 +1304,95 @@ void sonixlink_page_init(gui_config_t *cfg) {
 	lv_obj_set_width(bluetooth_half, 1);
 	lv_obj_set_flex_grow(bluetooth_half, 1);
 	hide(links_row);
+
+	// --- Visually separated V3 Blade Nii Extension: Nii Web Hub ---
+	lv_obj_t *ext_div = lv_obj_create(container);
+	lv_obj_remove_style_all(ext_div);
+	lv_obj_set_size(ext_div, lv_pct(100), 1);
+	lv_obj_set_style_bg_color(ext_div, theme()->surface_pressed, 0);
+	lv_obj_set_style_bg_opa(ext_div, LV_OPA_COVER, 0);
+	lv_obj_set_style_margin_top(ext_div, compact ? 14 : 22, 0);
+	lv_obj_set_scrollable(ext_div, false);
+	lv_obj_set_clickable(ext_div, false);
+
+	lv_obj_t *ext_hdr = lv_label_create(container);
+	lv_obj_set_width(ext_hdr, lv_pct(100));
+	lv_obj_add_style(ext_hdr, &theme_style_text_dim, 0);
+	lv_obj_set_style_text_font(ext_hdr, &font_ui_14, 0);
+	lv_obj_set_style_text_align(ext_hdr, LV_TEXT_ALIGN_LEFT, 0);
+	lv_obj_set_style_margin_top(ext_hdr, compact ? 8 : 12, 0);
+	lv_label_set_text(ext_hdr, tr("nii_hub_ext_section"));
+
+	nii_ext_card = lv_btn_create(container);
+	lv_obj_set_width(nii_ext_card, lv_pct(100));
+	lv_obj_set_height(nii_ext_card, LV_SIZE_CONTENT);
+	lv_obj_add_style(nii_ext_card, &theme_style_card, 0);
+	lv_obj_add_style(nii_ext_card, &theme_style_card_pressed, LV_STATE_PRESSED);
+	lv_obj_set_style_radius(nii_ext_card, 14, 0);
+	lv_obj_set_style_border_width(nii_ext_card, 1, 0);
+	lv_obj_set_style_border_color(nii_ext_card, theme()->accent, 0);
+	lv_obj_set_style_border_opa(nii_ext_card, LV_OPA_50, 0);
+	lv_obj_set_style_shadow_width(nii_ext_card, 0, 0);
+	lv_obj_set_style_pad_all(nii_ext_card, 10, 0);
+	lv_obj_set_style_pad_column(nii_ext_card, 10, 0);
+	lv_obj_set_flex_flow(nii_ext_card, LV_FLEX_FLOW_ROW);
+	lv_obj_set_flex_align(nii_ext_card, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_set_scrollable(nii_ext_card, false);
+	lv_obj_set_event_bubble(nii_ext_card, true);
+	lv_obj_add_event_cb(nii_ext_card, nii_ext_clicked_cb, LV_EVENT_CLICKED, NULL);
+
+	lv_obj_t *nii_img = lv_image_create(nii_ext_card);
+	lv_image_set_src(nii_img, &icon_nii_quick);
+	lv_obj_set_size(nii_img, 36, 36);
+	lv_obj_set_clickable(nii_img, false);
+
+	lv_obj_t *nii_col = lv_obj_create(nii_ext_card);
+	lv_obj_remove_style_all(nii_col);
+	lv_obj_set_flex_grow(nii_col, 1);
+	lv_obj_set_height(nii_col, LV_SIZE_CONTENT);
+	lv_obj_set_flex_flow(nii_col, LV_FLEX_FLOW_COLUMN);
+	lv_obj_set_style_pad_row(nii_col, 2, 0);
+	lv_obj_set_scrollable(nii_col, false);
+	lv_obj_set_clickable(nii_col, false);
+
+	lv_obj_t *nii_title_row = lv_obj_create(nii_col);
+	lv_obj_remove_style_all(nii_title_row);
+	lv_obj_set_size(nii_title_row, lv_pct(100), LV_SIZE_CONTENT);
+	lv_obj_set_flex_flow(nii_title_row, LV_FLEX_FLOW_ROW);
+	lv_obj_set_flex_align(nii_title_row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_set_style_pad_column(nii_title_row, 6, 0);
+	lv_obj_set_scrollable(nii_title_row, false);
+	lv_obj_set_clickable(nii_title_row, false);
+
+	lv_obj_t *nii_title = lv_label_create(nii_title_row);
+	lv_label_set_text(nii_title, "Nii Web Hub");
+	lv_obj_add_style(nii_title, &theme_style_text, 0);
+	lv_obj_set_style_text_font(nii_title, &font_ui_16, 0);
+
+	nii_ext_badge = lv_obj_create(nii_title_row);
+	lv_obj_remove_style_all(nii_ext_badge);
+	lv_obj_set_size(nii_ext_badge, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+	lv_obj_set_style_radius(nii_ext_badge, LV_RADIUS_CIRCLE, 0);
+	lv_obj_set_style_pad_hor(nii_ext_badge, 7, 0);
+	lv_obj_set_style_pad_ver(nii_ext_badge, 2, 0);
+	lv_obj_set_clickable(nii_ext_badge, false);
+
+	nii_ext_badge_lbl = lv_label_create(nii_ext_badge);
+	lv_obj_set_style_text_font(nii_ext_badge_lbl, &font_ui_14, 0);
+	lv_label_set_text(nii_ext_badge_lbl, tr("off"));
+
+	lv_obj_t *nii_desc = lv_label_create(nii_col);
+	lv_obj_set_width(nii_desc, lv_pct(100));
+	lv_label_set_long_mode(nii_desc, LV_LABEL_LONG_WRAP);
+	lv_obj_add_style(nii_desc, &theme_style_text_dim, 0);
+	lv_obj_set_style_text_font(nii_desc, &font_ui_14, 0);
+	lv_label_set_text(nii_desc, tr("nii_hub_ext_desc"));
+
+	lv_obj_t *nii_chev = lv_image_create(nii_ext_card);
+	lv_image_set_src(nii_chev, &icon_chevron_right);
+	lv_obj_add_style(nii_chev, &theme_style_icon, 0);
+	lv_obj_set_style_image_opa(nii_chev, LV_OPA_60, 0);
+	lv_obj_set_clickable(nii_chev, false);
 
 	page_timer = lv_timer_create(page_poll_cb, PAGE_POLL_MS, NULL);
 	lv_timer_pause(page_timer);

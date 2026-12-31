@@ -147,9 +147,15 @@ void listentogether_page_init(gui_config_t *cfg) {
 	lv_obj_set_style_border_width(cont, 0, 0);
 
 	status_lbl = lv_label_create(cont);
+	lv_obj_set_width(status_lbl, LV_PCT(100));
+	lv_label_set_long_mode(status_lbl, LV_LABEL_LONG_WRAP);
+	lv_obj_set_style_text_align(status_lbl, LV_TEXT_ALIGN_CENTER, 0);
 	lv_obj_set_style_text_color(status_lbl, lv_color_white(), 0);
 
 	stats_lbl = lv_label_create(cont);
+	lv_obj_set_width(stats_lbl, LV_PCT(100));
+	lv_label_set_long_mode(stats_lbl, LV_LABEL_LONG_WRAP);
+	lv_obj_set_style_text_align(stats_lbl, LV_TEXT_ALIGN_CENTER, 0);
 	lv_obj_set_style_text_color(stats_lbl, lv_color_hex(0x9BA3AE), 0);
 
 	host_btn = lv_button_create(cont);
@@ -166,9 +172,6 @@ void listentogether_page_init(gui_config_t *cfg) {
 
 	if (STREAMING_LAN_PREVIEW_ONLY) {
 		lv_label_set_text(status_lbl, tr("Listen Together"));
-		lv_obj_set_width(stats_lbl, LV_PCT(100));
-		lv_label_set_long_mode(stats_lbl, LV_LABEL_LONG_WRAP);
-		lv_obj_set_style_text_align(stats_lbl, LV_TEXT_ALIGN_CENTER, 0);
 		lv_label_set_text(stats_lbl, tr("Hosting and joining are unavailable in the browser."));
 		lv_label_set_text(host_btn_lbl, "Start Hosting");
 		lv_label_set_text(join_btn_lbl, "Join Stream");

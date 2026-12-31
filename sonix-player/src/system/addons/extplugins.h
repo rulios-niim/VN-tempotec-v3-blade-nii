@@ -23,6 +23,8 @@ typedef struct {
 	char description[160];
 	char entry_file[64];
 	char dir_path[320];
+	char sha256[65];
+	bool sha256_invalid;
 	unsigned int min_abi;
 	bool enabled;
 	bool autostart;

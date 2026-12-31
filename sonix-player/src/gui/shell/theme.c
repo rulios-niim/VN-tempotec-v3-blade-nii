@@ -72,34 +72,28 @@ static void theme_install_scrollbar(void) {
 	lv_display_set_theme(disp, wrap);
 }
 
-// GNOME Adwaita (libadwaita) colours, dark variant: window #242424, cards
-// #303030 (white at 8%% over the window), accent blue #3584e4. Secondary text
-// is white at 55%%, flattened against the card colour.
+// Sleek true dark palette: deep graphite canvas, elevated slate cards, crisp white text.
 static theme_palette_t palette_dark = {
-	.screen_bg = LV_COLOR_MAKE(36, 36, 36),
-	.surface = LV_COLOR_MAKE(48, 48, 48),
-	.surface_pressed = LV_COLOR_MAKE(64, 64, 64),
-	.panel = LV_COLOR_MAKE(30, 30, 30),
-	.cover_bg = LV_COLOR_MAKE(30, 30, 30),
+	.screen_bg = LV_COLOR_MAKE(22, 24, 30),       // #16181e
+	.surface = LV_COLOR_MAKE(34, 37, 46),         // #22252e
+	.surface_pressed = LV_COLOR_MAKE(48, 52, 64), // #303440
+	.panel = LV_COLOR_MAKE(18, 20, 25),           // #121419
+	.cover_bg = LV_COLOR_MAKE(18, 20, 25),
 	.text_primary = LV_COLOR_MAKE(255, 255, 255),
-	.text_secondary = LV_COLOR_MAKE(160, 160, 160),
+	.text_secondary = LV_COLOR_MAKE(160, 166, 180),
 	.accent = LV_COLOR_MAKE(53, 132, 228),
 	.dark = true,
 };
 
-// Adwaita light: window #fafafa, cards white, pressed = black at 8%%, text
-// black at 80%%. The accent is the same #3584e4 in both variants.
+// Crisp true light palette: airy neutral canvas, pure white cards, high-contrast ink.
 static theme_palette_t palette_light = {
-	// The window is pushed further from white than stock Adwaita's #fafafa:
-	// on this panel white cards on a #fafafa window are indistinguishable, so
-	// the window is a light grey and the pressed state a step deeper.
-	.screen_bg = LV_COLOR_MAKE(236, 237, 240),
-	.surface = LV_COLOR_MAKE(255, 255, 255),
-	.surface_pressed = LV_COLOR_MAKE(221, 223, 228),
-	.panel = LV_COLOR_MAKE(255, 255, 255),
-	.cover_bg = LV_COLOR_MAKE(224, 226, 230),
-	.text_primary = LV_COLOR_MAKE(50, 50, 50),
-	.text_secondary = LV_COLOR_MAKE(115, 115, 115),
+	.screen_bg = LV_COLOR_MAKE(240, 242, 246),       // #f0f2f6
+	.surface = LV_COLOR_MAKE(255, 255, 255),         // #ffffff
+	.surface_pressed = LV_COLOR_MAKE(223, 227, 236), // #dfe3ec
+	.panel = LV_COLOR_MAKE(255, 255, 255),           // #ffffff
+	.cover_bg = LV_COLOR_MAKE(228, 231, 238),
+	.text_primary = LV_COLOR_MAKE(28, 30, 38),       // #1c1e26
+	.text_secondary = LV_COLOR_MAKE(107, 114, 128),  // #6b7280
 	.accent = LV_COLOR_MAKE(53, 132, 228),
 	.dark = false,
 };
@@ -167,6 +161,20 @@ static theme_palette_t palette_glass = {
 	.text_secondary = LV_COLOR_MAKE(205, 214, 230), // #cdd6e6
 	.accent = LV_COLOR_MAKE(56, 189, 248),          // #38bdf8 sky cyan
 	.dark = true,
+};
+
+// Colorful (macOS Multicolor-inspired): airy light canvas with vibrant pastel-tinted
+// cards and crisp multi-hue semantic icons across the whole interface.
+static theme_palette_t palette_colorful = {
+	.screen_bg = LV_COLOR_MAKE(244, 245, 250),       // #f4f5fa
+	.surface = LV_COLOR_MAKE(255, 255, 255),         // #ffffff
+	.surface_pressed = LV_COLOR_MAKE(232, 235, 244), // #e8ebf4
+	.panel = LV_COLOR_MAKE(255, 255, 255),           // #ffffff
+	.cover_bg = LV_COLOR_MAKE(236, 238, 246),
+	.text_primary = LV_COLOR_MAKE(26, 28, 36),       // #1a1c24
+	.text_secondary = LV_COLOR_MAKE(100, 106, 124),  // #646a7c
+	.accent = LV_COLOR_MAKE(255, 82, 119),           // #ff5277 macOS vibrant coral-pink
+	.dark = false,
 };
 
 // Only basenames discovered in Themes are accepted; parsing is transactional.
@@ -346,6 +354,8 @@ static theme_palette_t *selected_palette(void) {
 		return &palette_oled;
 	case THEME_KIND_LIQUID_GLASS:
 		return &palette_glass;
+	case THEME_KIND_COLORFUL:
+		return &palette_colorful;
 	case THEME_KIND_CUSTOM:
 		return &palette_custom;
 	case THEME_KIND_DARK:
@@ -408,6 +418,8 @@ static lv_color_t default_accent(theme_kind_t kind) {
 		return lv_color_make(255, 255, 255); // OLED white
 	case THEME_KIND_LIQUID_GLASS:
 		return lv_color_make(56, 189, 248); // Transparent sky cyan
+	case THEME_KIND_COLORFUL:
+		return lv_color_make(255, 82, 119); // macOS vibrant coral-pink
 	case THEME_KIND_CUSTOM:
 		return custom_accent;
 	case THEME_KIND_DARK:
@@ -565,6 +577,18 @@ static void apply_palette(void) {
 		lv_style_set_outline_width(&theme_style_card, 1);
 		lv_style_set_outline_pad(&theme_style_card, 0);
 		lv_style_set_outline_color(&theme_style_card, lv_color_make(40, 40, 40)); // #282828
+		lv_style_set_outline_opa(&theme_style_card, LV_OPA_COVER);
+		lv_style_set_radius(&theme_style_card, 12);
+		lv_style_remove_prop(&theme_style_card, LV_STYLE_BG_GRAD_COLOR);
+		lv_style_remove_prop(&theme_style_card, LV_STYLE_BG_GRAD_DIR);
+	} else if (!active->dark) {
+		lv_style_remove_prop(&theme_style_panel, LV_STYLE_OUTLINE_WIDTH);
+		lv_style_remove_prop(&theme_style_panel, LV_STYLE_OUTLINE_PAD);
+		lv_style_remove_prop(&theme_style_panel, LV_STYLE_OUTLINE_COLOR);
+		lv_style_remove_prop(&theme_style_panel, LV_STYLE_OUTLINE_OPA);
+		lv_style_set_outline_width(&theme_style_card, 1);
+		lv_style_set_outline_pad(&theme_style_card, 0);
+		lv_style_set_outline_color(&theme_style_card, lv_color_make(224, 228, 236));
 		lv_style_set_outline_opa(&theme_style_card, LV_OPA_COVER);
 		lv_style_set_radius(&theme_style_card, 12);
 		lv_style_remove_prop(&theme_style_card, LV_STYLE_BG_GRAD_COLOR);
@@ -795,6 +819,8 @@ static void select_active(void) {
 		selected_kind = THEME_KIND_OLED;
 	} else if (saved_theme && (strcmp(saved_theme, "transparent") == 0 || strcmp(saved_theme, "liquid-glass") == 0)) {
 		selected_kind = THEME_KIND_LIQUID_GLASS;
+	} else if (saved_theme && strcmp(saved_theme, "colorful") == 0) {
+		selected_kind = THEME_KIND_COLORFUL;
 	} else if (saved_theme && strcmp(saved_theme, "custom") == 0) {
 		selected_kind = load_custom(&palette_custom) ? THEME_KIND_CUSTOM : THEME_KIND_DARK;
 		if (selected_kind == THEME_KIND_CUSTOM) custom_accent = palette_custom.accent;
@@ -836,6 +862,7 @@ static void select_active(void) {
 		palette_amber.accent = custom_accent_color;
 		palette_oled.accent = custom_accent_color;
 		palette_glass.accent = custom_accent_color;
+		palette_colorful.accent = custom_accent_color;
 		palette_custom.accent = custom_accent_color;
 	} else {
 		palette_dark.accent = ACCENT_COLORS[accent_index];
@@ -844,6 +871,7 @@ static void select_active(void) {
 		palette_amber.accent = accent_index == 0 ? default_accent(THEME_KIND_AMBER_ON_BLACK) : ACCENT_COLORS[accent_index];
 		palette_oled.accent = accent_index == 0 ? default_accent(THEME_KIND_OLED) : ACCENT_COLORS[accent_index];
 		palette_glass.accent = accent_index == 0 ? default_accent(THEME_KIND_LIQUID_GLASS) : ACCENT_COLORS[accent_index];
+		palette_colorful.accent = accent_index == 0 ? default_accent(THEME_KIND_COLORFUL) : ACCENT_COLORS[accent_index];
 		palette_custom.accent = accent_index == 0 ? custom_accent : ACCENT_COLORS[accent_index];
 	}
 
@@ -1198,6 +1226,16 @@ bool theme_is_oled(void) { return selected_kind == THEME_KIND_OLED; }
 
 bool theme_is_liquid_glass(void) { return selected_kind == THEME_KIND_LIQUID_GLASS; }
 
+bool theme_is_colorful(void) { return selected_kind == THEME_KIND_COLORFUL; }
+
+lv_color_t theme_colorful_tile_bg(theme_semantic_t role) {
+	return lv_color_mix(theme_semantic_color(role), lv_color_white(), 42);
+}
+
+lv_color_t theme_colorful_tile_border(theme_semantic_t role) {
+	return lv_color_mix(theme_semantic_color(role), lv_color_white(), 96);
+}
+
 bool theme_is_monochrome(void) {
 	return selected_kind == THEME_KIND_AMBER_ON_BLACK || selected_kind == THEME_KIND_OLED;
 }
@@ -1233,13 +1271,12 @@ bool theme_uses_function_glyphs(void) {
 	if (icon_glyph_mode && icon_glyph_mode()) {
 		return true;
 	}
-	// Custom follows the Appearance switch; the presets carry their own.
+	// Custom follows the Appearance switch; Dark, Light and Colorful keep the
+	// classic centered layered icons unless the Minimal Line icon set (or an SD
+	// icon set) is selected.
 	if (selected_kind == THEME_KIND_CUSTOM) {
 		return theme_custom_tokyo_layout();
 	}
-	// Liquid Glass wears the same compact V1 layout as Tokyo Night -- the
-	// horizontal icon-and-label cards, the home header and the live mini-player
-	// -- with its glyphs drawn as iOS-style app badges (see glassicons.c).
 	return selected_kind == THEME_KIND_TOKYO_NIGHT || selected_kind == THEME_KIND_AMBER_ON_BLACK ||
 		   selected_kind == THEME_KIND_OLED || selected_kind == THEME_KIND_LIQUID_GLASS;
 }
@@ -1314,6 +1351,63 @@ lv_color_t theme_semantic_color(theme_semantic_t role) {
 		case THEME_SEMANTIC_MUTED:
 		default:
 			return lv_color_make(142, 142, 147);  // #8e8e93
+		}
+	}
+	if (selected_kind == THEME_KIND_COLORFUL) {
+		switch (role) {
+		case THEME_SEMANTIC_BLUE:
+			return lv_color_make(0, 122, 255);    // #007aff
+		case THEME_SEMANTIC_CYAN:
+			return lv_color_make(0, 168, 204);    // #00a8cc
+		case THEME_SEMANTIC_PURPLE:
+			return lv_color_make(175, 82, 222);   // #af52de
+		case THEME_SEMANTIC_GREEN:
+			return lv_color_make(40, 184, 77);    // #28b84d
+		case THEME_SEMANTIC_AMBER:
+			return lv_color_make(255, 149, 0);    // #ff9500
+		case THEME_SEMANTIC_RED:
+			return lv_color_make(255, 59, 48);    // #ff3b30
+		case THEME_SEMANTIC_MUTED:
+		default:
+			return lv_color_make(255, 45, 85);    // #ff2d55
+		}
+	}
+	if (selected_kind == THEME_KIND_LIGHT) {
+		switch (role) {
+		case THEME_SEMANTIC_BLUE:
+			return lv_color_make(37, 99, 235);    // #2563eb
+		case THEME_SEMANTIC_CYAN:
+			return lv_color_make(8, 145, 178);    // #0891b2
+		case THEME_SEMANTIC_PURPLE:
+			return lv_color_make(124, 58, 237);   // #7c3aed
+		case THEME_SEMANTIC_GREEN:
+			return lv_color_make(22, 163, 74);    // #16a34a
+		case THEME_SEMANTIC_AMBER:
+			return lv_color_make(217, 119, 6);    // #d97706
+		case THEME_SEMANTIC_RED:
+			return lv_color_make(220, 38, 38);    // #dc2626
+		case THEME_SEMANTIC_MUTED:
+		default:
+			return lv_color_make(100, 116, 139);  // #64748b
+		}
+	}
+	if (selected_kind == THEME_KIND_DARK) {
+		switch (role) {
+		case THEME_SEMANTIC_BLUE:
+			return lv_color_make(96, 165, 250);   // #60a5fa
+		case THEME_SEMANTIC_CYAN:
+			return lv_color_make(56, 189, 248);   // #38bdf8
+		case THEME_SEMANTIC_PURPLE:
+			return lv_color_make(192, 132, 252);  // #c084fc
+		case THEME_SEMANTIC_GREEN:
+			return lv_color_make(74, 222, 128);   // #4ade80
+		case THEME_SEMANTIC_AMBER:
+			return lv_color_make(251, 191, 36);   // #fbbf24
+		case THEME_SEMANTIC_RED:
+			return lv_color_make(248, 113, 113);  // #f87171
+		case THEME_SEMANTIC_MUTED:
+		default:
+			return lv_color_make(148, 163, 184);  // #94a3b8
 		}
 	}
 	if (role == THEME_SEMANTIC_MUTED) {
@@ -1727,6 +1821,8 @@ static const char *theme_config_value(theme_kind_t kind) {
 		return "oled";
 	case THEME_KIND_LIQUID_GLASS:
 		return "transparent";
+	case THEME_KIND_COLORFUL:
+		return "colorful";
 	case THEME_KIND_CUSTOM:
 		return "custom";
 	case THEME_KIND_DARK:
@@ -1781,12 +1877,14 @@ void theme_set_kind(theme_kind_t kind) {
 		palette_amber.accent = custom_accent_color;
 		palette_oled.accent = custom_accent_color;
 		palette_glass.accent = custom_accent_color;
+		palette_colorful.accent = custom_accent_color;
 		palette_custom.accent = custom_accent_color;
 	} else {
 		palette_tokyo.accent = accent_index == 0 ? default_accent(THEME_KIND_TOKYO_NIGHT) : ACCENT_COLORS[accent_index];
 		palette_amber.accent = accent_index == 0 ? default_accent(THEME_KIND_AMBER_ON_BLACK) : ACCENT_COLORS[accent_index];
 		palette_oled.accent = accent_index == 0 ? default_accent(THEME_KIND_OLED) : ACCENT_COLORS[accent_index];
 		palette_glass.accent = accent_index == 0 ? default_accent(THEME_KIND_LIQUID_GLASS) : ACCENT_COLORS[accent_index];
+		palette_colorful.accent = accent_index == 0 ? default_accent(THEME_KIND_COLORFUL) : ACCENT_COLORS[accent_index];
 		palette_custom.accent = accent_index == 0 ? custom_accent : ACCENT_COLORS[accent_index];
 	}
 	rebuild_active();
@@ -1817,6 +1915,7 @@ void theme_set_accent(int index) {
 	palette_amber.accent = index == 0 ? default_accent(THEME_KIND_AMBER_ON_BLACK) : ACCENT_COLORS[index];
 	palette_oled.accent = index == 0 ? default_accent(THEME_KIND_OLED) : ACCENT_COLORS[index];
 	palette_glass.accent = index == 0 ? default_accent(THEME_KIND_LIQUID_GLASS) : ACCENT_COLORS[index];
+	palette_colorful.accent = index == 0 ? default_accent(THEME_KIND_COLORFUL) : ACCENT_COLORS[index];
 	palette_custom.accent = index == 0 ? custom_accent : ACCENT_COLORS[index];
 	rebuild_active(); // the tint is drawn from the accent, so it moves with it
 	apply_palette();
@@ -1840,6 +1939,7 @@ void theme_set_custom_accent(lv_color_t color) {
 	palette_amber.accent = color;
 	palette_oled.accent = color;
 	palette_glass.accent = color;
+	palette_colorful.accent = color;
 	palette_custom.accent = color;
 	rebuild_active();
 	apply_palette();

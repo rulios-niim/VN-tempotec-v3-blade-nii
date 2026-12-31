@@ -392,7 +392,7 @@ static void show_chooser(void) {
 	}
 	if (ver_label) {
 		const char *ver = ota_installed_version();
-		lv_label_set_text(ver_label, (ver && ver[0]) ? ver : "V3 Blade Nii 2.5.1");
+		lv_label_set_text(ver_label, (ver && ver[0]) ? ver : "V3 Blade Nii 2.6.0");
 	}
 	if (chooser_ota_lbl) {
 		lv_label_set_text(chooser_ota_lbl, t_or("system_update_ota", "OTA Update (V3 Blade Nii)"));
@@ -417,10 +417,17 @@ static void refresh_theme(void) {
 		style_action_btn(back_btn, back_lbl, false);
 	}
 	if (prog_bar) {
+		lv_obj_set_style_bg_color(prog_bar, theme()->surface_pressed, LV_PART_MAIN);
 		lv_obj_set_style_bg_color(prog_bar, theme()->accent, LV_PART_INDICATOR);
 	}
 	if (status_title) {
 		lv_obj_set_style_text_color(status_title, theme()->accent, 0);
+	}
+	if (ver_label) {
+		lv_obj_set_style_text_color(ver_label, theme()->text_secondary, 0);
+	}
+	if (body_label) {
+		lv_obj_set_style_text_color(body_label, theme()->text_primary, 0);
 	}
 }
 
@@ -469,6 +476,7 @@ void fwupdate_init(gui_config_t *cfg) {
 	int pad = cfg->padding;
 	int btn_h = bp_pick(48, 56);
 
+	lv_obj_add_style(fwupdate_screen, &theme_style_screen, 0);
 	settingsrow_title(fwupdate_screen, cfg, "system_update_firmware");
 
 	lv_obj_t *root = lv_obj_create(fwupdate_screen);
@@ -554,7 +562,7 @@ void fwupdate_init(gui_config_t *cfg) {
 	lv_bar_set_range(prog_bar, 0, 100);
 	lv_obj_set_style_radius(prog_bar, LV_RADIUS_CIRCLE, LV_PART_MAIN);
 	lv_obj_set_style_radius(prog_bar, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
-	lv_obj_set_style_bg_color(prog_bar, lv_color_hex(0x334155), LV_PART_MAIN);
+	lv_obj_set_style_bg_color(prog_bar, theme()->surface_pressed, LV_PART_MAIN);
 	lv_obj_set_style_bg_color(prog_bar, theme()->accent, LV_PART_INDICATOR);
 	lv_obj_set_hidden(prog_bar, true);
 
@@ -620,6 +628,9 @@ void fwupdate_init(gui_config_t *cfg) {
 	show_chooser();
 	theme_register_refresh(refresh_theme);
 	switcher_set_back_guard(fwupdate_screen, fwupdate_back_guard);
+	switcher_attach_back_gesture(fwupdate_screen);
+	switcher_attach_back_gesture(root);
+	switcher_attach_back_gesture(body_scroll);
 	lv_obj_add_event_cb(fwupdate_screen, screen_loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
 	lv_obj_add_event_cb(fwupdate_screen, screen_unloaded_cb, LV_EVENT_SCREEN_UNLOADED, NULL);
 }

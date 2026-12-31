@@ -453,6 +453,8 @@ static session_t capture_session(const char *mac, const char *name, bool may_gue
 
 	bool again = false;
 	bool heard = false;
+	bool output_active = false;
+	uint32_t idle_since = 0;
 	int empty = 0;
 	uint32_t began = now_ms();
 	uint32_t watched = now_ms();
@@ -544,6 +546,18 @@ static session_t capture_session(const char *mac, const char *name, bool may_gue
 
 		snd_pcm_sframes_t got = snd_pcm_readi(pcm, chunk, CHUNK_FRAMES);
 		if (got == -EAGAIN || got == 0) {
+			if (output_active) {
+				uint32_t t = now_ms();
+				if (!idle_since) {
+					idle_since = t ? t : 1;
+				} else if (t - idle_since >= 250) {
+					// Sender paused or is between tracks: drop & re-prepare the
+					// DAC PCM so stale DMA ring samples cannot buzz/loop.
+					audio_external_flush();
+					output_active = false;
+					idle_since = 0;
+				}
+			}
 			int ready = wait_capture(pcm);
 			if (ready > 0) usleep(1000); // a lying readiness cannot spin FIFO
 			if (ready >= 0) continue;
@@ -567,6 +581,11 @@ static session_t capture_session(const char *mac, const char *name, bool may_gue
 			// An overrun or a suspend is recoverable and common: the sender
 			// pauses between tracks and nothing arrives for a moment.
 			if (snd_pcm_recover(pcm, (int)got, 1) == 0 && ++empty < EMPTY_RECOVERIES) {
+				if (output_active) {
+					audio_external_flush();
+					output_active = false;
+					idle_since = 0;
+				}
 				pthread_mutex_lock(&lock);
 				if (running && session == session_id) {
 					last_frame_ms = 0;
@@ -608,6 +627,8 @@ static session_t capture_session(const char *mac, const char *name, bool may_gue
 		// (graphic, MSEB and parametric): what comes from the phone is PCM like any
 		// other, and without this the control centre's EQ and PEQ switches did
 		// nothing to it. It returns at once when all three are off.
+		output_active = true;
+		idle_since = 0;
 		if (widen) {
 			const int16_t *src = chunk;
 			for (snd_pcm_sframes_t i = 0; i < got * (snd_pcm_sframes_t)channels; i++) {

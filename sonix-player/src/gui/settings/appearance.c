@@ -1021,7 +1021,9 @@ static void refresh_iconset_value(void) {
 	}
 	const char *name = iconset_active_name();
 	char label[64];
-	if (name[0]) {
+	if (strcmp(name, ICONSET_BUILTIN_MINIMAL) == 0) {
+		snprintf(label, sizeof(label), "%s", tr("appearance_icon_set_minimal"));
+	} else if (name[0]) {
 		theme_item_label(name, label, sizeof(label));
 	} else {
 		snprintf(label, sizeof(label), "%s", tr("appearance_icon_set_default"));
@@ -1329,7 +1331,8 @@ static void appearance_preview_refresh(void) {
 	bool amber = theme_is_amber_on_black();
 	bool oled = theme_is_oled();
 	bool glass = theme_is_liquid_glass();
-	bool show = bp_is_tempotec_v1() && (tokyo || amber || oled || glass);
+	bool colorful = theme_is_colorful();
+	bool show = bp_is_tempotec_v1() && (tokyo || amber || oled || glass || colorful);
 	if (theme_palette_card) {
 		lv_obj_set_hidden(theme_palette_card, !show);
 	}
@@ -1337,6 +1340,7 @@ static void appearance_preview_refresh(void) {
 		const char *title = amber ? "appearance_amber_palette"
 							: oled ? "appearance_oled_palette"
 							: glass ? "appearance_glass_palette"
+							: colorful ? "appearance_colorful_palette"
 									: "appearance_tokyo_palette";
 		lv_label_set_text(theme_palette_title, tr(title));
 	}
@@ -1533,6 +1537,8 @@ void appearance_init(gui_config_t *cfg) {
 	theme_buttons[THEME_KIND_OLED] = make_theme_choice(row, "appearance_oled", THEME_KIND_OLED, compact);
 	theme_buttons[THEME_KIND_LIQUID_GLASS] =
 		make_theme_choice(row, "appearance_liquid_glass", THEME_KIND_LIQUID_GLASS, compact);
+	theme_buttons[THEME_KIND_COLORFUL] =
+		make_theme_choice(row, "appearance_colorful", THEME_KIND_COLORFUL, compact);
 	theme_buttons[THEME_KIND_CUSTOM] = make_theme_choice(row, "appearance_custom", THEME_KIND_CUSTOM, compact);
 
 	// Which Themes/*.ini file Custom wears, the way Boot picture names its

@@ -275,7 +275,19 @@ static void main_menu_refresh_tiles(void) {
 			gridpage_set_tile_label_lines(menu_grid, i, horizontal ? 2 : 1);
 		}
 
-		lv_obj_set_style_border_width(tile, 0, 0);
+		if (theme_is_colorful()) {
+			lv_obj_set_style_bg_color(tile, theme_colorful_tile_bg(TOKYO_MENU_TONES[i]), 0);
+			lv_obj_set_style_bg_opa(tile, LV_OPA_COVER, 0);
+			lv_obj_set_style_border_width(tile, 1, 0);
+			lv_obj_set_style_border_color(tile, theme_colorful_tile_border(TOKYO_MENU_TONES[i]), 0);
+			lv_obj_set_style_border_opa(tile, LV_OPA_COVER, 0);
+		} else {
+			lv_obj_remove_local_style_prop(tile, LV_STYLE_BG_COLOR, 0);
+			lv_obj_remove_local_style_prop(tile, LV_STYLE_BG_OPA, 0);
+			lv_obj_set_style_border_width(tile, 0, 0);
+			lv_obj_remove_local_style_prop(tile, LV_STYLE_BORDER_COLOR, 0);
+			lv_obj_remove_local_style_prop(tile, LV_STYLE_BORDER_OPA, 0);
+		}
 		if (tokyo && !theme_is_liquid_glass() && !theme_is_oled()) {
 			lv_obj_set_style_outline_width(tile, 0, 0);
 		} else {
@@ -462,7 +474,7 @@ static void main_menu_refresh_theme(void) {
 
 	if (prototype_layout) {
 		const char *dname = sysinfo_device_name();
-		lv_label_set_text(home_title, theme_is_liquid_glass() ? (dname && dname[0] ? dname : "TempoTec V3 Blaze") : "Sonix Player");
+		lv_label_set_text(home_title, (dname && dname[0]) ? dname : "V3 Blade Nii");
 		lv_obj_set_hidden(home_header, !home_header_shown());
 		lv_obj_set_hidden(home_note, !home_note_shown());
 		// "Your music, ready when you are." follows the accent under Liquid

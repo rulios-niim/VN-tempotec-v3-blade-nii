@@ -296,6 +296,9 @@ int audio_external_write(const void *frames, int count);
 // and PCM visualization so no processing can alter the bitstream.
 int audio_external_write_bitperfect(const void *frames, int count);
 void audio_external_end(void);
+// Drops and re-prepares an active non-Bluetooth external PCM (used by
+// Bluetooth RX on pause / track gaps so stale DMA ring samples cannot buzz).
+void audio_external_flush(void);
 
 typedef void (*audio_pcm_tap_cb_t)(const void *buf, int frames, int sample_rate, int channels, int bits);
 void audio_set_pcm_tap_cb(audio_pcm_tap_cb_t cb);

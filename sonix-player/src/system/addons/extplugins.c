@@ -5,6 +5,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,18 +15,23 @@
 
 #ifndef __EMSCRIPTEN__
 #include <dlfcn.h>
+#include <sys/wait.h>
 #endif
 
 #include "src/system/core/config.h"
+#include "src/system/core/sha256.h"
 
 #define EXTPLUGINS_TMP_DIR "/tmp/sonix-plugins"
 #define EXTPLUGINS_SENTINEL ".loading"
+#define EXTPLUGINS_DISABLE_FILE ".disable"
+#define EXTPLUGINS_MAX_SO_BYTES (4u * 1024u * 1024u)
 
 typedef struct {
 	extplugin_entry_t entry;
 	void *dl_handle;
 	const sonix_plugin_info_t *info;
 	char tmp_path[192];
+	bool duplicate;
 } extplugin_slot_t;
 
 static extplugin_slot_t g_slots[EXTPLUGINS_MAX];
@@ -95,19 +101,107 @@ static bool parse_manifest(const char *path, extplugin_entry_t *entry, const cha
 		} else if (strcmp(k, "autostart") == 0 && v[0]) {
 			bool want_auto = (strcmp(v, "1") == 0 || strcasecmp(v, "true") == 0 || strcasecmp(v, "yes") == 0);
 			entry->manifest_lazy = !want_auto;
+		} else if (strcmp(k, "sha256") == 0 && v[0]) {
+			size_t vlen = strlen(v);
+			bool hex_ok = (vlen == SHA256_HEX_LEN - 1);
+			for (size_t i = 0; hex_ok && i < vlen; i++) {
+				if (!isxdigit((unsigned char)v[i])) hex_ok = false;
+			}
+			if (hex_ok) {
+				for (size_t i = 0; i < vlen; i++) {
+					entry->sha256[i] = (char)tolower((unsigned char)v[i]);
+				}
+				entry->sha256[vlen] = '\0';
+				entry->sha256_invalid = false;
+			} else {
+				entry->sha256[0] = '\0';
+				entry->sha256_invalid = true;
+			}
 		}
 	}
 	fclose(fp);
 	return valid_id(entry->id);
 }
 
+static uint16_t read_le16(const unsigned char *p) {
+	return (uint16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
+}
+
+static uint32_t read_le32(const unsigned char *p) {
+	return ((uint32_t)p[0]) |
+	       ((uint32_t)p[1] << 8) |
+	       ((uint32_t)p[2] << 16) |
+	       ((uint32_t)p[3] << 24);
+}
+
+static uint64_t read_le64(const unsigned char *p) {
+	return (uint64_t)read_le32(p) | ((uint64_t)read_le32(p + 4) << 32);
+}
+
+static bool table_in_bounds(uint64_t offset, uint16_t entsize, uint16_t count, uint64_t file_size) {
+	if (count == 0) return true;
+	if (entsize == 0 || offset == 0 || offset > file_size) return false;
+	return (uint64_t)entsize * (uint64_t)count <= (file_size - offset);
+}
+
+static bool verify_file_sha256(const char *path, const extplugin_entry_t *e, char *err, size_t err_sz) {
+	if (!e) return false;
+	if (e->sha256_invalid) {
+		snprintf(err, err_sz, "invalid sha256 in plugin.ini");
+		return false;
+	}
+	if (!e->sha256[0]) {
+		return true; /* Optional checksum for backwards compatibility */
+	}
+	FILE *fp = fopen(path, "rb");
+	if (!fp) {
+		snprintf(err, err_sz, "cannot open .so for checksum");
+		return false;
+	}
+	sha256_ctx ctx;
+	sha256_init(&ctx);
+	unsigned char buf[4096];
+	size_t n;
+	while ((n = fread(buf, 1, sizeof(buf), fp)) > 0) {
+		sha256_update(&ctx, buf, n);
+	}
+	bool read_err = ferror(fp) != 0;
+	fclose(fp);
+	if (read_err) {
+		snprintf(err, err_sz, "SHA-256 read error");
+		return false;
+	}
+	char digest[SHA256_HEX_LEN];
+	sha256_final_hex(&ctx, digest);
+	if (strcmp(digest, e->sha256) != 0) {
+		snprintf(err, err_sz, "SHA-256 mismatch (corrupt .so)");
+		return false;
+	}
+	return true;
+}
+
 static bool validate_elf_arch(const char *path, char *err, size_t err_sz) {
+	struct stat st;
+	if (stat(path, &st) != 0 || !S_ISREG(st.st_mode)) {
+		snprintf(err, err_sz, "missing .so file");
+		return false;
+	}
+	if (st.st_size < 64) {
+		snprintf(err, err_sz, "truncated .so file");
+		return false;
+	}
+	if ((uint64_t)st.st_size > EXTPLUGINS_MAX_SO_BYTES) {
+		snprintf(err, err_sz, "plugin binary too large (>4 MB)");
+		return false;
+	}
+	uint64_t fsize = (uint64_t)st.st_size;
+
 	FILE *fp = fopen(path, "rb");
 	if (!fp) {
 		snprintf(err, err_sz, "missing .so file");
 		return false;
 	}
-	unsigned char ehdr[20];
+	unsigned char ehdr[64];
 	size_t got = fread(ehdr, 1, sizeof(ehdr), fp);
 	fclose(fp);
 	if (got < sizeof(ehdr)) {
@@ -120,9 +214,56 @@ static bool validate_elf_arch(const char *path, char *err, size_t err_sz) {
 	}
 	unsigned char ei_class = ehdr[4]; /* 1 = 32-bit, 2 = 64-bit */
 	unsigned char ei_data = ehdr[5];  /* 1 = little-endian, 2 = big-endian */
-	uint16_t e_machine = (ei_data == 2)
-		? (uint16_t)(((uint16_t)ehdr[18] << 8) | ehdr[19])
-		: (uint16_t)(((uint16_t)ehdr[19] << 8) | ehdr[18]);
+	if (ei_data != 1) {
+		snprintf(err, err_sz, "unsupported ELF endianness (%u)", ei_data);
+		return false;
+	}
+	uint16_t e_type = read_le16(ehdr + 16);
+	uint16_t e_machine = read_le16(ehdr + 18);
+	if (e_type != 3) { /* ET_DYN */
+		snprintf(err, err_sz, "ELF is not a shared object (type=%u)", e_type);
+		return false;
+	}
+
+	uint64_t e_phoff = 0, e_shoff = 0;
+	uint16_t e_ehsize = 0, e_phentsize = 0, e_phnum = 0, e_shentsize = 0, e_shnum = 0;
+	if (ei_class == 1) {
+		e_phoff = read_le32(ehdr + 28);
+		e_shoff = read_le32(ehdr + 32);
+		e_ehsize = read_le16(ehdr + 40);
+		e_phentsize = read_le16(ehdr + 42);
+		e_phnum = read_le16(ehdr + 44);
+		e_shentsize = read_le16(ehdr + 46);
+		e_shnum = read_le16(ehdr + 48);
+		if (e_ehsize < 52) {
+			snprintf(err, err_sz, "invalid ELF32 header size");
+			return false;
+		}
+	} else if (ei_class == 2) {
+		e_phoff = read_le64(ehdr + 32);
+		e_shoff = read_le64(ehdr + 40);
+		e_ehsize = read_le16(ehdr + 52);
+		e_phentsize = read_le16(ehdr + 54);
+		e_phnum = read_le16(ehdr + 56);
+		e_shentsize = read_le16(ehdr + 58);
+		e_shnum = read_le16(ehdr + 60);
+		if (e_ehsize < 64) {
+			snprintf(err, err_sz, "invalid ELF64 header size");
+			return false;
+		}
+	} else {
+		snprintf(err, err_sz, "invalid ELF class (%u)", ei_class);
+		return false;
+	}
+
+	if (e_phnum == 0 || !table_in_bounds(e_phoff, e_phentsize, e_phnum, fsize)) {
+		snprintf(err, err_sz, "corrupt/truncated ELF program headers");
+		return false;
+	}
+	if (e_shoff != 0 && e_shnum != 0 && !table_in_bounds(e_shoff, e_shentsize, e_shnum, fsize)) {
+		snprintf(err, err_sz, "corrupt/truncated ELF section headers");
+		return false;
+	}
 
 #if defined(__mips__)
 	if (ei_class != 1 || e_machine != 8) { /* ELFCLASS32, EM_MIPS */
@@ -146,7 +287,6 @@ static bool validate_elf_arch(const char *path, char *err, size_t err_sz) {
 	}
 #endif
 	(void)e_machine;
-	(void)ei_class;
 	return true;
 }
 
@@ -170,8 +310,16 @@ static bool copy_to_tmp(const char *src, const char *dst, char *err, size_t err_
 	}
 	unsigned char buf[8192];
 	ssize_t n;
+	size_t total = 0;
 	bool ok = true;
+	bool too_large = false;
 	while ((n = read(in_fd, buf, sizeof(buf))) > 0) {
+		if (total + (size_t)n > EXTPLUGINS_MAX_SO_BYTES) {
+			too_large = true;
+			ok = false;
+			break;
+		}
+		total += (size_t)n;
 		ssize_t off = 0;
 		while (off < n) {
 			ssize_t w = write(out_fd, buf + off, (size_t)(n - off));
@@ -188,11 +336,69 @@ static bool copy_to_tmp(const char *src, const char *dst, char *err, size_t err_
 	close(out_fd);
 	if (!ok) {
 		(void)unlink(dst);
-		snprintf(err, err_sz, "copy to /tmp failed");
+		snprintf(err, err_sz, "%s", too_large ? "plugin binary too large (>4 MB)" : "copy to /tmp failed");
 		return false;
 	}
 	(void)chmod(dst, 0755);
 	return true;
+}
+
+/* Pre-flight dlopen + symbol + ABI probe in a disposable child process so a
+ * corrupt .so or crashing constructor cannot take down sonix_player. */
+static bool probe_plugin_fork(const char *tmp_path, char *err, size_t err_sz, bool *crashed) {
+	*crashed = false;
+	pid_t pid = fork();
+	if (pid < 0) {
+		/* Under extreme memory pressure fall back to sentinel-guarded load. */
+		return true;
+	}
+	if (pid == 0) {
+		alarm(3);
+		dlerror();
+		void *h = dlopen(tmp_path, RTLD_NOW | RTLD_LOCAL);
+		if (!h) _exit(10);
+		dlerror();
+		sonix_plugin_register_fn reg = (sonix_plugin_register_fn)dlsym(h, SONIX_PLUGIN_ENTRY_SYMBOL);
+		if (!reg) {
+			dlclose(h);
+			_exit(11);
+		}
+		const sonix_plugin_info_t *info = reg();
+		if (!info || info->abi_version != SONIX_PLUGIN_ABI_VERSION) {
+			dlclose(h);
+			_exit(12);
+		}
+		dlclose(h);
+		_exit(0);
+	}
+	int status = 0;
+	while (waitpid(pid, &status, 0) < 0) {
+		if (errno != EINTR) {
+			snprintf(err, err_sz, "probe wait failed (%d)", errno);
+			return false;
+		}
+	}
+	if (WIFSIGNALED(status)) {
+		*crashed = true;
+		snprintf(err, err_sz, "plugin crashed in probe (sig %d)", WTERMSIG(status));
+		return false;
+	}
+	if (WIFEXITED(status)) {
+		int code = WEXITSTATUS(status);
+		if (code == 0) return true;
+		if (code == 10) {
+			snprintf(err, err_sz, "dlopen failed (corrupt or missing symbol)");
+		} else if (code == 11) {
+			snprintf(err, err_sz, "missing entry symbol");
+		} else if (code == 12) {
+			snprintf(err, err_sz, "ABI version mismatch");
+		} else {
+			snprintf(err, err_sz, "probe failed (code %d)", code);
+		}
+		return false;
+	}
+	snprintf(err, err_sz, "probe terminated abnormally");
+	return false;
 }
 #endif
 
@@ -295,6 +501,32 @@ static bool load_slot(extplugin_slot_t *slot, bool skip_sentinel_check) {
 		return false;
 	}
 
+	/* Verify optional SHA-256 on the staged /tmp copy (guards both card corruption & read errors). */
+	if (!verify_file_sha256(slot->tmp_path, e, e->error, sizeof(e->error))) {
+		(void)unlink(slot->tmp_path);
+		slot->tmp_path[0] = '\0';
+		e->state = EXTPLUGIN_ERROR;
+		return false;
+	}
+
+	/* Isolated fork() pre-flight probe: catches corrupt .so or crashing constructors
+	 * inside a disposable child process without bringing down sonix_player. */
+	bool probe_crashed = false;
+	if (!probe_plugin_fork(slot->tmp_path, e->error, sizeof(e->error), &probe_crashed)) {
+		(void)unlink(slot->tmp_path);
+		slot->tmp_path[0] = '\0';
+		if (probe_crashed) {
+			e->enabled = false;
+			e->state = EXTPLUGIN_CRASHED;
+			config_set_bool("extplugins", e->id, false);
+			config_save();
+			fprintf(stderr, "extplugins: %s crashed in pre-flight probe (%s), auto-disabled\n", e->id, e->error);
+		} else {
+			e->state = EXTPLUGIN_ERROR;
+		}
+		return false;
+	}
+
 	(void)write_sentinel(e);
 	dlerror();
 	void *handle = dlopen(slot->tmp_path, RTLD_NOW | RTLD_LOCAL);
@@ -372,9 +604,23 @@ static bool validate_ready_slot(extplugin_slot_t *slot) {
 	snprintf(e->error, sizeof(e->error), "sd_plugins_wasm_unsupported");
 	return false;
 #else
+	if (sentinel_exists(e)) {
+		clear_sentinel(e);
+		e->enabled = false;
+		e->state = EXTPLUGIN_CRASHED;
+		snprintf(e->error, sizeof(e->error), "previous load/open crashed; auto-disabled");
+		config_set_bool("extplugins", e->id, false);
+		config_save();
+		fprintf(stderr, "extplugins: %s crashed previously (lazy mode), auto-disabled\n", e->id);
+		return false;
+	}
 	char so_path[400];
 	snprintf(so_path, sizeof(so_path), "%s/%s", e->dir_path, e->entry_file);
 	if (!validate_elf_arch(so_path, e->error, sizeof(e->error))) {
+		e->state = EXTPLUGIN_ERROR;
+		return false;
+	}
+	if (!verify_file_sha256(so_path, e, e->error, sizeof(e->error))) {
 		e->state = EXTPLUGIN_ERROR;
 		return false;
 	}
@@ -395,6 +641,16 @@ static void scan_all(void) {
 
 	char plugins_dir[320];
 	snprintf(plugins_dir, sizeof(plugins_dir), "%s/Plugins", root);
+
+	/* Emergency bypass: creating <SD>/Plugins/.disable skips all external plugins. */
+	char disable_flag[360];
+	struct stat dst;
+	snprintf(disable_flag, sizeof(disable_flag), "%s/%s", plugins_dir, EXTPLUGINS_DISABLE_FILE);
+	if (stat(disable_flag, &dst) == 0) {
+		fprintf(stderr, "extplugins: emergency bypass (%s present), skipping all SD plugins\n", disable_flag);
+		return;
+	}
+
 	DIR *dir = opendir(plugins_dir);
 	if (!dir) return;
 
@@ -414,6 +670,25 @@ static void scan_all(void) {
 		memset(slot, 0, sizeof(*slot));
 		if (!parse_manifest(manifest, &slot->entry, de->d_name)) continue;
 		snprintf(slot->entry.dir_path, sizeof(slot->entry.dir_path), "%s", sub);
+
+		/* Reject duplicate plugin IDs so config entries and /tmp/<id>.so never collide. */
+		bool dup = false;
+		for (int j = 0; j < g_count; j++) {
+			if (!g_slots[j].duplicate && strcmp(g_slots[j].entry.id, slot->entry.id) == 0) {
+				dup = true;
+				break;
+			}
+		}
+		if (dup) {
+			slot->duplicate = true;
+			slot->entry.enabled = false;
+			slot->entry.state = EXTPLUGIN_ERROR;
+			snprintf(slot->entry.error, sizeof(slot->entry.error), "duplicate plugin id");
+			fprintf(stderr, "extplugins: rejecting duplicate id '%s' in %s\n", slot->entry.id, sub);
+			g_count++;
+			continue;
+		}
+
 		slot->entry.enabled = config_get_bool("extplugins", slot->entry.id, false);
 		/* Device setting takes priority and defaults to lazy (autostart=false). */
 		slot->entry.autostart = config_get_bool("extplugins_autostart", slot->entry.id, false);
@@ -459,7 +734,7 @@ const extplugin_entry_t *extplugins_at(int index) {
 bool extplugins_set_enabled(const char *id, bool enabled) {
 	if (!id || !id[0]) return false;
 	for (int i = 0; i < g_count; i++) {
-		if (strcmp(g_slots[i].entry.id, id) != 0) continue;
+		if (g_slots[i].duplicate || strcmp(g_slots[i].entry.id, id) != 0) continue;
 		g_slots[i].entry.enabled = enabled;
 		config_set_bool("extplugins", id, enabled);
 		config_save();
@@ -482,7 +757,7 @@ bool extplugins_set_enabled(const char *id, bool enabled) {
 bool extplugins_set_autostart(const char *id, bool autostart) {
 	if (!id || !id[0]) return false;
 	for (int i = 0; i < g_count; i++) {
-		if (strcmp(g_slots[i].entry.id, id) != 0) continue;
+		if (g_slots[i].duplicate || strcmp(g_slots[i].entry.id, id) != 0) continue;
 		g_slots[i].entry.autostart = autostart;
 		config_set_bool("extplugins_autostart", id, autostart);
 		config_save();
@@ -498,7 +773,7 @@ bool extplugins_set_autostart(const char *id, bool autostart) {
 bool extplugins_stop(const char *id) {
 	if (!id || !id[0]) return false;
 	for (int i = 0; i < g_count; i++) {
-		if (strcmp(g_slots[i].entry.id, id) != 0) continue;
+		if (g_slots[i].duplicate || strcmp(g_slots[i].entry.id, id) != 0) continue;
 		if (g_slots[i].entry.state != EXTPLUGIN_LOADED) return false;
 		unload_slot(&g_slots[i]);
 		g_slots[i].entry.error[0] = '\0';
@@ -518,7 +793,7 @@ bool extplugins_stop(const char *id) {
 bool extplugins_open(const char *id) {
 	if (!id || !id[0]) return false;
 	for (int i = 0; i < g_count; i++) {
-		if (strcmp(g_slots[i].entry.id, id) != 0) continue;
+		if (g_slots[i].duplicate || strcmp(g_slots[i].entry.id, id) != 0) continue;
 #ifndef __EMSCRIPTEN__
 		if (g_slots[i].entry.enabled && g_slots[i].entry.state == EXTPLUGIN_READY) {
 			if (!load_slot(&g_slots[i], true)) {
@@ -526,7 +801,9 @@ bool extplugins_open(const char *id) {
 			}
 		}
 		if (g_slots[i].entry.state == EXTPLUGIN_LOADED && g_slots[i].info && g_slots[i].info->on_open) {
+			(void)write_sentinel(&g_slots[i].entry);
 			g_slots[i].info->on_open();
+			clear_sentinel(&g_slots[i].entry);
 			return true;
 		}
 #endif

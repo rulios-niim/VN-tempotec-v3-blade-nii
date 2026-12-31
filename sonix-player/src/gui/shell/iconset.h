@@ -18,6 +18,9 @@
 // sonix_iconset_recolor_bypass and patches/lvgl-iconset-recolor.patch) so the
 // artwork's own colours show through, while accent/state recolors still paint.
 
+// Built-in alternative icon set: minimal outlined glyphs + compact layout.
+#define ICONSET_BUILTIN_MINIMAL "__minimal_glyphs__"
+
 // Where the card is mounted; theme_set_card_root's twin. Empty until called.
 void iconset_set_card_root(const char *root);
 

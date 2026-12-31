@@ -18,6 +18,7 @@
 #include "src/system/addons/sonix_plugin_api.h"
 #include "src/system/core/config.h"
 #include "src/system/core/lang.h"
+#include "src/system/device/sysinfo.h"
 #include "src/system/device/system.h"
 #include "src/system/playback/device_state.h"
 
@@ -106,7 +107,7 @@ static void build_host_api(gui_config_t *cfg) {
 	memset(&g_host_api, 0, sizeof(g_host_api));
 	const char *ver = sysinfo_build_version();
 	g_host_api.abi_version = SONIX_PLUGIN_ABI_VERSION;
-	g_host_api.firmware_version = (ver && ver[0]) ? ver : "2.5.1";
+	g_host_api.firmware_version = (ver && ver[0]) ? ver : "2.6.0";
 	g_host_api.screen_width = cfg ? (int)cfg->screen_width : 320;
 	g_host_api.screen_height = cfg ? (int)cfg->screen_height : 480;
 	g_host_api.sd_root = storage_sd_root;
@@ -435,7 +436,7 @@ void extpluginspage_init(gui_config_t *cfg) {
 
 	lv_obj_add_style(extpluginspage_screen, &theme_style_screen, 0);
 	g_list = settingsrow_page(extpluginspage_screen, cfg, "sd_plugins");
-	settingsrow_title_corner_slots(settingsrow_page_title(extpluginspage_screen), cfg, 1);
+	settingsrow_title_corner_slots(settingsrow_page_title(extpluginspage_screen), cfg, 2);
 
 	lv_obj_t *rescan_btn = lv_btn_create(extpluginspage_screen);
 	lv_obj_set_size(rescan_btn, LV_SIZE_CONTENT, 30);
@@ -444,7 +445,8 @@ void extpluginspage_init(gui_config_t *cfg) {
 	lv_obj_set_style_bg_color(rescan_btn, theme()->accent, 0);
 	lv_obj_set_style_border_width(rescan_btn, 0, 0);
 	lv_obj_set_style_shadow_width(rescan_btn, 0, 0);
-	lv_obj_align(rescan_btn, LV_ALIGN_TOP_RIGHT, -10, (int)cfg->top_bar_height + 6);
+	lv_obj_align(rescan_btn, LV_ALIGN_TOP_RIGHT, -(int)cfg->padding,
+				 (int)cfg->top_bar_height + (int)cfg->padding + (settingsrow_corner_button_size(cfg) - 30) / 2);
 	lv_obj_add_event_cb(rescan_btn, rescan_cb, LV_EVENT_CLICKED, NULL);
 	lv_obj_t *rl = lv_label_create(rescan_btn);
 	lv_label_set_text(rl, tr("sd_plugins_rescan"));

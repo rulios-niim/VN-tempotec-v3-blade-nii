@@ -304,6 +304,9 @@ function buildDefaultDeviceConfig() {
 		"[system]",
 		"screenshots = true",
 		"",
+		"[power]",
+		"screen_off_seconds = 300",
+		"",
 	].join("\n");
 }
 

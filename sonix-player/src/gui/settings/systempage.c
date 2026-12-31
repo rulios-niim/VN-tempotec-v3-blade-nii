@@ -364,24 +364,26 @@ static void source_repo_clicked_cb(lv_event_t *e);
 static void build_sysinfo_page(gui_config_t *cfg) {
 	lv_obj_t *container = settingsrow_page(sysinfo_screen, cfg, "system_about");
 
-	// Brand copyright logo banner at the top of About.
+	// Brand copyright logo banner at the top of About (full-bleed, zero white frame).
 	lv_obj_t *logo_card = lv_obj_create(container);
 	lv_obj_remove_style_all(logo_card);
 	lv_obj_set_width(logo_card, lv_pct(100));
-	lv_obj_set_height(logo_card, LV_SIZE_CONTENT);
-	lv_obj_set_style_bg_color(logo_card, lv_color_hex(0xFFFBF2), 0);
+	lv_obj_set_height(logo_card, 120);
+	lv_obj_set_style_bg_color(logo_card, lv_color_hex(0xFDF6E4), 0);
 	lv_obj_set_style_bg_opa(logo_card, LV_OPA_COVER, 0);
 	lv_obj_set_style_radius(logo_card, 14, 0);
 	lv_obj_set_style_clip_corner(logo_card, true, 0);
-	lv_obj_set_style_pad_ver(logo_card, 8, 0);
-	lv_obj_set_style_pad_hor(logo_card, 8, 0);
-	lv_obj_set_flex_flow(logo_card, LV_FLEX_FLOW_COLUMN);
-	lv_obj_set_flex_align(logo_card, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_set_style_border_width(logo_card, 0, 0);
+	lv_obj_set_style_shadow_width(logo_card, 0, 0);
+	lv_obj_set_style_pad_all(logo_card, 0, 0);
 	lv_obj_set_scrollable(logo_card, false);
 	lv_obj_set_clickable(logo_card, false);
 
 	lv_obj_t *logo_img = lv_image_create(logo_card);
 	lv_image_set_src(logo_img, &img_v3_brand_logo);
+	lv_obj_set_size(logo_img, lv_pct(100), lv_pct(100));
+	lv_image_set_inner_align(logo_img, LV_IMAGE_ALIGN_CONTAIN);
+	lv_obj_center(logo_img);
 
 	// --- device and DAC: two read-only rows ---
 	// Both come from system-info.json, which is the one place that knows which
@@ -463,7 +465,7 @@ static void build_sysinfo_page(gui_config_t *cfg) {
 	lv_obj_t *os_row = system_value_row(container, "system_operating_system_version", &os_value, NULL, NULL, true);
 	const char *os = sysinfo_os_version();
 	char os_display[128];
-	snprintf(os_display, sizeof(os_display), "%s", os[0] ? os : "V3 Blade Nii 2.5.1");
+	snprintf(os_display, sizeof(os_display), "%s", os[0] ? os : "V3 Blade Nii 2.6.0");
 	lv_label_set_text(os_value, os_display);
 	easteregg_attach(os_row);
 
@@ -471,7 +473,7 @@ static void build_sysinfo_page(gui_config_t *cfg) {
 	const char *build = sysinfo_build_version();
 	lv_obj_t *build_value = NULL;
 	system_value_row(container, "system_build_number", &build_value, build_tapped_cb, NULL, true);
-	lv_label_set_text(build_value, build[0] ? build : "2.5.1");
+	lv_label_set_text(build_value, build[0] ? build : "2.6.0");
 
 	// The stock firmware's release version, captured before applying the overlay.
 	lv_obj_t *base_value = NULL;

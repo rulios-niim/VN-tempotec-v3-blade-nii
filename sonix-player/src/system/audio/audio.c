@@ -6137,6 +6137,18 @@ void audio_external_end_owned(const void *owner) {
 	if (owner) external_end(owner, false);
 }
 
+void audio_external_flush(void) {
+	pthread_mutex_lock(&external_lock);
+	if (external_pcm && !pcm_is_bluetooth(external_pcm)) {
+		snd_pcm_state_t st = snd_pcm_state(external_pcm);
+		if (st == SND_PCM_STATE_RUNNING || st == SND_PCM_STATE_DRAINING || st == SND_PCM_STATE_XRUN) {
+			snd_pcm_drop(external_pcm);
+			snd_pcm_prepare(external_pcm);
+		}
+	}
+	pthread_mutex_unlock(&external_lock);
+}
+
 // Power feedback never borrows an external lease or writes through its retry
 // loop: a disconnected Bluetooth sink must not hold shutdown indefinitely.
 // The PCM is opened on the active route, with a short buffer and a period-sized

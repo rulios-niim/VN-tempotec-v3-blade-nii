@@ -33,6 +33,7 @@
 #include "src/system/playback/device_state.h"
 #include "src/system/core/config.h"
 #include "src/system/core/lang.h"
+#include "src/system/device/power.h"
 #include "src/system/core/region.h"
 #include "src/system/playback/playlist.h"
 #include "src/system/streaming/podcast.h"
@@ -4246,8 +4247,10 @@ void podcastpage_init(gui_config_t *cfg) {
 	device_state_add_prepare_cb(podcastpage_prepare_track);
 	fetch_start_thread();
 
-	lv_timer_create(queue_watch_cb, 1000, NULL);
-	lv_timer_create(wifi_watch_cb, 1000, NULL);
+	lv_timer_t *q_watch_timer = lv_timer_create(queue_watch_cb, 1000, NULL);
+	power_slow_in_standby(q_watch_timer, 4000);
+	lv_timer_t *wifi_watch_timer = lv_timer_create(wifi_watch_cb, 1000, NULL);
+	power_pause_in_standby(wifi_watch_timer);
 	art_drop_timer = lv_timer_create(art_drop_cb, ART_DROP_DELAY_MS, NULL);
 	lv_timer_pause(art_drop_timer);
 	art_timer = lv_timer_create(art_poll_cb, 120, NULL);

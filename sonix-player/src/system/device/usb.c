@@ -583,14 +583,17 @@ static void storage_reenumerate(void) {
 		if (access(PATHS[i], W_OK) != 0) {
 			continue;
 		}
-		char cmd[256];
-		snprintf(cmd, sizeof(cmd), "echo 1 > %s", PATHS[i]);
-		int rc = system(cmd);
-		(void)rc;
+		FILE *f = fopen(PATHS[i], "w");
+		if (f) {
+			fputs("1\n", f);
+			fclose(f);
+		}
 		usleep(300 * 1000);
-		snprintf(cmd, sizeof(cmd), "echo 0 > %s", PATHS[i]);
-		rc = system(cmd);
-		(void)rc;
+		f = fopen(PATHS[i], "w");
+		if (f) {
+			fputs("0\n", f);
+			fclose(f);
+		}
 		fprintf(stderr, "usb: re-enumerated with the medium in, via %s\n", PATHS[i]);
 		return;
 	}

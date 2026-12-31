@@ -233,6 +233,35 @@ static bool load_file(table_t *t, const char *path) {
 	return true;
 }
 
+static void merge_missing_from_file(table_t *t, const char *path) {
+	FILE *f = fopen(path, "r");
+	if (!f) {
+		return;
+	}
+
+	char line[1024];
+	while (fgets(line, sizeof(line), f)) {
+		char *s = trim(line);
+		if (!s[0] || s[0] == '#' || s[0] == ';' || s[0] == '[') {
+			continue;
+		}
+		char *eq = strchr(s, '=');
+		if (!eq) {
+			continue;
+		}
+		*eq = '\0';
+		char *key = trim(s);
+		char *value = trim(eq + 1);
+		unescape(key);
+		unescape(value);
+		if (key[0] && value[0] && !table_find(t, key)) {
+			table_add(t, key, value);
+		}
+	}
+
+	fclose(f);
+}
+
 static void path_for(char *out, size_t out_size, const char *name) {
 	snprintf(out, out_size, "%s/%s.ini", dir_path, name);
 }
@@ -395,7 +424,17 @@ static bool load_named(table_t *t, const char *name) {
 		table_reset(t);
 		return false;
 	}
-	printf("lang: %s, %d texts from %s\n", name, t->count, path);
+	int primary_count = t->count;
+	if (strcmp(name, LANG_FIRST_BOOT) != 0) {
+		char en_path[512];
+		path_for(en_path, sizeof(en_path), LANG_FIRST_BOOT);
+		merge_missing_from_file(t, en_path);
+	}
+	if (t->count > primary_count) {
+		printf("lang: %s, %d texts from %s (+%d from %s)\n", name, primary_count, path, t->count - primary_count, LANG_FIRST_BOOT);
+	} else {
+		printf("lang: %s, %d texts from %s\n", name, t->count, path);
+	}
 	return true;
 }
 
@@ -644,15 +683,13 @@ bool lang_set(const char *name) {
 	memset(&next, 0, sizeof(next));
 	table_reset(&next);
 
-	char path[512];
-	path_for(path, sizeof(path), name);
-	if (!load_file(&next, path)) {
+	if (!load_named(&next, name)) {
 		// With tags in the source there is no free language: Italian is a file
 		// too, and an unreadable file is a failure for any language, since an
 		// empty table would show bare tags.
 		table_reset(&next);
 		free(next.arena);
-		fprintf(stderr, "lang: %s not readable\n", path);
+		fprintf(stderr, "lang: %s/%s.ini not readable\n", dir_path, name);
 		return false;
 	}
 

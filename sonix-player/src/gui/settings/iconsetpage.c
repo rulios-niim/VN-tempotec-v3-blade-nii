@@ -90,14 +90,16 @@ static void rebuild(void) {
 	lv_obj_clean(list);
 	entry_count = 0;
 
-	// Default first: the built-in glyphs, always on offer whatever the
-	// card holds. Its label is a translation key; the folders' are names.
+	// Default first: the built-in layered icons, always on offer whatever the
+	// card holds. Minimal Line second: built-in line glyphs & compact layout.
 	entries[0].name[0] = '\0';
 	entries[0].mark = add_row("appearance_icon_set_default", 0);
-	entry_count = 1;
+	snprintf(entries[1].name, sizeof(entries[0].name), "%s", ICONSET_BUILTIN_MINIMAL);
+	entries[1].mark = add_row("appearance_icon_set_minimal", 1);
+	entry_count = 2;
 
-	const char *sets[MAX_SETS - 1];
-	int folders = iconset_choices(sets, MAX_SETS - 1);
+	const char *sets[MAX_SETS - 2];
+	int folders = iconset_choices(sets, MAX_SETS - 2);
 	for (int i = 0; i < folders && entry_count < MAX_SETS; i++) {
 		char label[NAME_COPY];
 		theme_item_label(sets[i], label, sizeof(label));
