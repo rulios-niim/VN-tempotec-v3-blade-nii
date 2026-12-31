@@ -101,6 +101,10 @@ static void host_toast_error(const char *msg) {
 	if (msg && msg[0]) toast_error(msg);
 }
 
+static void host_config_save(void) {
+	(void)config_save();
+}
+
 static sonix_plugin_host_t g_host_api;
 
 static void build_host_api(gui_config_t *cfg) {
@@ -114,7 +118,7 @@ static void build_host_api(gui_config_t *cfg) {
 	g_host_api.log = host_log;
 	g_host_api.config_get = config_get;
 	g_host_api.config_set = config_set;
-	g_host_api.config_save = config_save;
+	g_host_api.config_save = host_config_save;
 	g_host_api.tr = tr;
 	g_host_api.toast_info = host_toast_info;
 	g_host_api.toast_error = host_toast_error;
