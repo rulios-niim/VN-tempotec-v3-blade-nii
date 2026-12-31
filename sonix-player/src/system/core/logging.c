@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <pthread.h>
 #include <semaphore.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,9 +24,19 @@
 #include "src/system/core/utils.h"
 #include "src/system/core/lang.h"
 
-// Where the log goes when it is on: beside everything else the player writes.
+// Where the log goes when it is on: daily files under .local/logs/.
 #define LOG_SUBDIR ".local"
-#define LOG_FILE_NAME "sonix_player.log"
+#define LOG_DIR_NAME "logs"
+#define LOG_LEGACY_FILE_NAME "sonix_player.log"
+#define LOG_FILE_PREFIX "sonix_"
+#define LOG_FILE_SUFFIX ".log"
+#define LOG_RETENTION_DEFAULT 2
+#define LOG_RETENTION_MIN 1
+#define LOG_RETENTION_MAX 7
+#define LOG_AUTO_DAILY_SYNC_MS 10000
+#define LOG_AUTO_DAILY_CAP_BYTES (2UL * 1024UL * 1024UL)
+#define LOG_VERBOSE_CAP_BYTES (16UL * 1024UL * 1024UL)
+#define LOG_ROLLOVER_CHECK_MS 5000
 
 // The player prints a good deal before the card is mounted: which block device
 // it found, what the battery reported, whether the clock survived. That cannot
@@ -50,8 +61,169 @@
 
 static FILE *early_stream;
 
+static char sd_root_saved[384];
+static char sd_logs_dir[448];
 static char sd_log_path[512];
-static bool on_sd;
+static atomic_bool on_sd;
+static int sd_log_errno;
+static int current_log_day = -1;
+static unsigned long daily_bytes_written;
+static atomic_bool daily_cap_hit;
+
+// Cached config flags read safely by the writer thread without taking config locks.
+static atomic_bool cfg_verbose_sd;
+static atomic_bool cfg_auto_daily;
+static atomic_int cfg_retention_days = LOG_RETENTION_DEFAULT;
+
+static bool dev_mode_unlocked(void) {
+	return config_get_int("system", "devoptions_unlocked", 0) != 0;
+}
+
+static bool sd_logging_wanted_cached(void) {
+	return atomic_load(&cfg_verbose_sd) || atomic_load(&cfg_auto_daily);
+}
+
+static int clamp_retention_days(int days) {
+	if (days < LOG_RETENTION_MIN) return LOG_RETENTION_MIN;
+	if (days > LOG_RETENTION_MAX) return LOG_RETENTION_MAX;
+	return days;
+}
+
+static void refresh_cached_config(void) {
+	bool dev = dev_mode_unlocked();
+	atomic_store(&cfg_verbose_sd, config_get_bool("system", "log_to_sd", false));
+	atomic_store(&cfg_auto_daily, config_get_bool("system", "log_auto_daily", dev));
+	atomic_store(&cfg_retention_days,
+				 clamp_retention_days((int)config_get_int("system", "log_retention_days", LOG_RETENTION_DEFAULT)));
+}
+
+static int compute_daily_filename(char *name_out, size_t name_sz) {
+	struct timespec now;
+	clock_gettime(CLOCK_REALTIME, &now);
+	struct tm local;
+	if (localtime_r(&now.tv_sec, &local) && local.tm_year + 1900 >= 2020) {
+		int y = local.tm_year + 1900;
+		int m = local.tm_mon + 1;
+		int d = local.tm_mday;
+		snprintf(name_out, name_sz, LOG_FILE_PREFIX "%04d-%02d-%02d" LOG_FILE_SUFFIX, y, m, d);
+		return y * 10000 + m * 100 + d;
+	}
+	snprintf(name_out, name_sz, LOG_FILE_PREFIX "nodate" LOG_FILE_SUFFIX);
+	return 0;
+}
+
+static void update_daily_log_path(void) {
+	if (!sd_logs_dir[0]) {
+		return;
+	}
+	char name[64];
+	char tmp[512];
+	int day = compute_daily_filename(name, sizeof(name));
+	if (snprintf(tmp, sizeof(tmp), "%s/%s", sd_logs_dir, name) >= (int)sizeof(tmp)) {
+		return;
+	}
+	snprintf(sd_log_path, sizeof(sd_log_path), "%s", tmp);
+	current_log_day = day;
+}
+
+static bool parse_log_date(const char *name, int *y_out, int *m_out, int *d_out) {
+	int y = 0, m = 0, d = 0;
+	if (sscanf(name, LOG_FILE_PREFIX "%4d-%2d-%2d" LOG_FILE_SUFFIX, &y, &m, &d) != 3) {
+		return false;
+	}
+	char check[64];
+	snprintf(check, sizeof(check), LOG_FILE_PREFIX "%04d-%02d-%02d" LOG_FILE_SUFFIX, y, m, d);
+	if (strcmp(name, check) != 0) {
+		return false;
+	}
+	if (y < 2020 || m < 1 || m > 12 || d < 1 || d > 31) {
+		return false;
+	}
+	*y_out = y;
+	*m_out = m;
+	*d_out = d;
+	return true;
+}
+
+static void prune_old_logs(const char *logs_dir, const char *active_path, int keep_days) {
+	if (!logs_dir || !logs_dir[0]) {
+		return;
+	}
+	keep_days = clamp_retention_days(keep_days);
+	time_t now = time(NULL);
+	struct tm now_tm;
+	bool have_date = (localtime_r(&now, &now_tm) != NULL) && (now_tm.tm_year + 1900 >= 2020);
+	time_t today_midnight = 0;
+	if (have_date) {
+		struct tm t = now_tm;
+		t.tm_hour = 0;
+		t.tm_min = 0;
+		t.tm_sec = 0;
+		t.tm_isdst = -1;
+		today_midnight = mktime(&t);
+	}
+
+	DIR *dir = opendir(logs_dir);
+	if (dir) {
+		struct dirent *de;
+		while ((de = readdir(dir)) != NULL) {
+			const char *name = de->d_name;
+			size_t len = strlen(name);
+			if (len <= strlen(LOG_FILE_PREFIX) + strlen(LOG_FILE_SUFFIX)) continue;
+			if (strncmp(name, LOG_FILE_PREFIX, strlen(LOG_FILE_PREFIX)) != 0) continue;
+			if (strcmp(name + len - strlen(LOG_FILE_SUFFIX), LOG_FILE_SUFFIX) != 0) continue;
+
+			char full[512];
+			if (snprintf(full, sizeof(full), "%s/%s", logs_dir, name) >= (int)sizeof(full)) continue;
+			if (active_path && active_path[0] && strcmp(full, active_path) == 0) continue;
+
+			bool remove_it = false;
+			int y, m, d;
+			if (have_date && parse_log_date(name, &y, &m, &d)) {
+				struct tm f = {0};
+				f.tm_year = y - 1900;
+				f.tm_mon = m - 1;
+				f.tm_mday = d;
+				f.tm_isdst = -1;
+				time_t file_midnight = mktime(&f);
+				if (file_midnight != (time_t)-1 && today_midnight != (time_t)-1) {
+					double age_days = difftime(today_midnight, file_midnight) / 86400.0;
+					if (age_days > (double)keep_days) {
+						remove_it = true;
+					}
+				}
+			}
+			if (!remove_it) {
+				struct stat st;
+				if (stat(full, &st) == 0 && now > st.st_mtime) {
+					time_t max_age = (time_t)(strcmp(name, LOG_FILE_PREFIX "nodate" LOG_FILE_SUFFIX) == 0
+												  ? keep_days
+												  : keep_days + 1) *
+									 86400L;
+					if (now - st.st_mtime > max_age) {
+						remove_it = true;
+					}
+				}
+			}
+			if (remove_it) {
+				unlink(full);
+			}
+		}
+		closedir(dir);
+	}
+
+	// Clean up legacy monolithic log file if it is older than retention window.
+	if (sd_root_saved[0]) {
+		char legacy[512];
+		if (snprintf(legacy, sizeof(legacy), "%s/%s/%s", sd_root_saved, LOG_SUBDIR, LOG_LEGACY_FILE_NAME) <
+			(int)sizeof(legacy)) {
+			struct stat st;
+			if (stat(legacy, &st) == 0 && now > st.st_mtime && (now - st.st_mtime) > (time_t)keep_days * 86400L) {
+				unlink(legacy);
+			}
+		}
+	}
+}
 
 // The stream stdout/stderr currently feed. Kept so a switch can close the
 // previous one: dup2 copies the descriptor into 1 and 2, but the original stays
@@ -87,13 +259,27 @@ static pthread_mutex_t log_lock = PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP;
 static off_t synced_size = -1;
 
 const char *logging_path(void) {
-	if (on_sd && sd_log_path[0]) {
-		return sd_log_path;
+	static char path_snap[512];
+	pthread_mutex_lock(&log_lock);
+	bool active = atomic_load(&on_sd);
+	bool capped = atomic_load(&daily_cap_hit);
+	int err = sd_log_errno;
+	snprintf(path_snap, sizeof(path_snap), "%s", sd_log_path);
+	pthread_mutex_unlock(&log_lock);
+
+	if (active && path_snap[0]) {
+		return path_snap;
 	}
 	// The setting is on but the file is not open: the card is out, or it came
 	// back read-only. Reporting that is not the same as reporting "disabled",
 	// which made a card change look like the option had turned itself off.
-	if (config_get_bool("system", "log_to_sd", false)) {
+	if (logging_to_sd() || logging_auto_daily()) {
+		if (path_snap[0] && (err == EROFS || err == EACCES)) {
+			return tr("log_card_readonly");
+		}
+		if (capped && path_snap[0]) {
+			return path_snap;
+		}
 		return tr("log_card_missing");
 	}
 	return tr("log_disabled");
@@ -104,6 +290,12 @@ const char *logging_path(void) {
 // the option made "Log to microSD" flip itself off and stay off, even though
 // nothing had ever written false to the config.
 bool logging_to_sd(void) { return config_get_bool("system", "log_to_sd", false); }
+
+bool logging_auto_daily(void) { return config_get_bool("system", "log_auto_daily", dev_mode_unlocked()); }
+
+int logging_retention_days(void) {
+	return clamp_retention_days((int)config_get_int("system", "log_retention_days", LOG_RETENTION_DEFAULT));
+}
 
 // A place to hold output that cannot go where it belongs yet: a real file on
 // tmpfs, unlinked at once so it has a name for nobody. NULL when tmpfs will
@@ -227,7 +419,7 @@ static bool queue_writing; // the writer holds bytes it has taken out
 static bool queue_running; // the writer thread exists (never in a forked child)
 static unsigned long queue_dropped;
 
-#define TAIL_BYTES (32 * 1024)
+#define TAIL_BYTES (64 * 1024)
 static pthread_mutex_t tail_lock = PTHREAD_MUTEX_INITIALIZER;
 static char tail_ring[TAIL_BYTES];
 static size_t tail_head;
@@ -350,6 +542,7 @@ static long queue_now_ms(void) {
 }
 
 static void sync_card(void);
+static void maybe_rollover_and_cap(void);
 
 // Takes out the records at the front that go to one descriptor, up to
 // QUEUE_WRITE_MAX bytes. Caller holds queue_lock and has checked queue_len.
@@ -379,8 +572,12 @@ static void *queue_writer(void *arg) {
 	static char out[QUEUE_WRITE_MAX];
 	bool unsynced = false;
 	long synced_at = queue_now_ms();
+	long checked_at = synced_at;
 
 	for (;;) {
+		long sync_interval_ms =
+			(on_sd && !atomic_load(&cfg_verbose_sd)) ? LOG_AUTO_DAILY_SYNC_MS : QUEUE_SYNC_MS;
+
 		pthread_mutex_lock(&queue_lock);
 		while (queue_len == 0) {
 			queue_writing = false;
@@ -389,7 +586,7 @@ static void *queue_writer(void *arg) {
 				pthread_cond_wait(&queue_filled, &queue_lock);
 				continue;
 			}
-			long wait_ms = synced_at + QUEUE_SYNC_MS - queue_now_ms();
+			long wait_ms = synced_at + sync_interval_ms - queue_now_ms();
 			if (wait_ms <= 0) {
 				break;
 			}
@@ -410,11 +607,22 @@ static void *queue_writer(void *arg) {
 		}
 		pthread_mutex_unlock(&queue_lock);
 
+		long now_ms = queue_now_ms();
+		if (now_ms - checked_at >= LOG_ROLLOVER_CHECK_MS) {
+			checked_at = now_ms;
+			maybe_rollover_and_cap();
+		}
+
 		if (size > 0) {
+			if (on_sd && !daily_cap_hit) {
+				daily_bytes_written += (unsigned long)size;
+			}
 			write_all(fd, out, size);
 			unsynced = true;
 		}
-		if (unsynced && queue_now_ms() - synced_at >= QUEUE_SYNC_MS) {
+		sync_interval_ms =
+			(on_sd && !atomic_load(&cfg_verbose_sd)) ? LOG_AUTO_DAILY_SYNC_MS : QUEUE_SYNC_MS;
+		if (unsynced && queue_now_ms() - synced_at >= sync_interval_ms) {
 			sync_card();
 			synced_at = queue_now_ms();
 			unsynced = false;
@@ -703,13 +911,62 @@ static void one_line(char *out, size_t len, const char *text) {
 // which of the three endings it shows. Reads rather than keeping a marker
 // beside it: a file that was truncated, or a first start after a card that was
 // swapped, then reports itself instead of lying.
+static bool find_latest_log_file(char *out, size_t out_sz) {
+	out[0] = '\0';
+	if (sd_logs_dir[0]) {
+		char best_name[128] = "";
+		DIR *dir = opendir(sd_logs_dir);
+		if (dir) {
+			struct dirent *de;
+			while ((de = readdir(dir)) != NULL) {
+				const char *name = de->d_name;
+				size_t len = strlen(name);
+				if (len <= strlen(LOG_FILE_PREFIX) + strlen(LOG_FILE_SUFFIX)) continue;
+				if (strncmp(name, LOG_FILE_PREFIX, strlen(LOG_FILE_PREFIX)) != 0) continue;
+				if (strcmp(name + len - strlen(LOG_FILE_SUFFIX), LOG_FILE_SUFFIX) != 0) continue;
+				if (strcmp(name, LOG_FILE_PREFIX "nodate" LOG_FILE_SUFFIX) == 0) {
+					if (!best_name[0]) {
+						snprintf(best_name, sizeof(best_name), "%s", name);
+					}
+					continue;
+				}
+				if (!best_name[0] || strcmp(best_name, LOG_FILE_PREFIX "nodate" LOG_FILE_SUFFIX) == 0 ||
+					strcmp(name, best_name) > 0) {
+					snprintf(best_name, sizeof(best_name), "%s", name);
+				}
+			}
+			closedir(dir);
+		}
+		if (best_name[0] && snprintf(out, out_sz, "%s/%s", sd_logs_dir, best_name) < (int)out_sz) {
+			struct stat st;
+			if (stat(out, &st) == 0 && st.st_size > 0) {
+				return true;
+			}
+		}
+	}
+	// Fallback to legacy monolithic log file.
+	if (sd_root_saved[0] &&
+		snprintf(out, out_sz, "%s/%s/%s", sd_root_saved, LOG_SUBDIR, LOG_LEGACY_FILE_NAME) < (int)out_sz) {
+		struct stat st;
+		if (stat(out, &st) == 0 && st.st_size > 0) {
+			return true;
+		}
+	}
+	if (sd_log_path[0]) {
+		snprintf(out, out_sz, "%s", sd_log_path);
+		return true;
+	}
+	return false;
+}
+
 static void read_previous_end(previous_end_t *prev) {
 	memset(prev, 0, sizeof(*prev));
-	if (!sd_log_path[0]) {
+	char target[512];
+	if (!find_latest_log_file(target, sizeof(target))) {
 		return;
 	}
 
-	FILE *file = fopen(sd_log_path, "rbe");
+	FILE *file = fopen(target, "rbe");
 	if (!file) {
 		return;
 	}
@@ -807,10 +1064,33 @@ static bool open_sd_log(void) {
 		read_previous_end(&previous);
 	}
 
+	{
+		char dir[512];
+		snprintf(dir, sizeof(dir), "%s", sd_log_path);
+		char *sl = strrchr(dir, '/');
+		if (sl && sl != dir) {
+			*sl = '\0';
+			char parent[512];
+			snprintf(parent, sizeof(parent), "%s", dir);
+			char *psl = strrchr(parent, '/');
+			if (psl && psl != parent) {
+				*psl = '\0';
+				mkdir(parent, 0755);
+			}
+			mkdir(dir, 0755);
+		}
+	}
+	struct stat st;
+	daily_bytes_written = (stat(sd_log_path, &st) == 0 && st.st_size > 0) ? (unsigned long)st.st_size : 0;
+	daily_cap_hit = false;
+
 	FILE *file = fopen(sd_log_path, "ae");
 	if (!file) {
+		sd_log_errno = errno;
+		fprintf(stderr, "log: cannot open %s: %s\n", sd_log_path, strerror(sd_log_errno));
 		return false;
 	}
+	sd_log_errno = 0;
 
 	flush_early(file);
 	if (!redirect_to(file)) { // closes whatever was feeding stdout, usb_stream included
@@ -846,13 +1126,17 @@ static void logging_attach_sd_locked(const char *sd_root) {
 		return; // an explicit path wins over everything
 	}
 
+	refresh_cached_config();
+
 	if (sd_root && sd_root[0]) {
-		char folder[512];
-		if (snprintf(folder, sizeof(folder), "%s/%s", sd_root, LOG_SUBDIR) < (int)sizeof(folder)) {
-			mkdir(folder, 0755);
-			if (snprintf(sd_log_path, sizeof(sd_log_path), "%s/%s", folder, LOG_FILE_NAME) >=
-				(int)sizeof(sd_log_path)) {
-				sd_log_path[0] = '\0';
+		snprintf(sd_root_saved, sizeof(sd_root_saved), "%s", sd_root);
+		char local_dir[416];
+		if (snprintf(local_dir, sizeof(local_dir), "%s/%s", sd_root, LOG_SUBDIR) < (int)sizeof(local_dir)) {
+			mkdir(local_dir, 0755);
+			if (snprintf(sd_logs_dir, sizeof(sd_logs_dir), "%s/%s", local_dir, LOG_DIR_NAME) < (int)sizeof(sd_logs_dir)) {
+				mkdir(sd_logs_dir, 0755);
+				update_daily_log_path();
+				prune_old_logs(sd_logs_dir, on_sd ? sd_log_path : NULL, atomic_load(&cfg_retention_days));
 			}
 		}
 	}
@@ -865,11 +1149,76 @@ static void logging_attach_sd_locked(const char *sd_root) {
 		return;
 	}
 
-	if (config_get_bool("system", "log_to_sd", false) && open_sd_log()) {
+	if (sd_logging_wanted_cached() && open_sd_log()) {
 		return;
 	}
 
 	open_null_log();
+}
+
+static void maybe_rollover_and_cap(void) {
+	if (getenv("SONIX_LOG") || !sd_logs_dir[0] || !sd_logging_wanted_cached()) {
+		return;
+	}
+	if (pthread_mutex_trylock(&log_lock) != 0) {
+		return;
+	}
+	if (usb_stream) {
+		pthread_mutex_unlock(&log_lock);
+		return;
+	}
+
+	char next_name[64];
+	int next_day = compute_daily_filename(next_name, sizeof(next_name));
+	bool day_changed = (next_day != current_log_day);
+
+	if (day_changed) {
+		update_daily_log_path();
+		daily_cap_hit = false;
+		daily_bytes_written = 0;
+		// Reopen directly without flushing through the queue (we ARE the writer thread).
+		FILE *file = fopen(sd_log_path, "ae");
+		if (file) {
+			setvbuf(file, NULL, _IOLBF, 0);
+			int fd = fileno(file);
+			if (fd >= 0 && dup2(fd, STDOUT_FILENO) >= 0 && dup2(fd, STDERR_FILENO) >= 0) {
+				if (active_stream && active_stream != file) {
+					fclose(active_stream);
+				}
+				active_stream = file;
+				synced_size = -1;
+				on_sd = true;
+				sd_log_errno = 0;
+			} else {
+				fclose(file);
+			}
+		}
+		prune_old_logs(sd_logs_dir, on_sd ? sd_log_path : NULL, atomic_load(&cfg_retention_days));
+		pthread_mutex_unlock(&log_lock);
+		return;
+	}
+
+	unsigned long cap =
+		atomic_load(&cfg_verbose_sd) ? LOG_VERBOSE_CAP_BYTES : LOG_AUTO_DAILY_CAP_BYTES;
+	if (on_sd && !daily_cap_hit && daily_bytes_written >= cap) {
+		daily_cap_hit = true;
+		FILE *sink = fopen("/dev/null", "we");
+		if (sink) {
+			setvbuf(sink, NULL, _IOLBF, 0);
+			int fd = fileno(sink);
+			if (fd >= 0 && dup2(fd, STDOUT_FILENO) >= 0 && dup2(fd, STDERR_FILENO) >= 0) {
+				if (active_stream && active_stream != sink) {
+					fclose(active_stream);
+				}
+				active_stream = sink;
+				synced_size = -1;
+				on_sd = false;
+			} else {
+				fclose(sink);
+			}
+		}
+	}
+	pthread_mutex_unlock(&log_lock);
 }
 
 void logging_attach_sd(const char *sd_root) {
@@ -920,6 +1269,11 @@ static void logging_resume_after_usb_locked(void) {
 	}
 
 	FILE *file = sd_log_path[0] ? fopen(sd_log_path, "ae") : NULL;
+	if (!file) {
+		sd_log_errno = sd_log_path[0] ? errno : 0;
+	} else {
+		sd_log_errno = 0;
+	}
 	if (file) {
 		// The held lines go in before the redirect, because draining closes
 		// the stream stdout is still pointing at.
@@ -956,29 +1310,60 @@ void logging_resume_after_usb(void) {
 	pthread_mutex_unlock(&log_lock);
 }
 
-static void logging_set_to_sd_locked(bool enabled) {
-	config_set_bool("system", "log_to_sd", enabled);
-	config_save();
-
-	if (enabled == on_sd) {
-		return;
-	}
-
-	if (enabled) {
+static void reconcile_sd_stream_locked(void) {
+	bool want = sd_logging_wanted_cached();
+	if (want && !on_sd) {
+		update_daily_log_path();
 		if (!open_sd_log()) {
-			open_null_log(); // no card, or it would not take the file
+			open_null_log();
 		}
 		return;
 	}
+	if (!want && on_sd) {
+		printf("log: card logging off\n");
+		fflush(stdout);
+		open_null_log();
+	}
+}
 
-	printf("log: card logging off\n");
-	fflush(stdout);
-	open_null_log();
+static void logging_set_to_sd_locked(bool enabled) {
+	config_set_bool("system", "log_to_sd", enabled);
+	config_save();
+	atomic_store(&cfg_verbose_sd, enabled);
+	reconcile_sd_stream_locked();
 }
 
 void logging_set_to_sd(bool enabled) {
 	pthread_mutex_lock(&log_lock);
 	logging_set_to_sd_locked(enabled);
+	pthread_mutex_unlock(&log_lock);
+}
+
+void logging_set_auto_daily(bool enabled) {
+	pthread_mutex_lock(&log_lock);
+	config_set_bool("system", "log_auto_daily", enabled);
+	config_save();
+	atomic_store(&cfg_auto_daily, enabled);
+	reconcile_sd_stream_locked();
+	pthread_mutex_unlock(&log_lock);
+}
+
+void logging_set_retention_days(int days) {
+	days = clamp_retention_days(days);
+	pthread_mutex_lock(&log_lock);
+	config_set_int("system", "log_retention_days", days);
+	config_save();
+	atomic_store(&cfg_retention_days, days);
+	if (sd_logs_dir[0]) {
+		prune_old_logs(sd_logs_dir, on_sd ? sd_log_path : NULL, days);
+	}
+	pthread_mutex_unlock(&log_lock);
+}
+
+void logging_refresh_mode(void) {
+	pthread_mutex_lock(&log_lock);
+	refresh_cached_config();
+	reconcile_sd_stream_locked();
 	pthread_mutex_unlock(&log_lock);
 }
 

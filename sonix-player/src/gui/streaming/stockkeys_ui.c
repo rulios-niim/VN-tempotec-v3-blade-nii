@@ -32,6 +32,7 @@
 static lv_obj_t *veil;
 static lv_obj_t *card;
 static lv_obj_t *title_label;
+static lv_obj_t *message_scroll;
 static lv_obj_t *message_label;
 static lv_obj_t *bar;
 static lv_obj_t *cancel_btn;
@@ -55,7 +56,13 @@ static bool has_custom_stock_url(void) {
 	return u && u[0] != '\0';
 }
 
-static void veil_cb(lv_event_t *e) { (void)e; }
+static void close_modal(void);
+
+static void veil_cb(lv_event_t *e) {
+	if (lv_event_get_target(e) == veil && stockkeys_state() != STOCKKEYS_RUNNING) {
+		close_modal();
+	}
+}
 
 static void cancel_cb(lv_event_t *e) {
 	(void)e;
@@ -86,6 +93,7 @@ static void ensure_modal(void) {
 	card = lv_obj_create(veil);
 	lv_obj_set_width(card, target_w);
 	lv_obj_set_height(card, LV_SIZE_CONTENT);
+	lv_obj_set_style_max_height(card, lv_pct(86), 0);
 	lv_obj_center(card);
 	lv_obj_add_style(card, &theme_style_card, 0);
 	lv_obj_set_style_radius(card, bp_pick(14, 18), 0);
@@ -94,6 +102,7 @@ static void ensure_modal(void) {
 	lv_obj_set_style_pad_all(card, bp_pick(12, 22), 0);
 	lv_obj_set_style_pad_gap(card, bp_pick(8, 14), 0);
 	lv_obj_set_scrollable(card, false);
+	lv_obj_set_event_bubble(card, false);
 	lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
 	lv_obj_set_flex_align(card, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
@@ -104,7 +113,19 @@ static void ensure_modal(void) {
 	lv_obj_set_style_text_font(title_label, bp_is_tempotec_v1() ? &font_ui_22 : &font_ui_26, 0);
 	lv_obj_set_style_text_align(title_label, LV_TEXT_ALIGN_CENTER, 0);
 
-	message_label = lv_label_create(card);
+	message_scroll = lv_obj_create(card);
+	lv_obj_set_width(message_scroll, lv_pct(100));
+	lv_obj_set_height(message_scroll, LV_SIZE_CONTENT);
+	lv_obj_set_style_max_height(message_scroll, bp_pick(140, 190), 0);
+	lv_obj_set_style_bg_opa(message_scroll, 0, 0);
+	lv_obj_set_style_border_width(message_scroll, 0, 0);
+	lv_obj_set_style_pad_all(message_scroll, 0, 0);
+	lv_obj_set_style_pad_right(message_scroll, 4, 0);
+	lv_obj_set_scrollable(message_scroll, true);
+	lv_obj_set_scroll_dir(message_scroll, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(message_scroll, LV_SCROLLBAR_MODE_AUTO);
+
+	message_label = lv_label_create(message_scroll);
 	lv_label_set_long_mode(message_label, LV_LABEL_LONG_WRAP);
 	lv_obj_set_width(message_label, lv_pct(100));
 	lv_obj_add_style(message_label, &theme_style_text_dim, 0);
@@ -293,6 +314,9 @@ static void start_setup_cb(lv_event_t *e) {
 	}
 
 	update_running_status();
+	if (message_scroll) {
+		lv_obj_scroll_to_y(message_scroll, 0, LV_ANIM_OFF);
+	}
 	lv_obj_set_hidden(veil, false);
 	lv_obj_move_foreground(veil);
 	if (!holding_screen) {

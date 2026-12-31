@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "src/gui/audio/eqpage.h"
 #include "src/gui/fonts/fonts.h"
 #include "src/gui/shell/settingsrow.h"
 #include "src/gui/shell/switcher.h"
@@ -13,6 +14,7 @@
 #include "src/system/audio/autoeq_out.h"
 #include "src/system/audio/eq.h"
 #include "src/system/core/lang.h"
+#include "src/system/device/power.h"
 
 lv_obj_t *eqoutputpage_screen;
 
@@ -110,6 +112,7 @@ static void toggle_cb(lv_event_t *e) {
 	(void)e;
 	autoeq_out_set_enabled(lv_obj_has_state(enable_sw, LV_STATE_CHECKED));
 	refresh_ui();
+	eqpage_refresh();
 }
 
 static void slot_cb(lv_event_t *e) {
@@ -130,12 +133,14 @@ static void slot_cb(lv_event_t *e) {
 		autoeq_out_apply(slot);
 	}
 	refresh_ui();
+	eqpage_refresh();
 }
 
 static void poll_cb(lv_timer_t *t) {
 	(void)t;
 	if (autoeq_out_poll()) {
 		toast_plain("output_eq_switched");
+		eqpage_refresh();
 		if (lv_screen_active() == eqoutputpage_screen) {
 			refresh_ui();
 		}
@@ -179,4 +184,5 @@ void eqoutputpage_init(gui_config_t *cfg) {
 	switcher_attach_back_gesture(eqoutputpage_screen);
 
 	poll_timer = lv_timer_create(poll_cb, 1000, NULL);
+	power_slow_in_standby(poll_timer, 3000);
 }

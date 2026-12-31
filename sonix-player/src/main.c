@@ -3,6 +3,7 @@
 #include "lvgl/src/indev/lv_indev_private.h"
 
 #include <dirent.h>
+#include <fcntl.h>
 #include <malloc.h>
 #include <poll.h>
 #include <sys/mman.h>
@@ -19,6 +20,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "src/gui/audio/dacpage.h"
 #include "src/gui/nowplaying/cover.h"
 #include "src/system/audio/waveform.h"
 #include "src/gui/board_profile.h"
@@ -49,6 +51,7 @@
 #include "src/system/device/factoryreset.h"
 #include "src/system/core/config.h"
 #include "src/system/core/lang.h"
+#include "src/system/device/opmode.h"
 #include "src/system/device/led.h"
 #include "src/system/audio/eq.h"
 #include "src/system/audio/headset.h"
@@ -250,6 +253,8 @@ static void sigint_handler(int sig) {
 // no business allocating.
 static char crash_text[512];
 static size_t crash_used;
+static char crash_log_path[512];
+static int crash_fd = -1;
 
 static void crash_keep(const char *text, size_t len) {
 	if (crash_used + len >= sizeof(crash_text)) {
@@ -262,11 +267,18 @@ static void crash_keep(const char *text, size_t len) {
 	crash_used += len;
 }
 
-static void write_raw(const char *text) {
-	size_t len = strlen(text);
+static void crash_write_fd(const char *text, size_t len) {
 	ssize_t ignored = write(STDERR_FILENO, text, len);
 	(void)ignored;
+	if (crash_fd >= 0) {
+		ignored = write(crash_fd, text, len);
+		(void)ignored;
+	}
 	crash_keep(text, len);
+}
+
+static void write_raw(const char *text) {
+	crash_write_fd(text, strlen(text));
 }
 
 // Writes an unsigned value as hex. Async-signal-safe: no snprintf, no malloc.
@@ -280,10 +292,7 @@ static void write_hex(unsigned long value) {
 	} while (value);
 	*--p = 'x';
 	*--p = '0';
-	size_t len = (size_t)(buf + sizeof(buf) - p);
-	ssize_t ignored = write(STDERR_FILENO, p, len);
-	(void)ignored;
-	crash_keep(p, len);
+	crash_write_fd(p, (size_t)(buf + sizeof(buf) - p));
 }
 
 // The same as a plain decimal. A pid in hex is a pid nobody can match against
@@ -295,10 +304,7 @@ static void write_dec(unsigned long value) {
 		*--p = (char)('0' + (value % 10));
 		value /= 10;
 	} while (value);
-	size_t len = (size_t)(buf + sizeof(buf) - p);
-	ssize_t ignored = write(STDERR_FILENO, p, len);
-	(void)ignored;
-	crash_keep(p, len);
+	crash_write_fd(p, (size_t)(buf + sizeof(buf) - p));
 }
 
 // ---------------------------------------------------------------------------
@@ -494,6 +500,10 @@ static void crash_handler(int sig, siginfo_t *info, void *context) {
 		break;
 	}
 
+	if (crash_log_path[0]) {
+		crash_fd = open(crash_log_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	}
+
 	write_raw("\n*** sonix_player crashed: ");
 	write_raw(name);
 	write_raw(" ***\n");
@@ -543,6 +553,11 @@ static void crash_handler(int sig, siginfo_t *info, void *context) {
 	// kernel had not written back. fsync + sync put the crash block on the
 	// card before anything else happens. Both are async-signal-safe.
 	fsync(STDERR_FILENO);
+	if (crash_fd >= 0) {
+		fsync(crash_fd);
+		close(crash_fd);
+		crash_fd = -1;
+	}
 	sync();
 
 	// The charger back on. The player is about to sit here doing nothing, and
@@ -970,6 +985,11 @@ static void terminate_handler(int sig, siginfo_t *info, void *context) {
 	library_scan_stop();
 
 	fsync(STDERR_FILENO);
+	if (crash_fd >= 0) {
+		fsync(crash_fd);
+		close(crash_fd);
+		crash_fd = -1;
+	}
 	sync();
 
 	signal(sig, SIG_DFL);
@@ -1654,13 +1674,15 @@ static void fb_pan_flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *
 	}
 
 	if (lv_display_flush_is_last(disp)) {
-		fb_var.yoffset = second_page ? fb_var.yres : 0;
-		if (ioctl(fb_fd, FBIOPAN_DISPLAY, &fb_var) < 0) {
-			// One warning, not one per frame.
-			static bool warned;
-			if (!warned) {
-				perror("fb: FBIOPAN_DISPLAY");
-				warned = true;
+		if (power_screen_is_on()) {
+			fb_var.yoffset = second_page ? fb_var.yres : 0;
+			if (ioctl(fb_fd, FBIOPAN_DISPLAY, &fb_var) < 0) {
+				// One warning, not one per frame.
+				static bool warned;
+				if (!warned) {
+					perror("fb: FBIOPAN_DISPLAY");
+					warned = true;
+				}
 			}
 		}
 	}
@@ -2647,10 +2669,15 @@ int main(int argc, char **argv) {
 		// database and with no message. The thumbnail cache falls back the
 		// same way.
 		const char *db_root = gui_cfg.sd_root_path;
+		snprintf(crash_log_path, sizeof(crash_log_path), "%s/.local/last_crash.log", db_root);
 		if (!storage_sd_writable()) {
 			db_root = "/tmp";
 			mkdir("/tmp/.local", 0755);
 			fprintf(stderr, "main: the card is read-only, so the databases live in /tmp for this session\n");
+		} else {
+			char local_dir[600];
+			snprintf(local_dir, sizeof(local_dir), "%s/.local", db_root);
+			mkdir(local_dir, 0755);
 		}
 
 		// Before the index opens, because the collation it registers reads it.
@@ -2658,7 +2685,13 @@ int main(int argc, char **argv) {
 
 		char db_path[600];
 		snprintf(db_path, sizeof(db_path), "%s/.local/library.db", db_root);
-		library_open(db_path);
+		if (!library_open(db_path) && strcmp(db_root, "/tmp") != 0) {
+			fprintf(stderr, "main: failed to open %s, falling back to /tmp/.local/library.db\n", db_path);
+			db_root = "/tmp";
+			mkdir("/tmp/.local", 0755);
+			snprintf(db_path, sizeof(db_path), "%s/.local/library.db", db_root);
+			library_open(db_path);
+		}
 		// The listening history's RAM side: nothing to read, just the counters
 		// the progress poll fills. Opened here with the index it is written
 		// into, so a session that plays before ever visiting the Stats page
@@ -2956,6 +2989,13 @@ int main(int argc, char **argv) {
 	// screen timeout is the Screen page's setting and comes from there.
 	powersettings_apply();
 	settings_apply_screen_off();
+
+	// Apply persisted special operating mode (Normal / Pure Offline / Pure USB DAC /
+	// Ultra Power Saver / Focus & Sleep).
+	opmode_init();
+	if (opmode_is_dac_locked()) {
+		switch_screen(dacpage_screen);
+	}
 
 #ifndef HOST_BUILD
 	// Bluetooth off. A firmware whose /etc/init.d/S80_bt_init has not been

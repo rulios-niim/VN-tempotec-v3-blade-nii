@@ -12,7 +12,7 @@
 
 import { publishedBuilds } from "./build-catalog.js";
 import { WEB_BUILD_HINT } from "./firmware-bundle.js";
-import { SonixWasmBackend } from "./wasm-runtime.js?v=38";
+import { SonixWasmBackend } from "./wasm-runtime.js?v=39";
 
 /* --------------------------------------------------------------------------
  * Fast RGB565 lookup tables
@@ -1603,7 +1603,7 @@ const EMU_I18N = {
 		mob_showcase: "Ảnh",
 		mob_guide: "H.dẫn",
 		mob_donate: "Ủng hộ",
-		showcase_hero_title: "✦ Trải nghiệm thực tế V3 Blade Nii 2.5.0",
+		showcase_hero_title: "✦ Trải nghiệm thực tế V3 Blade Nii 2.5.1",
 		showcase_hero_html: `<p class="showcase-hero-prose">Khám phá <strong>11 ảnh chụp màn hình thật 320×480</strong> trên <strong>TempoTec V3 Blaze</strong> — từ giao diện phát nhạc Aura xoay đĩa mượt mà, EQ 10 dải có Preset nhanh, USB DAC kép AK4493SEQ, kho Streaming trực tuyến đến giả lập GBA, Java J2ME &amp; thú cưng ảo Kanna. <strong>Bấm vào bất kỳ ảnh nào để phóng to!</strong></p>`,
 		showcase_cat_all: "Tất cả (11)",
 		showcase_cat_audio: "Âm thanh & Giao diện",
@@ -1674,14 +1674,19 @@ const EMU_I18N = {
 					<ul class="credits-list">
 						<li><strong>13 Player Themes:</strong> Standard, Waveform, Studio, Immersive, Poster, Album Art Max, Vinyl (đĩa xoay 30 FPS), Sticker, Aura (Sáng/Tối), Halo, CD Wave, Gallery, Punch — tự đồng bộ sang <strong>mini-player Trang chủ</strong> &amp; <strong>Màn hình chờ</strong>.</li>
 						<li><strong>Cá nhân hóa sâu:</strong> 6 theme hệ thống (gồm OLED &amp; Transparent), 13 ngôn ngữ (VI/EN…), <strong>Color Picker</strong> màu nhấn, <strong>7 ảnh nền có sẵn + bộ sưu tập vuốt xem trước</strong>, font mặc định <strong>Google Noto Sans + fallback Trung/Nhật/Hàn/Thái/Ả Rập</strong>, căn lề/giây/Âm lịch/chữ ký màn hình chính &amp; xoay màn hình <code>0°/90°/180°/270°</code>.</li>
-						<li><strong>Âm lịch Việt Nam (Plugin):</strong> lịch âm theo thuật toán Hồ Ngọc Đức (UTC+7), Can Chi, nổi bật Tết Nguyên Đán (Giao thừa &rarr; Mùng 3 nền đỏ chữ vàng) &amp; các ngày lễ Việt Nam, hiển thị trên màn hình chính.</li>
-						<li><strong>Trung tâm điều khiển 3 nút/trang:</strong> tên nút dài tự cuộn ngang; thẻ theo dõi <strong>RAM</strong>, <strong>microSD</strong>, <strong>nguồn phát</strong> &amp; các tiến trình <strong>chạy ngầm/nóng máy</strong> (Wi-Fi, BT, SonixLink, Truyền tệp, AirPlay, DLNA, Bộ thu BT, High Gain) để tắt nhanh 1 chạm.</li>
+						<li><strong>Âm lịch Việt Nam (Plugin ngoài):</strong> lịch âm truyền thống Việt Nam (UTC+7), Can Chi, nổi bật Tết Nguyên Đán (Giao thừa &rarr; Mùng 3 nền đỏ chữ vàng) &amp; các ngày lễ Việt Nam, tự làm mới mỗi <strong>1 giờ</strong> khi bật.</li>
+						<li><strong>Plugin ngoài Lazy (<code>/Plugins/</code>):</strong> mặc định nạp theo yêu cầu (<code>0 KB RAM</code> khi chưa mở) kèm công tắc Tự khởi động ưu tiên trên V3; có sẵn <strong>SD Photo Gallery</strong> (xem toàn bộ ảnh JPEG/PNG trên thẻ nhớ) đóng gói trong <code>V3_Blade_Nii_Plugins_Pack.zip</code>.</li>
+						<li><strong>Trung tâm điều khiển 3 nút/trang:</strong> tên nút dài tự cuộn ngang; thẻ theo dõi <strong>RAM</strong>, <strong>microSD</strong>, <strong>nguồn phát</strong>, các tiến trình <strong>chạy ngầm/nóng máy</strong> &amp; <strong>plugin ngoài đang chạy</strong> (chạm sẽ hỏi xác nhận trước khi dừng).</li>
+						<li><strong>Dạng lưới Thư viện 2 / 3 / 4 cột:</strong> tùy chọn số cột hiển thị cho cả Album và Thư mục trong <em>Cài đặt → Thư viện</em> hoặc trên SonixLink Web UI.</li>
+						<li><strong>5 Chế độ hoạt động đặc thù:</strong> <em>Bình thường</em>, <em>Chỉ nghe nhạc Offline</em> (tắt Wi-Fi/dịch vụ nhưng vẫn giữ Bluetooth cho tai nghe không dây, chọn 1 lần theme Standard nhẹ), <em>Chỉ USB DAC</em>, <em>Siêu tiết kiệm pin</em> (15s tắt màn, LED tắt) và <em>Tập trung &amp; Ngủ</em> — tự lưu &amp; khôi phục cấu hình cũ khi về Bình thường.</li>
+						<li><strong>Log xoay vòng theo ngày (Chế độ lập trình) &amp; Ổn định 30 FPS:</strong> mặc định <strong>tắt</strong> để không ghi thẻ nhớ/ROM; chỉ tự bật log gọn theo ngày tại <code>.local/logs/sonix_YYYY-MM-DD.log</code> khi mở <em>Chế độ nhà phát triển</em> (tự xóa sau 2 ngày). Giữ nguyên đĩa xoay <strong>30 FPS mượt mà kèm khử răng cưa &amp; bóng đổ Aura</strong> cùng các bản vá ổn định USB/FB/Wi-Fi/WebUI.</li>
+						<li><strong>Màn hình cập nhật FW toàn màn hình:</strong> tách riêng khỏi popup cũ — 2 nút kiểm tra OTA / Thẻ SD đặt giữa màn hình, release notes dài hiển thị tràn khung cuộn dọc mượt mà kèm nút <em>Cập nhật</em> / <em>Quay lại</em> ghim cố định ở dưới.</li>
 					</ul>
 				</div>
 				<div class="feature-group">
 					<h3 class="feature-group-title">📱 SonixLink qua Web UI (Điều khiển từ xa <code>:7800</code>)</h3>
 					<ul class="credits-list">
-						<li><strong>Quản trị toàn diện trên điện thoại/PC:</strong> đồng bộ đủ 13 theme Player + ảnh bìa bài hát, chỉnh DAC/MSEB/EQ/PEQ, quản lý <strong>Phông chữ &amp; Ảnh nền</strong>, <strong>lọc tệp &amp; lối tắt thư mục</strong> (Nhạc/Games/Fonts/bg/Pets/Ebook), màn hình chính, plugin &amp; xem log trực tiếp.</li>
+						<li><strong>Quản trị toàn diện trên điện thoại/PC:</strong> đồng bộ đủ 13 theme Player + ảnh bìa bài hát, ưu tiên điều khiển <strong>USB DAC</strong> (bật/tắt chế độ DAC, trạng thái PCM/DSD, độ trễ thấp 46ms), <strong>gán preset Auto-EQ theo từng cổng ra</strong>, chỉnh lưới <strong>2/3/4 cột</strong>, quản lý <strong>Plugin ngoài</strong>, <strong>Phông chữ &amp; Ảnh nền</strong>, <strong>lọc tệp &amp; lối tắt thư mục</strong> &amp; xem log trực tiếp.</li>
 						<li><strong>Tối ưu iPhone (Safari PWA):</strong> hiển thị địa chỉ IP &amp; mã QR ngay trên máy V3, thêm vào màn hình chính dùng như app gốc mà không cần app rời.</li>
 						<li><strong>An toàn trên Wi-Fi công cộng:</strong> mặc định khóa ở chế độ <strong>Chỉ xem</strong>, muốn thay đổi phải bật <em>Cho phép điều khiển qua Web</em> trên V3 và nhập mã 6 ký tự ngẫu nhiên (tự khóa 60s nếu sai 5 lần).</li>
 					</ul>
@@ -1721,22 +1726,28 @@ const EMU_I18N = {
 			</div>`,
 		guide_install_title: "Cài đặt, Cập nhật OTA & Khôi phục",
 		guide_install_html: `
-			<h3 class="guide-subhead">1. Tự chuẩn bị firmware gốc (khi tự build)</h3>
+			<h3 class="guide-subhead">1. Cách lấy &amp; lưu firmware gốc v1.3 (khi tự build / trích khóa)</h3>
 			<ol class="guide-steps">
-				<li>Kho mã nguồn <strong>không phát tán FW gốc</strong> và <strong>không ghép sẵn khóa Tidal/Qobuz</strong>.</li>
-				<li>Tải bản gốc <strong>v1.3</strong> cho đúng <strong>TempoTec V3 Blaze</strong> từ trang hỗ trợ chính thức của TempoTec, đổi tên thành <code>v3_analog_2025.upt.stock</code>.</li>
-				<li>Kiểm tra SHA-256 phải khớp: <code>5aa1bf262e9241737086076eef0f238e54e75ae226fa0c845d126de11ac01e95</code>.</li>
+				<li>Kho mã nguồn <strong>không phát tán FW gốc</strong> và <strong>không ghép sẵn khóa Tidal/Qobuz</strong>. Hiện trang chủ TempoTec chỉ đăng bản <strong>v1.2</strong>, còn bản <strong>v1.3</strong> được trả về qua OTA.</li>
+				<li>Tải đúng <strong>"TempoTec V3 Blaze Firmware V1.2"</strong> tại <a href="https://www.tempotec.net/pages/firmware-download" target="_blank" rel="noopener">trang firmware TempoTec</a> (KHÔNG chọn bản <code>V3 V1.0</code> thường).</li>
+				<li>Chép <code>v3_analog_2025.upt</code> (bản v1.2) vào gốc thẻ nhớ microSD, rồi cài qua <strong>Cài đặt → Hệ thống → Cập nhật firmware → Từ thẻ SD</strong> <em>(bỏ qua nếu máy đang ở sẵn v1.2 gốc)</em>.</li>
+				<li>Kết nối Wi-Fi cho máy, vào <strong>Cài đặt → Hệ thống → Cập nhật firmware → Cập nhật OTA</strong> để server TempoTec tải về gói <strong>firmware gốc v1.3</strong> (<code>v3_analog_2025.upt</code>).</li>
+				<li><strong>Lưu lại file v1.3 ngay:</strong> chép file <code>v3_analog_2025.upt</code> vừa tải từ thẻ nhớ sang máy tính/dự phòng (hủy/tạm dừng trước khi máy tự reboot hoặc chép ngay sau khi tải xong trước khi bị xóa), đổi tên bản sao thành <code>v3_analog_2025.upt.stock</code>.</li>
+				<li>Kiểm tra mã SHA-256 phải khớp bản v1.3: <code>5aa1bf262e9241737086076eef0f238e54e75ae226fa0c845d126de11ac01e95</code>.</li>
 			</ol>
 			<h3 class="guide-subhead">2. Cài đặt bản build sẵn từ GitHub Releases</h3>
 			<ol class="guide-steps">
+				<li><strong>Chuyển từ FW mod khác:</strong> khuyên nên quay về FW gốc <strong>v1.3</strong> (hoặc đặt lại <code>/data</code>) trước khi flash, vì file <code>.upt</code> chỉ ghi đè kernel chính + rootfs còn <code>/data</code> và <code>.local/</code> vẫn giữ lại nên có thể xung đột.</li>
 				<li>Tải <code>v3_analog_2025.upt</code> (và kiểm tra <code>v3_analog_2025_md5.txt</code>) tại mục <a href="https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases" target="_blank" rel="noopener">Releases</a>.</li>
 				<li>Chép file vào <strong>thư mục gốc</strong> thẻ nhớ microSD (FAT32 / exFAT), đảm bảo pin máy <strong>≥ 50%</strong>.</li>
 				<li>Vào <strong>Cài đặt → Cập nhật hệ thống → Chọn file .upt trên thẻ nhớ</strong> và chờ máy tự nạp (~2–3 phút).</li>
 			</ol>
-			<h3 class="guide-subhead">3. Cập nhật OTA &amp; Khôi phục về gốc</h3>
+			<h3 class="guide-subhead">3. Cập nhật OTA, Khôi phục về gốc &amp; Cứu máy (Recovery)</h3>
 			<ul class="guide-steps">
 				<li><strong>OTA qua Wi-Fi:</strong> sau khi cài V3 Blade Nii, vào <strong>Cài đặt → Cập nhật hệ thống → Cập nhật OTA</strong> để máy tự kiểm tra bản mới nhất từ repo này.</li>
-				<li><strong>Về firmware gốc:</strong> đổi tên bản backup gốc thành <code>v3_analog_2025.upt</code>, chép vào gốc thẻ nhớ và cập nhật lại.</li>
+				<li><strong>Về firmware gốc:</strong> chép firmware gốc vào gốc thẻ nhớ với tên <code>v3_analog_2025.upt</code> rồi vào <strong>Cài đặt → Hệ thống → Cập nhật firmware → Từ thẻ SD</strong> (bản v1.2 tại <a href="https://www.tempotec.net/pages/firmware-download" target="_blank" rel="noopener">trang firmware TempoTec</a>, không phải <code>V3 V1.0</code>; v1.3 cập nhật OTA từ đó).</li>
+				<li><strong>Nếu máy không khởi động được:</strong> tắt hẳn máy, giữ đồng thời <strong>Power + Bài trước (Previous track)</strong> qua khỏi logo TempoTec cho đến khi updater hiện ra.</li>
+				<li><strong>Lưu ý:</strong> file <code>v3_analog_2025.upt</code> hợp lệ ở gốc thẻ nhớ sẽ <strong>tự động flash ngay mà không hỏi</strong>. Gói <code>.upt</code> chỉ ghi <strong>kernel chính và rootfs</strong>; bootloader và recovery không bao giờ bị động tới.</li>
 			</ul>`,
 		guide_usage_title: "Hướng dẫn sử dụng chi tiết từng tính năng",
 		guide_usage_html: `
@@ -1754,10 +1765,13 @@ const EMU_I18N = {
 				<li>Mở <code>http://&lt;IP-V3&gt;:7800</code> (hoặc quét QR). Trên iPhone, bấm <em>Chia sẻ → Thêm vào màn hình chính</em> để dùng như app.</li>
 				<li>Mặc định Web UI ở chế độ <strong>Chỉ xem</strong> để an toàn. Muốn chỉnh nhạc, DAC, MSEB, EQ/PEQ, upload file… hãy bật <strong>Cho phép điều khiển qua Web</strong> trên V3 rồi nhập mã 6 ký tự.</li>
 			</ol>
-			<h3 class="guide-subhead">3. Đăng nhập &amp; sử dụng YouTube Music</h3>
+			<h3 class="guide-subhead">3. Đăng nhập &amp; sử dụng YouTube Music (mẹo giữ phiên lâu)</h3>
 			<ol class="guide-steps">
-				<li>Trên trình duyệt máy tính, đăng nhập <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a> rồi xuất cookie dạng <code>cookies.txt</code> (Netscape) hoặc sao chép chuỗi header <code>Cookie:</code>.</li>
-				<li>Mở <strong>SonixLink Web UI → YouTube Music</strong>, dán nội dung cookie và lưu lại (lưu trực tiếp vào máy V3).</li>
+				<li>Mở <strong>Cửa sổ Ẩn danh (Incognito / Private)</strong> trên máy tính — <em>tránh dùng trình duyệt chính đang mở YouTube hàng ngày vì PC sẽ tự xoay mã <code>__Secure-1PSIDTS</code> làm V3 hết phiên sau 10–20 phút</em>.</li>
+				<li>Đăng nhập <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a> trong cửa sổ ẩn danh đó.</li>
+				<li>Chuyển tab sang <code>https://www.youtube.com/robots.txt</code>, dùng tiện ích <strong>Get cookies.txt LOCALLY</strong> xuất <code>cookies.txt</code> cho domain <code>youtube.com</code> (hoặc sao chép header <code>Cookie:</code>).</li>
+				<li>Mở <strong>SonixLink Web UI → YouTube Music</strong>, nạp file <code>cookies.txt</code> hoặc dán chuỗi Cookie rồi bấm lưu.</li>
+				<li><strong>Đóng ngay cửa sổ ẩn danh (tuyệt đối KHÔNG bấm Đăng xuất / Sign out!).</strong> V3 Blade Nii sẽ tự khử trùng lặp cookie và tự động cập nhật <code>Set-Cookie</code> xoay vòng từ Google để phiên sống bền lâu.</li>
 				<li>Trên V3, bấm <strong>Kiểm tra phiên đăng nhập</strong> để xác nhận ngày giờ máy chuẩn và cookie hợp lệ. Nếu bài hát tải lâu, bấm nút <strong>Hủy</strong> để tránh treo.</li>
 			</ol>
 			<h3 class="guide-subhead">4. Thiết lập Tidal &amp; Qobuz từ firmware gốc (<code>v3_analog_2025.upt.stock</code>)</h3>
@@ -1809,6 +1823,14 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 				<li><strong>Ảnh nền:</strong> sẵn 7 ảnh nền <code>320×480</code> tự chép vào <code>/bg/</code> (xóa thoải mái), vuốt trái/phải xem trước trong <em>Cài đặt → Ảnh nền</em> hoặc tải lên qua SonixLink Web UI.</li>
 				<li><strong>Phông chữ:</strong> mặc định <strong>Google Noto Sans</strong> (kèm fallback CJK/Hàn/Thái/Ả Rập); chép <code>.ttf/.otf</code> vào <code>/Fonts/</code> hoặc tải lên qua SonixLink Web UI.</li>
 				<li><strong>PEQ &amp; Theme:</strong> chép file AutoEq/APO <code>.txt</code> vào <code>/PEQ/</code>, bộ theme/icon vào <code>/Themes/</code>.</li>
+			</ul>
+			<h3 class="guide-subhead">9. Nhiệt độ, Pin &amp; Lưu ý dùng nhiều tính năng cùng lúc</h3>
+			<ul class="guide-steps">
+				<li><strong>Phần cứng DAC đôi:</strong> nghe qua <strong>4.4mm BAL + High Gain</strong> hoặc phát <strong>DSD / Hi-Res 352.8–384 kHz</strong> sẽ làm máy ấm tự nhiên (35–42 °C). Tránh vừa sạc vừa nghe ở âm lượng lớn; dùng nút <em>Ngắt sạc khi làm USB DAC</em> hoặc đặt <em>Giới hạn sạc</em>.</li>
+				<li><strong>Wi-Fi &amp; Dịch vụ chạy ngầm:</strong> bật đồng thời <strong>SonixLink / Truyền tệp / AirPlay / DLNA / Streaming</strong> hoặc dùng <strong>Bluetooth LDAC + Wi-Fi</strong> cùng lúc (chung chip 2.4 GHz) sẽ làm máy nóng rõ rệt và hao pin nhanh hơn.</li>
+				<li><strong>DSP, Đồ họa &amp; Giả lập:</strong> xếp chồng <strong>PEQ + MSEB + EQ 10 dải + Soundfield + Crossfeed</strong>, bật sáng màn hình chạy <strong>đĩa xoay 30 FPS / VU Meter / Spectrum</strong>, hoặc chơi <strong>GBA/GB/J2ME</strong> sẽ tăng tải CPU đơn nhân. Khi tắt màn hình, các timer đồ họa đều tự tạm dừng (<code>0% CPU</code>).</li>
+				<li><strong>Plugin &amp; Log:</strong> nên để plugin ngoài ở chế độ <strong>Lazy</strong> (chỉ chạy khi mở) thay vì <em>Autostart</em>. Ghi log thẻ nhớ đã <strong>tắt mặc định</strong>, chỉ bật khi mở Chế độ nhà phát triển.</li>
+				<li><strong>Giữ máy mát nhanh:</strong> mở <strong>Trung tâm điều khiển → Chạy ngầm / Nguồn gây nóng</strong> để tắt nhanh dịch vụ, hoặc chuyển sang <strong>Chế độ hoạt động → Chỉ nghe nhạc offline / Siêu tiết kiệm pin</strong>.</li>
 			</ul>`,
 		guide_sd_title: "Cấu trúc thư mục thẻ nhớ microSD",
 		guide_sd_html: `
@@ -1855,15 +1877,15 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 				<li><strong>Cập nhật OTA tự động:</strong> đọc release mới nhất từ <code>rulios-niim/VN-tempotec-v3-blade-nii</code></li>
 				<li><strong>Thành phần tích hợp:</strong> LVGL 9.6 · gpSP (GBA) · Gearboy (GB/GBC) · nano_j2me (Java J2ME) · FFmpeg/Opus/FLAC/DSD</li>
 			</ul>`,
-		notices_title: "Cảnh báo, Lưu ý & Tuyên bố miễn trừ trách nhiệm",
+		notices_title: "Cảnh báo & Miễn trừ trách nhiệm",
 		notices_body_html: `
 			<div class="notice-box notice-warn">
 				<strong>⚠️ CHỈ dành cho đúng model TempoTec V3 Blaze (V3_ANALOG_2025)</strong>
-				Bản firmware này chỉ được xây dựng, kiểm thử và sử dụng trên duy nhất <strong>TempoTec V3 Blaze</strong>.
-				<strong>TUYỆT ĐỐI KHÔNG</strong> flash lên TempoTec V1, V3 thường hoặc bất kỳ thiết bị nào khác để tránh hỏng máy (brick).
+				Bản firmware này chỉ dành riêng cho <strong>TempoTec V3 Blaze</strong>.
+				<strong>TUYỆT ĐỐI KHÔNG</strong> cài lên TempoTec V1, V3 bản thường hay bất kỳ máy nghe nhạc nào khác để tránh hỏng máy (brick).
 			</div>
 			<div class="notice-box notice-warn">
-				<strong>⚠️ Tuyên bố miễn trừ trách nhiệm &amp; Sao lưu bắt buộc</strong>
+				<strong>⚠️ Lưu ý &amp; Miễn trừ trách nhiệm</strong>
 				Đây là phiên bản <strong>mod cá nhân</strong> theo nhu cầu sử dụng riêng và vẫn có thể phát sinh lỗi ngoài ý muốn.
 				Hãy đọc kỹ hướng dẫn, luôn giữ bản sao lưu đầy đủ firmware gốc (<code>v3_analog_2025.upt</code>) cùng dữ liệu thẻ nhớ microSD, đảm bảo pin ≥ 50% trước khi cập nhật.
 				Người dùng tự chịu mọi rủi ro khi cài đặt firmware tùy biến.
@@ -2047,7 +2069,7 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 		mob_showcase: "Gallery",
 		mob_guide: "Guide",
 		mob_donate: "Donate",
-		showcase_hero_title: "✦ V3 Blade Nii 2.5.0 in Action",
+		showcase_hero_title: "✦ V3 Blade Nii 2.5.1 in Action",
 		showcase_hero_html: `<p class="showcase-hero-prose">Explore <strong>11 real 320×480 screenshots</strong> captured on <strong>TempoTec V3 Blaze</strong> — featuring the Aura spinning-disc player, 10-band EQ with 1-tap presets, Dual AK4493SEQ USB DAC mode, online streaming hub, GBA &amp; Java J2ME emulators, mini-games, and virtual pet Kanna. <strong>Click any screenshot to zoom in!</strong></p>`,
 		showcase_cat_all: "All (11)",
 		showcase_cat_audio: "Audio & UI",
@@ -2118,14 +2140,19 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 					<ul class="credits-list">
 						<li><strong>13 Player Themes:</strong> Standard, Waveform, Studio, Immersive, Poster, Album Art Max, Vinyl (30 FPS spin), Sticker, Aura (Light/Dark), Halo, CD Wave, Gallery, Punch — synced to the <strong>Home mini-player</strong> &amp; <strong>Lock Screen</strong>.</li>
 						<li><strong>Customization:</strong> 6 system themes (incl. OLED &amp; Transparent), 13 languages, accent <strong>Color Picker</strong>, <strong>7 built-in wallpapers + swipe preview gallery</strong>, default <strong>Google Noto Sans + CJK/KR/TH/AR fallback</strong>, Home Screen align/seconds/lunar/signature &amp; <code>0°/90°/180°/270°</code> rotation.</li>
-						<li><strong>Vietnamese Lunar Calendar (Plugin):</strong> Ho Ngoc Duc UTC+7 lunar calculation, Can Chi, red/gold Tet highlight (Eve &rarr; Day 3) &amp; holidays, integrated with the Home Screen.</li>
-						<li><strong>3-Button Control Centre:</strong> auto-scrolling labels underneath; monitors <strong>RAM</strong>, <strong>microSD</strong>, <strong>active source</strong> &amp; running <strong>background heat sources</strong> (Wi-Fi, BT, SonixLink, Transfer, AirPlay, DLNA, BT RX, High Gain) for 1-tap toggle off.</li>
+						<li><strong>Vietnamese Lunar Calendar (External Plugin):</strong> Traditional Vietnamese UTC+7 lunar calendar, Can Chi, red/gold Tet highlight (Eve &rarr; Day 3) &amp; holidays, refreshing every <strong>1 hour</strong> when active.</li>
+						<li><strong>Lazy External Plugins (<code>/Plugins/</code>):</strong> on-demand loading by default (<code>0 KB RAM</code> until opened) with per-plugin Autostart override on V3; includes <strong>SD Photo Gallery</strong> (browse all JPEG/PNG photos on microSD) auto-packed in <code>V3_Blade_Nii_Plugins_Pack.zip</code>.</li>
+						<li><strong>3-Button Control Centre:</strong> auto-scrolling labels underneath; monitors <strong>RAM</strong>, <strong>microSD</strong>, <strong>active source</strong>, running <strong>background heat sources</strong> &amp; <strong>active external plugins</strong> (tapping asks for confirmation before stopping).</li>
+						<li><strong>Library Grid (2 / 3 / 4 Columns):</strong> choose 2, 3, or 4 columns for both Album and Folder grids in <em>Settings → Library</em> or SonixLink Web UI.</li>
+						<li><strong>5 Special Operating Modes:</strong> <em>Normal</em>, <em>Pure Offline Music</em> (Wi-Fi/services off while keeping Bluetooth available, one-time Standard player switch), <em>Pure USB DAC</em>, <em>Ultra Power Saver</em> (15s timeout, LED off), and <em>Focus &amp; Sleep</em> — automatically snapshots and restores your Normal settings.</li>
+						<li><strong>Daily Auto-Rotating Logs (Dev Mode Only) &amp; Smooth 30 FPS:</strong> <strong>OFF by default</strong> (zero continuous SD/ROM writes); auto-enables lightweight logs at <code>.local/logs/sonix_YYYY-MM-DD.log</code> only when <em>Developer Mode</em> is unlocked (auto-deletes after 2 days). Preserves smooth <strong>30 FPS disc spin with AA &amp; Aura shadow</strong> alongside USB/FB/Wi-Fi/WebUI stability hardening.</li>
+						<li><strong>Dedicated Full-Screen Firmware Updater:</strong> replaces the small popup with centered OTA / SD buttons, full-height scrollable release notes, and pinned <em>Update</em> / <em>Back</em> buttons at the bottom.</li>
 					</ul>
 				</div>
 				<div class="feature-group">
 					<h3 class="feature-group-title">📱 SonixLink Web UI (Remote Control Hub <code>:7800</code>)</h3>
 					<ul class="credits-list">
-						<li><strong>Full browser control:</strong> synced 13 Player Themes + album cover art, DAC/MSEB/EQ/PEQ tuning, <strong>Font &amp; Wallpaper Managers</strong>, <strong>file filters &amp; quick folder shortcuts</strong>, Home Screen settings, plugin toggles &amp; live logs.</li>
+						<li><strong>Full browser control:</strong> synced 13 Player Themes + album cover art, <strong>USB DAC</strong> controls (mode toggle, live PCM/DSD badge, 46ms Low Latency), <strong>per-output Auto-EQ bindings</strong>, <strong>2/3/4-column Library Grid</strong>, <strong>External SD Plugin manager</strong>, <strong>Font &amp; Wallpaper Managers</strong>, <strong>file filters &amp; quick folder shortcuts</strong>, Home Screen settings &amp; live logs.</li>
 						<li><strong>iPhone Safari PWA ready:</strong> displays IP address &amp; QR code directly on V3; add to Home Screen for an app-like experience without extra installs.</li>
 						<li><strong>Public Wi-Fi protection:</strong> defaults to <strong>Read-Only</strong> mode; requires enabling <em>Allow Web Control</em> on V3 plus a random 6-char pairing PIN (60s lockout after 5 wrong tries).</li>
 					</ul>
@@ -2165,22 +2192,28 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 			</div>`,
 		guide_install_title: "Install, OTA Updates & Restore",
 		guide_install_html: `
-			<h3 class="guide-subhead">1. Obtain Stock Firmware (if building yourself)</h3>
+			<h3 class="guide-subhead">1. How to Obtain &amp; Save Stock Firmware v1.3 (for Building / Keys)</h3>
 			<ol class="guide-steps">
-				<li>This repo distributes <strong>no stock firmware</strong> and <strong>no proprietary Tidal/Qobuz keys</strong>.</li>
-				<li>Download official <strong>v1.3</strong> stock firmware for <strong>TempoTec V3 Blaze</strong> from TempoTec's official support page and rename it to <code>v3_analog_2025.upt.stock</code>.</li>
-				<li>Verify SHA-256 matches: <code>5aa1bf262e9241737086076eef0f238e54e75ae226fa0c845d126de11ac01e95</code>.</li>
+				<li>This repo distributes <strong>no stock firmware</strong> and <strong>no proprietary Tidal/Qobuz keys</strong>. TempoTec's site only hosts <strong>v1.2</strong> directly and delivers <strong>v1.3</strong> over the air (OTA).</li>
+				<li>Download <strong>"TempoTec V3 Blaze Firmware V1.2"</strong> from <a href="https://www.tempotec.net/pages/firmware-download" target="_blank" rel="noopener">TempoTec's firmware page</a> (NOT the regular <code>V3 V1.0</code>).</li>
+				<li>Copy the v1.2 <code>v3_analog_2025.upt</code> to the root of your microSD card and install it via <strong>Settings → System → Update firmware → From SD card</strong> <em>(skip if your device is already on official v1.2)</em>.</li>
+				<li>Connect to Wi-Fi, then open <strong>Settings → System → Update firmware → OTA Update</strong> so TempoTec's server downloads the <strong>official v1.3</strong> package (<code>v3_analog_2025.upt</code>) onto your card.</li>
+				<li><strong>Back up v1.3 immediately:</strong> copy that downloaded <code>v3_analog_2025.upt</code> to your PC/backup storage (pause/cancel before reboot or copy it off right after download before it gets cleared) and rename the copy to <code>v3_analog_2025.upt.stock</code>.</li>
+				<li>Verify SHA-256 matches v1.3: <code>5aa1bf262e9241737086076eef0f238e54e75ae226fa0c845d126de11ac01e95</code>.</li>
 			</ol>
 			<h3 class="guide-subhead">2. Install from GitHub Releases</h3>
 			<ol class="guide-steps">
+				<li><strong>Coming from another mod:</strong> returning to clean official <strong>v1.3</strong> (or resetting <code>/data</code>) first is recommended — a <code>.upt</code> only overwrites the main kernel + rootfs while <code>/data</code> and <code>.local/</code> persist and can conflict.</li>
 				<li>Download <code>v3_analog_2025.upt</code> (and check <code>v3_analog_2025_md5.txt</code>) on <a href="https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases" target="_blank" rel="noopener">Releases</a>.</li>
 				<li>Copy it to the <strong>root</strong> of your microSD card (FAT32 / exFAT) and ensure battery <strong>≥ 50%</strong>.</li>
 				<li>Open <strong>Settings → System Update → Choose .upt from microSD</strong> and wait ~2–3 min for Recovery to finish.</li>
 			</ol>
-			<h3 class="guide-subhead">3. OTA &amp; Stock Restore</h3>
+			<h3 class="guide-subhead">3. OTA Updates, Going Back to Stock &amp; Recovery</h3>
 			<ul class="guide-steps">
 				<li><strong>Wi-Fi OTA:</strong> open <strong>Settings → System Update → OTA Update</strong> to pull the latest release directly from this repository.</li>
-				<li><strong>Restore stock:</strong> rename your backup to <code>v3_analog_2025.upt</code>, place it at card root, and run System Update again.</li>
+				<li><strong>Back to stock:</strong> put the official firmware in the card root as <code>v3_analog_2025.upt</code> and install it from <strong>Settings → System → Update firmware → From SD card</strong> (v1.2 is on <a href="https://www.tempotec.net/pages/firmware-download" target="_blank" rel="noopener">TempoTec's firmware page</a>, not <code>V3 V1.0</code>; v1.3 comes via OTA from there).</li>
+				<li><strong>If the player does not boot:</strong> with the player off, hold <strong>Power + Previous track</strong> past the TempoTec logo until the updater appears.</li>
+				<li><strong>Important:</strong> a valid <code>v3_analog_2025.upt</code> in the card root is <strong>flashed automatically without asking</strong>, so check which file is there first. The image only writes the <strong>main kernel and rootfs</strong>; the bootloader and recovery system are never touched.</li>
 			</ul>`,
 		guide_usage_title: "Detailed Feature Usage Guide",
 		guide_usage_html: `
@@ -2198,10 +2231,13 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 				<li>Open <code>http://&lt;V3-IP&gt;:7800</code> (on iPhone Safari, tap <em>Share → Add to Home Screen</em> for PWA mode).</li>
 				<li>Web UI defaults to <strong>Read-Only</strong>. Toggle <strong>Allow Web Control</strong> on V3 and enter the 6-char PIN to unlock DAC/EQ/MSEB/file changes.</li>
 			</ol>
-			<h3 class="guide-subhead">3. YouTube Music Login &amp; Playback</h3>
+			<h3 class="guide-subhead">3. YouTube Music Login &amp; Playback (Long-Lived Session)</h3>
 			<ol class="guide-steps">
-				<li>Sign in to <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a> on your desktop browser and export <code>cookies.txt</code> (Netscape) or copy your <code>Cookie:</code> header.</li>
-				<li>In <strong>SonixLink Web UI → YouTube Music</strong>, paste and save the cookie directly onto the V3.</li>
+				<li>Open a new <strong>Incognito / Private window</strong> on your desktop — <em>do not export from your everyday browser tab, as Google rotates <code>__Secure-1PSIDTS</code> every 10–20 minutes and invalidates the V3 copy</em>.</li>
+				<li>Sign in to <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a> inside that Incognito window.</li>
+				<li>Navigate that tab to <code>https://www.youtube.com/robots.txt</code> and export <code>cookies.txt</code> (Netscape format) for <code>youtube.com</code> using <strong>Get cookies.txt LOCALLY</strong> (or copy the <code>Cookie:</code> header).</li>
+				<li>Open <strong>SonixLink Web UI → YouTube Music</strong>, upload <code>cookies.txt</code> or paste the cookie, and save it to V3.</li>
+				<li><strong>Close the Incognito window immediately — do NOT click Sign out!</strong> V3 Blade Nii deduplicates imported cookies and automatically persists rotated <code>Set-Cookie</code> tokens from Google.</li>
 				<li>Tap <strong>Verify session</strong> on V3 to check device clock and cookie validity. Use the <strong>Cancel</strong> button if a track takes too long to buffer.</li>
 			</ol>
 			<h3 class="guide-subhead">4. Tidal &amp; Qobuz Setup from Stock Firmware (<code>v3_analog_2025.upt.stock</code>)</h3>
@@ -2253,6 +2289,14 @@ scale=2          # optional pixel scale multiplier (1–6)</pre>
 				<li><strong>Wallpapers:</strong> 7 built-in <code>320×480</code> wallpapers auto-seeded to <code>/bg/</code> (deletable), swipe preview gallery on device, or upload via SonixLink Web UI.</li>
 				<li><strong>Fonts:</strong> defaults to <strong>Google Noto Sans</strong> (with CJK/KR/TH/AR fallback); copy <code>.ttf/.otf</code> to <code>/Fonts/</code> or upload via SonixLink Web UI.</li>
 				<li><strong>PEQ &amp; Themes:</strong> copy AutoEq/APO <code>.txt</code> files into <code>/PEQ/</code> and custom themes/icons into <code>/Themes/</code>.</li>
+			</ul>
+			<h3 class="guide-subhead">9. Thermal, Battery &amp; Multi-Feature Resource Tips</h3>
+			<ul class="guide-steps">
+				<li><strong>Dual AK4493SEQ Hardware:</strong> driving demanding IEMs/headphones on <strong>4.4mm BAL + High Gain</strong> or playing <strong>DSD / 352.8–384 kHz PCM</strong> naturally warms the body (35–42 °C). Avoid charging while listening at high load; use <em>USB DAC Charge-Off</em> or <em>Charge Limit</em>.</li>
+				<li><strong>Wi-Fi &amp; Background Services:</strong> running <strong>SonixLink / Transfer / AirPlay / DLNA / Streaming</strong> or combining <strong>Bluetooth LDAC + Wi-Fi</strong> (shared 2.4 GHz chip) noticeably raises chassis warmth and battery drain.</li>
+				<li><strong>DSP, Visuals &amp; Emulators:</strong> stacking <strong>PEQ + MSEB + 10-band EQ + Soundfield + Crossfeed</strong>, keeping the screen on with <strong>30 FPS spinning art / VU Meter / Spectrum</strong>, or playing <strong>GBA/GB/J2ME</strong> increases single-core CPU load. Turning the screen off pauses UI/animation timers automatically (<code>0% CPU</code>).</li>
+				<li><strong>Plugins &amp; Logs:</strong> keep external SD plugins in <strong>Lazy</strong> mode (on-demand) instead of <em>Autostart</em>. microSD logging is <strong>OFF by default</strong> unless Developer Mode is unlocked.</li>
+				<li><strong>Stay cool fast:</strong> swipe up to <strong>Control Centre → Background / Heat sources</strong> to toggle off warm services, or switch to <strong>Operating Mode → Pure Offline Music / Ultra Power Saver</strong>.</li>
 			</ul>`,
 		guide_sd_title: "microSD Card Folder Layout",
 		guide_sd_html: `
@@ -2330,12 +2374,18 @@ scale=2          # optional pixel scale multiplier (1–6)</pre>
 	},
 };
 
-let emuLang = localStorage.getItem("v3_emu_lang") === "en" ? "en" : "vi";
+const urlLangParam = new URLSearchParams(location.search).get("lang");
+const savedEmuLang = localStorage.getItem("v3_emu_lang");
+let emuLang = (urlLangParam === "vi" || urlLangParam === "en")
+	? urlLangParam
+	: (savedEmuLang === "vi" || savedEmuLang === "en")
+		? savedEmuLang
+		: "en";
 let fwStatus = { building: false, status: "idle", error: "", stockFound: false, stockName: "", artifacts: [] };
 let userTriggeredFwBuild = false;
 
 function emuT(key) {
-	return EMU_I18N[emuLang]?.[key] || EMU_I18N.vi[key] || key;
+	return EMU_I18N[emuLang]?.[key] || EMU_I18N.en[key] || EMU_I18N.vi[key] || key;
 }
 
 function applyEmuLanguage(lang) {
@@ -2370,37 +2420,37 @@ function applyEmuLanguage(lang) {
 
 const SHOWCASE_ITEMS = [
 	{
-		src: "showcase/showcase-player-aura.png",
+		src: { vi: "showcase/showcase-player-aura.png", en: "showcase/en/showcase-player.jpg" },
 		cat: "audio",
 		badge: { vi: "Player Theme", en: "Player Theme" },
-		title: { vi: "Aura Player — Đĩa tròn nghệ thuật", en: "Aura Player — Circular Disc UI" },
+		title: { vi: "Aura Player — Đĩa tròn nghệ thuật", en: "Now Playing — Full-Bleed Cover UI" },
 		desc: {
 			vi: "Bìa album bo tròn tự xoay mượt mà 30 FPS trên nền mờ tinh tế, thanh sóng nhạc kép, thanh âm lượng trượt dọc bên trái và nút đổi nhanh chế độ Sáng/Tối ngay trong 13 Player Themes.",
-			en: "Smooth 30 FPS spinning circular album art over a blurred backdrop, dual waveform ribbons, left-edge vertical volume rail, and instant Light/Dark toggle — one of 13 built-in Player Themes.",
+			en: "Full-bleed album artwork with a smooth blurred bottom panel, crisp FLAC sample-rate badge, seek bar, favourite toggle, and quick menu — one of 13 built-in Player Themes.",
 		},
 	},
 	{
-		src: "showcase/showcase-lockscreen.png",
+		src: { vi: "showcase/showcase-lockscreen.png", en: "showcase/en/showcase-lockscreen.jpg" },
 		cat: "audio",
 		badge: { vi: "Màn hình chờ", en: "Lock Screen" },
-		title: { vi: "Màn hình khóa cá nhân hóa", en: "Customizable OLED Lock Screen" },
+		title: { vi: "Màn hình khóa cá nhân hóa", en: "Customizable Home & Lock Screen" },
 		desc: {
 			vi: "Tông đen OLED tiết kiệm pin, tùy biến phông chữ đồng hồ nghệ thuật, châm ngôn truyền cảm hứng mỗi ngày và mini-player bo tròn đồng bộ trực tiếp với giao diện đang phát.",
-			en: "Battery-friendly true-black canvas with custom clock typography, daily motivational quotes, and a sleek pill mini-player synced live with the active Player theme.",
+			en: "Custom wallpaper with clean typography, clock alignment & font options, optional plugin subline, and a sleek pill mini-player synced live with the active Player theme.",
 		},
 	},
 	{
-		src: "showcase/showcase-eq.png",
+		src: { vi: "showcase/showcase-eq.png", en: "showcase/en/showcase-eq.png" },
 		cat: "audio",
 		badge: { vi: "Âm thanh", en: "Audio" },
-		title: { vi: "Equalizer 10 dải & Preset nhanh", en: "10-Band EQ & Quick Presets" },
+		title: { vi: "Equalizer 10 dải & Preset nhanh", en: "10-Band Equaliser & Auto-EQ" },
 		desc: {
 			vi: "Kéo chỉnh trực quan đường đáp tuyến 10 dải tần (31 Hz – 16 kHz) và dải 10 Preset tích hợp sẵn (Giọng hát, Acoustic, Rock, Bass…) ngay trên đầu trang EQ, kết hợp PEQ, MSEB & Auto-EQ theo cổng ra.",
-			en: "Touch-friendly 10-band curve (31 Hz – 16 kHz) with 10 instant quick presets (Vocal, Acoustic, Rock, Bass…) right on screen — alongside PEQ, MSEB, and per-output Auto-EQ.",
+			en: "Touch-friendly 10-band curve (31 Hz – 16 kHz) with 10 instant quick presets right on screen — alongside PEQ, MSEB, and per-output Auto-EQ with live curve locking.",
 		},
 	},
 	{
-		src: "showcase/showcase-dac.png",
+		src: { vi: "showcase/showcase-dac.png", en: "showcase/en/showcase-dac.png" },
 		cat: "audio",
 		badge: { vi: "USB DAC", en: "USB DAC" },
 		title: { vi: "Chế độ USB DAC kép AK4493SEQ", en: "Dual AK4493SEQ USB DAC Mode" },
@@ -2410,7 +2460,7 @@ const SHOWCASE_ITEMS = [
 		},
 	},
 	{
-		src: "showcase/showcase-streaming-hub.png",
+		src: { vi: "showcase/showcase-streaming-hub.png", en: "showcase/en/showcase-streaming-hub.png" },
 		cat: "streaming",
 		badge: { vi: "Streaming", en: "Streaming" },
 		title: { vi: "Kho nhạc trực tuyến tất cả trong một", en: "All-in-One Streaming Hub" },
@@ -2420,13 +2470,13 @@ const SHOWCASE_ITEMS = [
 		},
 	},
 	{
-		src: "showcase/showcase-streaming-search.png",
+		src: { vi: "showcase/showcase-streaming-search.png", en: "showcase/en/showcase-control-centre.png" },
 		cat: "streaming",
-		badge: { vi: "Tìm kiếm", en: "Search" },
-		title: { vi: "Tìm kiếm nhanh có ảnh bìa HD", en: "Fast Search with HD Cover Art" },
+		badge: { vi: "Tìm kiếm", en: "Control Centre" },
+		title: { vi: "Tìm kiếm nhanh có ảnh bìa HD", en: "Redesigned Control Centre" },
 		desc: {
 			vi: "Tìm bài hát trực tuyến mượt mà, hiển thị chuẩn tiếng Việt có dấu, ảnh bìa sắc nét và menu thao tác nhanh ba chấm — nghe ngay, thêm yêu thích hoặc quản lý hàng chờ tức thì.",
-			en: "Snappy online track search with full Vietnamese diacritics, crisp album art thumbnails, and quick context menus to play, favorite, or queue tracks immediately.",
+			en: "3 quick toggles per page with auto-scrolling labels, brightness slider, and live RAM, microSD, active audio source & background/heat source monitoring.",
 		},
 	},
 	{
@@ -2470,10 +2520,10 @@ const SHOWCASE_ITEMS = [
 		},
 	},
 	{
-		src: "showcase/showcase-about.png",
+		src: { vi: "showcase/showcase-about.png", en: "showcase/en/showcase-about.png" },
 		cat: "personal",
 		badge: { vi: "Hệ thống", en: "System Info" },
-		title: { vi: "Thông tin V3 Blade Nii 2.5.0", en: "V3 Blade Nii 2.5.0 System Info" },
+		title: { vi: "Thông tin V3 Blade Nii 2.5.1", en: "V3 Blade Nii 2.5.1 System Info" },
 		desc: {
 			vi: "Logo thương hiệu nổi bật, nhận diện chuẩn phần cứng TempoTec V3 Blaze & Dual AKM AK4493SEQ, theo dõi dung lượng thẻ nhớ trực quan và hỗ trợ cập nhật OTA qua Wi-Fi.",
 			en: "Signature branding banner, accurate TempoTec V3 Blaze & Dual AKM AK4493SEQ detection, live microSD usage bar, and built-in Wi-Fi OTA update support.",
@@ -2497,11 +2547,12 @@ function renderShowcaseGrid() {
 		const title = item.title[lang];
 		const desc = item.desc[lang];
 		const badge = item.badge[lang];
+		const imgSrc = typeof item.src === "string" ? item.src : (item.src[lang] || item.src.en || item.src.vi);
 
 		const frame = document.createElement("div");
 		frame.className = "showcase-screen-frame";
 		const img = document.createElement("img");
-		img.src = item.src;
+		img.src = imgSrc;
 		img.alt = title;
 		img.loading = "lazy";
 		frame.appendChild(img);
@@ -2524,7 +2575,7 @@ function renderShowcaseGrid() {
 		body.append(badgeEl, titleEl, descEl, hintEl);
 		card.append(frame, body);
 		card.addEventListener("click", () => {
-			openShotModal(title, item.src);
+			openShotModal(title, imgSrc);
 		});
 		el.showcaseGrid.appendChild(card);
 	}

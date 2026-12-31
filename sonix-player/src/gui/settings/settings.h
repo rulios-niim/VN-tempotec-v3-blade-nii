@@ -18,5 +18,6 @@ void settings_apply_screen_off(void);
 // mode is enabled. The page is built once at startup, so it has to be told
 // when the System toggle or the build-number taps change it.
 void settings_refresh_devoptions(void);
+void settings_refresh_opmode(void);
 
 #endif // SETTINGS_H

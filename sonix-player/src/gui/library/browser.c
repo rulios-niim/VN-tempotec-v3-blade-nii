@@ -79,7 +79,7 @@
 
 // A fixed pool covers the list or a grid, including partly visible tiles and
 // a row of look-ahead while scrolling.
-#define ROW_POOL 16
+#define ROW_POOL 24
 // At most eight additional decoded grid covers kept when rows are recycled.
 #define GRID_THUMB_CACHE_SIZE 8
 #define GRID_CAPTION_FONT (bp_is_tempotec_v1() ? &font_ui_14 : &font_ui_18)
@@ -1798,9 +1798,11 @@ static void browser_open_dir(const char *path) {
 
 	shown.count = 0;
 	shown.pool_used = 0;
+	int cols = (int)config_get_int("library", "grid_columns", 0);
+	albumgrid_set_columns_override((cols >= 2 && cols <= 4) ? cols : 0);
 	bool in_music = browser_in_music(root_path, current_path);
-	browse_grid = in_music && config_get_bool("library", "browse_grid", false);
-	browse_covers = in_music && config_get_bool("library", "browse_covers", false);
+	browse_grid = config_get_bool("library", "browse_grid", false);
+	browse_covers = (in_music || browse_grid) && config_get_bool("library", "browse_covers", false);
 	lv_obj_set_height(list_body, ROW_PITCH);
 	lv_obj_scroll_to_y(file_list, 0, LV_ANIM_OFF);
 

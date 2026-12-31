@@ -28,6 +28,7 @@
 #include "src/gui/settings/musicsettings.h"
 #include "src/system/core/config.h"
 #include "src/system/core/lang.h"
+#include "src/system/device/power.h"
 #include "src/system/library/audiobookdb.h"
 #include "src/system/library/library.h"
 #include "src/system/playback/device_state.h"
@@ -944,7 +945,8 @@ void music_init(gui_config_t *cfg) {
 	music_refresh_theme();
 	theme_register_refresh(music_refresh_theme);
 	if (tokyo_music_panel) {
-		lv_timer_create(recent_timer_cb, 1000, NULL);
+		lv_timer_t *recent_timer = lv_timer_create(recent_timer_cb, 1000, NULL);
+		power_pause_in_standby(recent_timer);
 	}
 }
 

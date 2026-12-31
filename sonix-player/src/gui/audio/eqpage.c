@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "lvgl/src/misc/cache/instance/lv_image_cache.h"
+#include "src/gui/audio/eqoutputpage.h"
 #include "src/gui/audio/eqsettings.h"
 #include "src/gui/fonts/fonts.h"
 #include "src/gui/shell/confirm.h"
@@ -13,6 +14,7 @@
 #include "src/gui/shell/settingsrow.h"
 #include "src/gui/shell/switcher.h"
 #include "src/gui/shell/theme.h"
+#include "src/system/audio/autoeq_out.h"
 #include "src/system/audio/eq.h"
 #include "src/system/core/lang.h"
 
@@ -31,6 +33,11 @@ static struct {
 	gui_config_t *cfg;
 	lv_obj_t *screen;
 	lv_obj_t *enable_sw;
+	lv_obj_t *autoeq_sw;
+	lv_obj_t *autoeq_row;
+	lv_obj_t *autoeq_val;
+	lv_obj_t *autoeq_lock_banner;
+	lv_obj_t *autoeq_lock_lbl;
 	lv_obj_t *reset_btn;
 	lv_obj_t *card;
 	lv_obj_t *board;
@@ -381,15 +388,79 @@ static void select_band(int band) {
 	paint_band_card();
 }
 
+static const char *autoeq_slot_key(autoeq_out_slot_t slot) {
+	switch (slot) {
+		case AUTOEQ_OUT_44MM: return "output_eq_44mm";
+		case AUTOEQ_OUT_BT: return "output_eq_bt";
+		case AUTOEQ_OUT_USB: return "output_eq_usb";
+		default: return "output_eq_35mm";
+	}
+}
+
+static void autoeq_spec_label(const char *spec, char *out, size_t out_sz) {
+	if (!out || out_sz == 0) return;
+	if (!spec || !spec[0]) {
+		snprintf(out, out_sz, "%s", tr("output_eq_keep"));
+	} else if (strcmp(spec, "flat") == 0) {
+		snprintf(out, out_sz, "%s", tr("output_eq_flat"));
+	} else if (strncmp(spec, "def:", 4) == 0) {
+		snprintf(out, out_sz, "%s", spec + 4);
+	} else if (strncmp(spec, "geq:", 4) == 0) {
+		snprintf(out, out_sz, "GEQ: %s", spec + 4);
+	} else if (strncmp(spec, "peq:", 4) == 0) {
+		snprintf(out, out_sz, "PEQ: %s", spec + 4);
+	} else if (strncmp(spec, "mseb:", 5) == 0) {
+		snprintf(out, out_sz, "MSEB: %s", spec + 5);
+	} else {
+		snprintf(out, out_sz, "%s", spec);
+	}
+}
+
 void eqpage_refresh(void) {
 	if (!eq.screen) {
 		return;
 	}
 	bool on = eq_get_enabled();
+	bool locked = autoeq_out_enabled();
+	bool editable = on && !locked;
+
 	lv_obj_set_state(eq.enable_sw, LV_STATE_CHECKED, on);
-	set_controls_enabled(on);
+	lv_obj_set_state(eq.enable_sw, LV_STATE_DISABLED, locked);
+
+	if (eq.autoeq_sw) {
+		lv_obj_set_state(eq.autoeq_sw, LV_STATE_CHECKED, locked);
+	}
+	autoeq_out_slot_t cur = autoeq_out_current();
+	char spec_name[64];
+	autoeq_spec_label(autoeq_out_get_binding(cur), spec_name, sizeof(spec_name));
+	if (eq.autoeq_val) {
+		char val[112];
+		snprintf(val, sizeof(val), "%s: %s", tr(autoeq_slot_key(cur)), spec_name);
+		lv_label_set_text(eq.autoeq_val, val);
+		lv_obj_set_style_text_color(eq.autoeq_val, locked ? theme()->accent : theme()->text_secondary, 0);
+	}
+	if (eq.autoeq_lock_banner && eq.autoeq_lock_lbl) {
+		if (locked) {
+			char msg[192];
+			snprintf(msg, sizeof(msg), tr("eq_autoeq_locked"), tr(autoeq_slot_key(cur)), spec_name);
+			lv_label_set_text(eq.autoeq_lock_lbl, msg);
+			lv_obj_set_style_border_color(eq.autoeq_lock_banner, theme()->accent, 0);
+			lv_obj_set_style_text_color(eq.autoeq_lock_lbl, theme()->accent, 0);
+			lv_obj_set_hidden(eq.autoeq_lock_banner, false);
+		} else {
+			lv_obj_set_hidden(eq.autoeq_lock_banner, true);
+		}
+	}
+
+	set_controls_enabled(editable);
+	for (int i = 0; i < eq.preset_count; i++) {
+		lv_obj_set_state(eq.preset_pills[i], LV_STATE_DISABLED, locked);
+		lv_obj_set_style_opa(eq.preset_pills[i], locked ? LV_OPA_50 : LV_OPA_COVER, 0);
+	}
 	for (int i = 0; i < EQ_WIDTHS; i++) {
 		settingsrow_pill_active(eq.width_pills[i], eq_get_width() == i);
+		lv_obj_set_state(eq.width_pills[i], LV_STATE_DISABLED, locked);
+		lv_obj_set_style_opa(eq.width_pills[i], locked ? LV_OPA_50 : LV_OPA_COVER, 0);
 	}
 	paint_preset_pills();
 	paint_all();
@@ -403,7 +474,7 @@ void eqpage_refresh(void) {
 static void board_cb(lv_event_t *e) {
 	lv_event_code_t code = lv_event_get_code(e);
 	lv_indev_t *indev = lv_indev_active();
-	if (!indev || !eq_get_enabled()) {
+	if (!indev || !eq_get_enabled() || autoeq_out_enabled()) {
 		return;
 	}
 	lv_point_t p;
@@ -441,7 +512,7 @@ static void board_cb(lv_event_t *e) {
 }
 
 static void step_cb(lv_event_t *e) {
-	if (!eq_get_enabled()) {
+	if (!eq_get_enabled() || autoeq_out_enabled()) {
 		return;
 	}
 	int step = (int)(intptr_t)lv_event_get_user_data(e);
@@ -455,12 +526,28 @@ static void step_cb(lv_event_t *e) {
 
 static void enable_cb(lv_event_t *e) {
 	(void)e;
+	if (autoeq_out_enabled()) {
+		lv_obj_set_state(eq.enable_sw, LV_STATE_CHECKED, eq_get_enabled());
+		return;
+	}
 	eq_set_enabled(lv_obj_has_state(eq.enable_sw, LV_STATE_CHECKED));
 	eqpage_refresh();
 }
 
+static void autoeq_toggle_cb(lv_event_t *e) {
+	(void)e;
+	autoeq_out_set_enabled(lv_obj_has_state(eq.autoeq_sw, LV_STATE_CHECKED));
+	eqpage_refresh();
+}
+
+static void open_autoeq_cb(lv_event_t *e) {
+	(void)e;
+	if (switcher_back_drag_active()) return;
+	if (eqoutputpage_screen) switch_screen(eqoutputpage_screen);
+}
+
 static void width_cb(lv_event_t *e) {
-	if (switcher_back_drag_active()) {
+	if (switcher_back_drag_active() || autoeq_out_enabled()) {
 		return;
 	}
 	eq_set_width((int)(intptr_t)lv_event_get_user_data(e));
@@ -475,6 +562,7 @@ static void reset_action(void *user) {
 
 static void reset_cb(lv_event_t *e) {
 	(void)e;
+	if (autoeq_out_enabled()) return;
 	confirm_show("musicsettings_reset_the_equaliser", "musicsettings_eq_reset_confirm_note", "reset", reset_action, NULL);
 }
 
@@ -484,7 +572,7 @@ static void presets_cb(lv_event_t *e) {
 }
 
 static void preset_pill_cb(lv_event_t *e) {
-	if (switcher_back_drag_active()) {
+	if (switcher_back_drag_active() || autoeq_out_enabled()) {
 		return;
 	}
 	int idx = (int)(intptr_t)lv_event_get_user_data(e);
@@ -509,6 +597,7 @@ static void screen_loaded_cb(lv_event_t *e) {
 			lv_image_set_src(eq.plot, eq.buf);
 		}
 	}
+	(void)autoeq_out_poll();
 	eqpage_refresh();
 }
 
@@ -806,6 +895,29 @@ void eqpage_init(gui_config_t *cfg) {
 	settingsrow_title_corner_slots(settingsrow_page_title(eq.screen), cfg, 2);
 
 	settingsrow_toggle(container, "on", &eq.enable_sw, enable_cb);
+	settingsrow_toggle(container, "output_eq_enable", &eq.autoeq_sw, autoeq_toggle_cb);
+	eq.autoeq_row = settingsrow_add(container, "musicsettings_output_eq", &eq.autoeq_val, open_autoeq_cb, NULL);
+
+	eq.autoeq_lock_banner = lv_obj_create(container);
+	lv_obj_set_width(eq.autoeq_lock_banner, lv_pct(100));
+	lv_obj_set_height(eq.autoeq_lock_banner, LV_SIZE_CONTENT);
+	lv_obj_add_style(eq.autoeq_lock_banner, &theme_style_card, 0);
+	lv_obj_set_style_radius(eq.autoeq_lock_banner, 10, 0);
+	lv_obj_set_style_border_width(eq.autoeq_lock_banner, 1, 0);
+	lv_obj_set_style_border_color(eq.autoeq_lock_banner, theme()->accent, 0);
+	lv_obj_set_style_border_opa(eq.autoeq_lock_banner, LV_OPA_70, 0);
+	lv_obj_set_style_pad_hor(eq.autoeq_lock_banner, 12, 0);
+	lv_obj_set_style_pad_ver(eq.autoeq_lock_banner, 8, 0);
+	lv_obj_set_scrollable(eq.autoeq_lock_banner, false);
+	lv_obj_set_hidden(eq.autoeq_lock_banner, true);
+
+	eq.autoeq_lock_lbl = lv_label_create(eq.autoeq_lock_banner);
+	lv_label_set_long_mode(eq.autoeq_lock_lbl, LV_LABEL_LONG_WRAP);
+	lv_obj_set_width(eq.autoeq_lock_lbl, lv_pct(100));
+	lv_obj_set_style_text_font(eq.autoeq_lock_lbl, eq.compact ? &font_ui_14 : &font_ui_16, 0);
+	lv_obj_set_style_text_color(eq.autoeq_lock_lbl, theme()->accent, 0);
+	lv_label_set_text(eq.autoeq_lock_lbl, "");
+
 	build_preset_card(container);
 
 	build_board(container);

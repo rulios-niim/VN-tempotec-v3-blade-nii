@@ -12,5 +12,6 @@
 extern lv_obj_t *wireless_screen;
 
 void wireless_init(gui_config_t *cfg);
+void wireless_refresh_opmode(void);
 
 #endif /* WIRELESS_H */

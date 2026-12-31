@@ -227,6 +227,81 @@ bool ytmusic_configured(void) {
 	return true; // auto-fetch will try on first use
 }
 
+#define YT_COOKIE_TABLE_MAX 128
+#define YT_COOKIE_NAME_MAX 96
+#define YT_COOKIE_VAL_MAX 1024
+
+typedef struct {
+	char name[YT_COOKIE_NAME_MAX];
+	char value[YT_COOKIE_VAL_MAX];
+	int prio;
+} yt_cookie_entry_t;
+
+static int parse_cookie_header_table(const char *in, yt_cookie_entry_t *tbl, int max_items) {
+	int count = 0;
+	if (!in || !tbl || max_items <= 0) return 0;
+	const char *p = in;
+	while (*p) {
+		while (*p == ' ' || *p == '\t' || *p == ';') p++;
+		if (!*p) break;
+		const char *semi = strchr(p, ';');
+		size_t slen = semi ? (size_t)(semi - p) : strlen(p);
+		const char *eq = memchr(p, '=', slen);
+		if (eq && eq > p) {
+			size_t nlen = (size_t)(eq - p);
+			while (nlen > 0 && (p[nlen - 1] == ' ' || p[nlen - 1] == '\t')) nlen--;
+			const char *v = eq + 1;
+			size_t vlen = (size_t)((p + slen) - v);
+			while (vlen > 0 && (*v == ' ' || *v == '\t')) { v++; vlen--; }
+			while (vlen > 0 && (v[vlen - 1] == ' ' || v[vlen - 1] == '\t')) vlen--;
+			if (nlen > 0 && nlen < YT_COOKIE_NAME_MAX && vlen > 0 && vlen < YT_COOKIE_VAL_MAX) {
+				char nm[YT_COOKIE_NAME_MAX], vl[YT_COOKIE_VAL_MAX];
+				memcpy(nm, p, nlen); nm[nlen] = '\0';
+				memcpy(vl, v, vlen); vl[vlen] = '\0';
+				int idx = -1;
+				for (int i = 0; i < count; i++) {
+					if (strcmp(tbl[i].name, nm) == 0) { idx = i; break; }
+				}
+				if (idx >= 0) {
+					snprintf(tbl[idx].value, sizeof(tbl[idx].value), "%s", vl);
+				} else if (count < max_items) {
+					snprintf(tbl[count].name, sizeof(tbl[count].name), "%s", nm);
+					snprintf(tbl[count].value, sizeof(tbl[count].value), "%s", vl);
+					tbl[count].prio = 1;
+					count++;
+				}
+			}
+		}
+		if (!semi) break;
+		p = semi + 1;
+	}
+	return count;
+}
+
+static bool build_cookie_header_table(const yt_cookie_entry_t *tbl, int count, char *out, size_t out_sz) {
+	if (!out || out_sz == 0) return false;
+	out[0] = '\0';
+	size_t used = 0;
+	for (int i = 0; i < count; i++) {
+		if (!tbl[i].name[0] || !tbl[i].value[0]) continue;
+		int wrote = snprintf(out + used, out_sz - used, "%s%s=%s", used ? "; " : "", tbl[i].name, tbl[i].value);
+		if (wrote <= 0 || (size_t)wrote >= out_sz - used) return false;
+		used += (size_t)wrote;
+	}
+	return used > 0;
+}
+
+static bool normalize_cookie_header(const char *in, char *out, size_t out_sz) {
+	if (!in || !out || out_sz == 0) return false;
+	yt_cookie_entry_t *tbl = calloc(YT_COOKIE_TABLE_MAX, sizeof(*tbl));
+	if (!tbl) return false;
+	int count = parse_cookie_header_table(in, tbl, YT_COOKIE_TABLE_MAX);
+	bool ok = count > 0 && build_cookie_header_table(tbl, count, out, out_sz);
+	memset(tbl, 0, sizeof(*tbl) * YT_COOKIE_TABLE_MAX);
+	free(tbl);
+	return ok;
+}
+
 bool ytmusic_set_session_cookie(const char *cookie, char *error, size_t error_size) {
 	if (error && error_size) error[0] = '\0';
 	if (!cookie || strnlen(cookie, YTMUSIC_COOKIE_MAX) >= YTMUSIC_COOKIE_MAX ||
@@ -234,19 +309,34 @@ bool ytmusic_set_session_cookie(const char *cookie, char *error, size_t error_si
 		set_error(error, error_size, "ytmusic_invalid_session");
 		return false;
 	}
+	char *clean = calloc(YTMUSIC_COOKIE_MAX, 1);
+	if (!clean) {
+		set_error(error, error_size, "ytmusic_out_of_memory");
+		return false;
+	}
+	if (!normalize_cookie_header(cookie, clean, YTMUSIC_COOKIE_MAX) || !has_session_cookie(clean)) {
+		memset(clean, 0, YTMUSIC_COOKIE_MAX);
+		free(clean);
+		set_error(error, error_size, "ytmusic_invalid_session");
+		return false;
+	}
 	pthread_mutex_lock(&session_lock);
 	char old_cookie[sizeof(session_cookie)];
 	snprintf(old_cookie, sizeof(old_cookie), "%s", session_cookie);
-	snprintf(session_cookie, sizeof(session_cookie), "%s", cookie);
+	snprintf(session_cookie, sizeof(session_cookie), "%s", clean);
 	if (!save_session()) {
 		snprintf(session_cookie, sizeof(session_cookie), "%s", old_cookie);
 		memset(old_cookie, 0, sizeof(old_cookie));
 		pthread_mutex_unlock(&session_lock);
+		memset(clean, 0, YTMUSIC_COOKIE_MAX);
+		free(clean);
 		set_error(error, error_size, "ytmusic_session_save_failed");
 		return false;
 	}
 	memset(old_cookie, 0, sizeof(old_cookie));
 	pthread_mutex_unlock(&session_lock);
+	memset(clean, 0, YTMUSIC_COOKIE_MAX);
+	free(clean);
 	return true;
 }
 
@@ -259,11 +349,13 @@ bool ytmusic_set_session_cookie(const char *cookie, char *error, size_t error_si
 // line per cookie -- and that is what people put on the card, because it is the
 // only thing their browser will hand them. Reading only a single bare Cookie
 // header meant the usual export was refused as "invalid", which looked exactly
-// like a session Google had rejected. Both shapes are read now: a Netscape file
-// is turned into a Cookie header here, and anything else is taken as one.
+// like a session Google had rejected. Deduplicate by name with domain priority
+// (music.youtube.com > youtube.com > google.com) and drop expired cookies.
 static bool cookies_from_netscape(const char *file, char *out, size_t size) {
-	size_t used = 0;
-	out[0] = '\0';
+	yt_cookie_entry_t *tbl = calloc(YT_COOKIE_TABLE_MAX, sizeof(*tbl));
+	if (!tbl) return false;
+	int count = 0;
+	long long now = (long long)time(NULL);
 	char line[1024];
 	const char *p = file;
 	while (*p) {
@@ -281,23 +373,45 @@ static bool cookies_from_netscape(const char *file, char *out, size_t size) {
 		if (line[0] == '#' || line[0] == '\0') continue;
 		// domain, flag, path, secure, expiry, name, value
 		char *field[7];
-		int count = 0;
+		int cols = 0;
 		char *at = line;
-		while (count < 7) {
-			field[count++] = at;
-			char *tab = strchr(at, '	');
+		while (cols < 7) {
+			field[cols++] = at;
+			char *tab = strchr(at, '\t');
 			if (!tab) break;
 			*tab = '\0';
 			at = tab + 1;
 		}
-		if (count < 7) continue;
-		if (!strstr(field[0], "youtube.com") && !strstr(field[0], "google.com")) continue;
-		if (!field[5][0]) continue;
-		int wrote = snprintf(out + used, size - used, "%s%s=%s", used ? "; " : "", field[5], field[6]);
-		if (wrote <= 0 || (size_t)wrote >= size - used) return false;
-		used += (size_t)wrote;
+		if (cols < 7) continue;
+		int prio = 0;
+		if (strcasestr(field[0], "music.youtube.com")) prio = 3;
+		else if (strcasestr(field[0], "youtube.com")) prio = 2;
+		else if (strcasestr(field[0], "google.com")) prio = 1;
+		else continue;
+		long long exp = strtoll(field[4], NULL, 10);
+		if (now > 1700000000LL && exp > 0 && exp < now) continue;
+		if (!field[5][0] || !field[6][0]) continue;
+		if (strlen(field[5]) >= YT_COOKIE_NAME_MAX || strlen(field[6]) >= YT_COOKIE_VAL_MAX) continue;
+		int idx = -1;
+		for (int i = 0; i < count; i++) {
+			if (strcmp(tbl[i].name, field[5]) == 0) { idx = i; break; }
+		}
+		if (idx >= 0) {
+			if (prio >= tbl[idx].prio) {
+				snprintf(tbl[idx].value, sizeof(tbl[idx].value), "%s", field[6]);
+				tbl[idx].prio = prio;
+			}
+		} else if (count < YT_COOKIE_TABLE_MAX) {
+			snprintf(tbl[count].name, sizeof(tbl[count].name), "%s", field[5]);
+			snprintf(tbl[count].value, sizeof(tbl[count].value), "%s", field[6]);
+			tbl[count].prio = prio;
+			count++;
+		}
 	}
-	return used > 0;
+	bool ok = count > 0 && build_cookie_header_table(tbl, count, out, size);
+	memset(tbl, 0, sizeof(*tbl) * YT_COOKIE_TABLE_MAX);
+	free(tbl);
+	return ok;
 }
 
 bool ytmusic_import_session_text(const char *text, size_t len, char *error, size_t error_size) {
@@ -707,6 +821,141 @@ static bool response_is_complete(const char *body) {
 	return n > 0 && (body[n - 1] == '}' || body[n - 1] == ']');
 }
 
+#define YT_SET_COOKIE_MAX 16
+#define YTMUSIC_CHROME_UA \
+	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " \
+	"(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+typedef struct {
+	char name[YT_COOKIE_NAME_MAX];
+	char value[YT_COOKIE_VAL_MAX];
+} yt_cookie_kv_t;
+
+typedef struct {
+	yt_cookie_kv_t items[YT_SET_COOKIE_MAX];
+	int count;
+} yt_cookie_jar_t;
+
+static bool is_managed_cookie_name(const char *name) {
+	static const char *const managed[] = {
+		"__Secure-1PSIDTS", "__Secure-3PSIDTS",
+		"__Secure-1PSIDCC", "__Secure-3PSIDCC",
+		"SIDCC", "SAPISID",
+		"__Secure-1PAPISID", "__Secure-3PAPISID",
+		"__Secure-1PSID", "__Secure-3PSID",
+		"LOGIN_INFO", "VISITOR_INFO1_LIVE", "YSC", "PREF",
+	};
+	for (size_t i = 0; i < sizeof(managed) / sizeof(managed[0]); i++) {
+		if (strcmp(name, managed[i]) == 0) return true;
+	}
+	return false;
+}
+
+static void yt_on_response_header(const char *hname, const char *hval, void *user) {
+	yt_cookie_jar_t *jar = (yt_cookie_jar_t *)user;
+	if (!jar || !hname || !hval || strcasecmp(hname, "Set-Cookie") != 0) return;
+	const char *semi = strchr(hval, ';');
+	size_t pair_len = semi ? (size_t)(semi - hval) : strlen(hval);
+	const char *eq = memchr(hval, '=', pair_len);
+	if (!eq || eq == hval) return;
+	size_t klen = (size_t)(eq - hval);
+	while (klen > 0 && (hval[klen - 1] == ' ' || hval[klen - 1] == '\t')) klen--;
+	const char *v = eq + 1;
+	size_t vlen = (size_t)((hval + pair_len) - v);
+	while (vlen > 0 && (*v == ' ' || *v == '\t')) { v++; vlen--; }
+	while (vlen > 0 && (v[vlen - 1] == ' ' || v[vlen - 1] == '\t')) vlen--;
+	if (klen == 0 || klen >= YT_COOKIE_NAME_MAX || vlen == 0 || vlen >= YT_COOKIE_VAL_MAX) return;
+	char key[YT_COOKIE_NAME_MAX], val[YT_COOKIE_VAL_MAX];
+	memcpy(key, hval, klen); key[klen] = '\0';
+	memcpy(val, v, vlen); val[vlen] = '\0';
+	if (strcasecmp(val, "EXPIRED") == 0 || strcasecmp(val, "deleted") == 0) return;
+
+	if (semi) {
+		const char *attr = semi + 1;
+		while (*attr) {
+			while (*attr == ' ' || *attr == '\t' || *attr == ';') attr++;
+			if (!*attr) break;
+			const char *next = strchr(attr, ';');
+			size_t alen = next ? (size_t)(next - attr) : strlen(attr);
+			while (alen > 0 && (attr[alen - 1] == ' ' || attr[alen - 1] == '\t')) alen--;
+			if (alen == 9 && strncasecmp(attr, "Max-Age=0", 9) == 0) return;
+			if (alen > 7 && strncasecmp(attr, "Domain=", 7) == 0) {
+				char dom[128];
+				size_t dlen = alen - 7;
+				if (dlen >= sizeof(dom)) dlen = sizeof(dom) - 1;
+				memcpy(dom, attr + 7, dlen);
+				dom[dlen] = '\0';
+				if (!strcasestr(dom, "youtube.com")) return;
+			}
+			if (!next) break;
+			attr = next + 1;
+		}
+	}
+
+	for (int i = 0; i < jar->count; i++) {
+		if (strcmp(jar->items[i].name, key) == 0) {
+			snprintf(jar->items[i].value, sizeof(jar->items[i].value), "%s", val);
+			return;
+		}
+	}
+	if (jar->count < YT_SET_COOKIE_MAX) {
+		snprintf(jar->items[jar->count].name, sizeof(jar->items[jar->count].name), "%s", key);
+		snprintf(jar->items[jar->count].value, sizeof(jar->items[jar->count].value), "%s", val);
+		jar->count++;
+	}
+}
+
+static void yt_apply_cookie_updates(const yt_cookie_jar_t *jar) {
+	if (!jar || jar->count <= 0) return;
+	yt_cookie_entry_t *tbl = calloc(YT_COOKIE_TABLE_MAX, sizeof(*tbl));
+	char *merged = calloc(YTMUSIC_COOKIE_MAX, 1);
+	if (!tbl || !merged) {
+		free(tbl);
+		free(merged);
+		return;
+	}
+	pthread_mutex_lock(&session_lock);
+	if (!session_cookie[0]) {
+		pthread_mutex_unlock(&session_lock);
+		memset(tbl, 0, sizeof(*tbl) * YT_COOKIE_TABLE_MAX);
+		memset(merged, 0, YTMUSIC_COOKIE_MAX);
+		free(tbl);
+		free(merged);
+		return;
+	}
+	int count = parse_cookie_header_table(session_cookie, tbl, YT_COOKIE_TABLE_MAX);
+	int updated = 0;
+	for (int i = 0; i < jar->count; i++) {
+		int idx = -1;
+		for (int j = 0; j < count; j++) {
+			if (strcmp(tbl[j].name, jar->items[i].name) == 0) { idx = j; break; }
+		}
+		if (idx >= 0) {
+			if (strcmp(tbl[idx].value, jar->items[i].value) != 0) {
+				snprintf(tbl[idx].value, sizeof(tbl[idx].value), "%s", jar->items[i].value);
+				updated++;
+			}
+		} else if (is_managed_cookie_name(jar->items[i].name) && count < YT_COOKIE_TABLE_MAX) {
+			snprintf(tbl[count].name, sizeof(tbl[count].name), "%s", jar->items[i].name);
+			snprintf(tbl[count].value, sizeof(tbl[count].value), "%s", jar->items[i].value);
+			tbl[count].prio = 2;
+			count++;
+			updated++;
+		}
+	}
+	if (updated > 0 && build_cookie_header_table(tbl, count, merged, YTMUSIC_COOKIE_MAX) &&
+		has_session_cookie(merged)) {
+		snprintf(session_cookie, sizeof(session_cookie), "%s", merged);
+		save_session();
+		printf("ytmusic: rotated %d session cookie(s)\n", updated);
+	}
+	pthread_mutex_unlock(&session_lock);
+	memset(tbl, 0, sizeof(*tbl) * YT_COOKIE_TABLE_MAX);
+	memset(merged, 0, YTMUSIC_COOKIE_MAX);
+	free(tbl);
+	free(merged);
+}
+
 // One InnerTube POST. `force_anonymous` leaves the account out of the request
 // altogether: a caller uses it to ask the same public question the signed-out
 // player asks, after the account's own answer came back with no rows in it.
@@ -748,8 +997,10 @@ static bool youtubei_post_ex(const char *endpoint, const char *body, bool login_
 		}
 		snprintf(request_body, sizeof(request_body), "%s", body);
 	}
-	http_req_t req = {.method = "POST", .extra_headers = headers, .body = request_body,
-		.content_type = "application/json", .want_error_body = true, .no_https_downgrade = true};
+	http_req_t req = {.method = "POST", .user_agent = YTMUSIC_CHROME_UA, .extra_headers = headers,
+		.body = request_body, .content_type = "application/json", .want_error_body = true,
+		.no_https_downgrade = true};
+	yt_cookie_jar_t *jar = calloc(1, sizeof(*jar));
 	int status_code = 0;
 	bool ok = false;
 	bool retried_truncated = false;
@@ -766,6 +1017,10 @@ static bool youtubei_post_ex(const char *endpoint, const char *body, bool login_
 						  want_account, error, error_size)) {
 			memset(headers, 0, sizeof(headers));
 			memset(request_body, 0, sizeof(request_body));
+			if (jar) {
+				memset(jar, 0, sizeof(*jar));
+				free(jar);
+			}
 			pthread_mutex_unlock(&request_lock);
 			return false;
 		}
@@ -779,6 +1034,9 @@ static bool youtubei_post_ex(const char *endpoint, const char *body, bool login_
 			size_t room = sizeof(headers) - strlen(headers) - 1;
 			strncat(headers, consent, room);
 		}
+		if (jar) jar->count = 0;
+		req.on_header = (want_account && jar) ? yt_on_response_header : NULL;
+		req.on_header_user = (want_account && jar) ? jar : NULL;
 		ok = http_request(url, &req, response, NULL, YTMUSIC_RESPONSE_LIMIT, YTMUSIC_TIMEOUT, &status_code);
 		if (!ok) break;
 		if (status_code >= 200 && status_code < 300) {
@@ -801,6 +1059,9 @@ static bool youtubei_post_ex(const char *endpoint, const char *body, bool login_
 				set_error(error, error_size, "ytmusic_connection_cut");
 				break;
 			}
+			if (want_account && jar && jar->count > 0) {
+				yt_apply_cookie_updates(jar);
+			}
 			break;
 		}
 
@@ -820,6 +1081,10 @@ static bool youtubei_post_ex(const char *endpoint, const char *body, bool login_
 			continue;
 		}
 		break;
+	}
+	if (jar) {
+		memset(jar, 0, sizeof(*jar));
+		free(jar);
 	}
 	memset(headers, 0, sizeof(headers));
 	memset(request_body, 0, sizeof(request_body));
@@ -2337,6 +2602,132 @@ static bool browse_id_valid(const char *id) {
 	return true;
 }
 
+static bool video_id_valid(const char *id) {
+	if (!id || !id[0]) return false;
+	size_t len = strlen(id);
+	if (len < 8 || len >= YTMUSIC_ID_MAX) return false;
+	for (size_t i = 0; i < len; i++) {
+		unsigned char c = (unsigned char)id[i];
+		if (!isalnum(c) && c != '-' && c != '_') return false;
+	}
+	return true;
+}
+
+static void extract_continuation_token(const char *body, char *out, size_t out_size) {
+	if (out && out_size) out[0] = '\0';
+	if (!body || !out || out_size < 4) return;
+	static const struct {
+		const char *obj_key;
+		const char *field_key;
+	} patterns[] = {
+		{"\"nextContinuationData\"", "continuation"},
+		{"\"continuationCommand\"", "token"},
+	};
+	for (size_t p = 0; p < sizeof(patterns) / sizeof(patterns[0]); p++) {
+		const char *scan = body;
+		while ((scan = strstr(scan, patterns[p].obj_key)) != NULL) {
+			const char *val = skip_json_space(scan + strlen(patterns[p].obj_key));
+			if (*val != ':') {
+				scan += strlen(patterns[p].obj_key);
+				continue;
+			}
+			val = skip_json_space(val + 1);
+			if (*val != '{') {
+				scan += strlen(patterns[p].obj_key);
+				continue;
+			}
+			const char *end = json_compound_end(val);
+			if (!end) break;
+			size_t len = (size_t)(end - val);
+			if (len > 0 && len <= 4096) {
+				char *obj = malloc(len + 1);
+				if (obj) {
+					memcpy(obj, val, len);
+					obj[len] = '\0';
+					json_doc_t doc;
+					if (json_parse_limited(obj, &doc, 128)) {
+						int root = json_root(&doc);
+						char tok[YTMUSIC_CONTINUATION_MAX] = "";
+						if (json_str(&doc, json_get(&doc, root, patterns[p].field_key), tok, sizeof(tok)) && tok[0]) {
+							snprintf(out, out_size, "%s", tok);
+							json_free(&doc);
+							free(obj);
+							return;
+						}
+						json_free(&doc);
+					}
+					free(obj);
+				}
+			}
+			scan = end;
+		}
+	}
+}
+
+static int collect_radio_items(const char *body, ytmusic_item_t *items, int limit) {
+	if (!body || !items || limit <= 0) return 0;
+	static const char NEEDLE[] = "\"playlistPanelVideoRenderer\"";
+	int count = 0;
+	const char *p = body;
+	while (count < limit && (p = strstr(p, NEEDLE)) != NULL) {
+		p += sizeof(NEEDLE) - 1;
+		const char *val = skip_json_space(p);
+		if (*val != ':') continue;
+		val = skip_json_space(val + 1);
+		if (*val != '{') continue;
+		const char *end = json_compound_end(val);
+		if (!end) break;
+		size_t len = (size_t)(end - val);
+		if (len > 0 && len <= YTMUSIC_RENDERER_SIZE_LIMIT) {
+			char *obj = malloc(len + 1);
+			if (!obj) return count;
+			memcpy(obj, val, len);
+			obj[len] = '\0';
+			json_doc_t doc;
+			if (json_parse_limited(obj, &doc, YTMUSIC_RENDERER_TOKEN_LIMIT)) {
+				int root = json_root(&doc);
+				ytmusic_item_t cand;
+				memset(&cand, 0, sizeof(cand));
+				cand.kind = YTMUSIC_ITEM_TRACK;
+				json_str(&doc, json_get(&doc, root, "videoId"), cand.id, sizeof(cand.id));
+				if (cand.id[0]) {
+					if (!json_str(&doc, json_path(&doc, root, "title.runs.0.text"), cand.title, sizeof(cand.title)) || !cand.title[0]) {
+						json_str(&doc, json_path(&doc, root, "title.simpleText"), cand.title, sizeof(cand.title));
+					}
+					if (!cand.title[0]) {
+						snprintf(cand.title, sizeof(cand.title), "%s", cand.id);
+					}
+					if (!json_str(&doc, json_path(&doc, root, "longBylineText.runs.0.text"), cand.subtitle, sizeof(cand.subtitle)) || !cand.subtitle[0]) {
+						json_str(&doc, json_path(&doc, root, "shortBylineText.runs.0.text"), cand.subtitle, sizeof(cand.subtitle));
+					}
+					char len_txt[32] = "";
+					if (json_str(&doc, json_path(&doc, root, "lengthText.runs.0.text"), len_txt, sizeof(len_txt)) && len_txt[0]) {
+						cand.duration = parse_duration(len_txt);
+					} else if (json_str(&doc, json_path(&doc, root, "lengthText.simpleText"), len_txt, sizeof(len_txt)) && len_txt[0]) {
+						cand.duration = parse_duration(len_txt);
+					}
+					read_thumbnail(&doc, root, cand.thumbnail, sizeof(cand.thumbnail));
+					bool dup = false;
+					for (int i = 0; i < count; i++) {
+						if (strcmp(items[i].id, cand.id) == 0) {
+							dup = true;
+							break;
+						}
+					}
+					if (!dup) items[count++] = cand;
+				}
+				json_free(&doc);
+			}
+			free(obj);
+		}
+		p = end;
+	}
+	if (count == 0) {
+		count = collect_items_compact(body, items, limit);
+	}
+	return count;
+}
+
 static bool playable_track_response(const json_doc_t *doc, int root, const char *video_id,
 									char *error, size_t error_size) {
 	char response_id[YTMUSIC_ID_MAX] = "";
@@ -2404,9 +2795,11 @@ int ytmusic_search_items(const char *query, ytmusic_filter_t filter,
 	return count;
 }
 
-int ytmusic_browse_items(const char *browse_id, ytmusic_item_t *items, int limit,
-						 char *error, size_t error_size) {
+int ytmusic_browse_page(const char *browse_id, ytmusic_item_t *items, int limit,
+						char *next_token, size_t next_token_size,
+						char *error, size_t error_size) {
 	if (error && error_size) error[0] = '\0';
+	if (next_token && next_token_size) next_token[0] = '\0';
 	if (!items || limit <= 0 || !browse_id_valid(browse_id)) {
 		set_error(error, error_size, "ytmusic_invalid_browse");
 		return -1;
@@ -2419,7 +2812,10 @@ int ytmusic_browse_items(const char *browse_id, ytmusic_item_t *items, int limit
 		hl, gl, browse_id);
 	bool is_private = (strcmp(browse_id, "VLLM") == 0 ||
 					   strcmp(browse_id, "FEmusic_liked_videos") == 0 ||
-					   strcmp(browse_id, "FEmusic_library_landing") == 0);
+					   strcmp(browse_id, "FEmusic_library_landing") == 0 ||
+					   strcmp(browse_id, "FEmusic_liked_playlists") == 0 ||
+					   strcmp(browse_id, "FEmusic_history") == 0 ||
+					   strcmp(browse_id, "FEmusic_home") == 0);
 	char *body = NULL;
 	bool used_account = false;
 	if (is_private) {
@@ -2447,6 +2843,9 @@ int ytmusic_browse_items(const char *browse_id, ytmusic_item_t *items, int limit
 	                   header_album, sizeof(header_album),
 	                   header_thumbnail, sizeof(header_thumbnail));
 	int count = collect_items_compact(body, items, limit);
+	if (count > 0 && next_token && next_token_size > 0) {
+		extract_continuation_token(body, next_token, next_token_size);
+	}
 	if (count == 0 && !used_account) {
 		ytmusic_log_empty_body(browse_id, body);
 	}
@@ -2460,6 +2859,9 @@ int ytmusic_browse_items(const char *browse_id, ytmusic_item_t *items, int limit
 				                   header_thumbnail, sizeof(header_thumbnail));
 			}
 			count = collect_items_compact(private_page, items, limit);
+			if (count > 0 && next_token && next_token_size > 0) {
+				extract_continuation_token(private_page, next_token, next_token_size);
+			}
 			free(private_page);
 		}
 		if (error && error_size) error[0] = '\0';
@@ -2475,7 +2877,12 @@ int ytmusic_browse_items(const char *browse_id, ytmusic_item_t *items, int limit
 		char fb_err[192] = "";
 		if (youtubei_post("browse", fb_req, true, &fb_body, NULL, fb_err, sizeof(fb_err))) {
 			int fb_count = collect_items_compact(fb_body, items, limit);
-			if (fb_count > 0) count = fb_count;
+			if (fb_count > 0) {
+				count = fb_count;
+				if (next_token && next_token_size > 0) {
+					extract_continuation_token(fb_body, next_token, next_token_size);
+				}
+			}
 			free(fb_body);
 		}
 	}
@@ -2518,41 +2925,94 @@ int ytmusic_browse_items(const char *browse_id, ytmusic_item_t *items, int limit
 		}
 	}
 	if (strcmp(browse_id, "VLLM") == 0 && session_cookie_attached()) {
-		ytlike_t local[YTMUSIC_ITEMS_MAX];
-		ytmusic_item_t merged[YTMUSIC_ITEMS_MAX];
-		int local_count = ytlikes_snapshot(local, limit);
-		if (local_count > YTMUSIC_ITEMS_MAX) local_count = YTMUSIC_ITEMS_MAX;
-		int merged_count = 0;
-		for (int i = 0; i < local_count && merged_count < limit; i++) {
-			ytmusic_item_t *item = &merged[merged_count++];
-			memset(item, 0, sizeof(*item));
-			item->kind = YTMUSIC_ITEM_TRACK;
-			snprintf(item->id, sizeof(item->id), "%.*s", (int)sizeof(item->id) - 1, local[i].id);
-			snprintf(item->title, sizeof(item->title), "%.*s", (int)sizeof(item->title) - 1,
-					 local[i].title[0] ? local[i].title : local[i].id);
-			snprintf(item->subtitle, sizeof(item->subtitle), "%.*s",
-					 (int)sizeof(item->subtitle) - 1, local[i].artist);
-			snprintf(item->album, sizeof(item->album), "%.*s", (int)sizeof(item->album) - 1,
-					 local[i].album);
-			snprintf(item->thumbnail, sizeof(item->thumbnail),
-					 "https://i.ytimg.com/vi/%.*s/hqdefault.jpg", YTLIKES_ID_MAX - 1, local[i].id);
-			item->duration = local[i].duration;
-		}
-		for (int i = 0; i < count && merged_count < limit; i++) {
-			const char *id = items[i].kind == YTMUSIC_ITEM_TRACK ? items[i].id : items[i].browse_id;
-			bool duplicate = false;
-			for (int j = 0; j < merged_count; j++) {
-				const char *existing = merged[j].kind == YTMUSIC_ITEM_TRACK
-					? merged[j].id : merged[j].browse_id;
-				if (id[0] && strcmp(id, existing) == 0) {
-					duplicate = true;
-					break;
-				}
+		ytlike_t *local = calloc((size_t)YTMUSIC_ITEMS_MAX, sizeof(*local));
+		ytmusic_item_t *merged = calloc((size_t)YTMUSIC_ITEMS_MAX, sizeof(*merged));
+		if (local && merged) {
+			int local_count = ytlikes_snapshot(local, limit);
+			if (local_count > YTMUSIC_ITEMS_MAX) local_count = YTMUSIC_ITEMS_MAX;
+			int merged_count = 0;
+			for (int i = 0; i < local_count && merged_count < limit; i++) {
+				ytmusic_item_t *item = &merged[merged_count++];
+				memset(item, 0, sizeof(*item));
+				item->kind = YTMUSIC_ITEM_TRACK;
+				snprintf(item->id, sizeof(item->id), "%.*s", (int)sizeof(item->id) - 1, local[i].id);
+				snprintf(item->title, sizeof(item->title), "%.*s", (int)sizeof(item->title) - 1,
+						 local[i].title[0] ? local[i].title : local[i].id);
+				snprintf(item->subtitle, sizeof(item->subtitle), "%.*s",
+						 (int)sizeof(item->subtitle) - 1, local[i].artist);
+				snprintf(item->album, sizeof(item->album), "%.*s", (int)sizeof(item->album) - 1,
+						 local[i].album);
+				snprintf(item->thumbnail, sizeof(item->thumbnail),
+						 "https://i.ytimg.com/vi/%.*s/hqdefault.jpg", YTLIKES_ID_MAX - 1, local[i].id);
+				item->duration = local[i].duration;
 			}
-			if (!duplicate) merged[merged_count++] = items[i];
+			for (int i = 0; i < count && merged_count < limit; i++) {
+				const char *id = items[i].kind == YTMUSIC_ITEM_TRACK ? items[i].id : items[i].browse_id;
+				bool duplicate = false;
+				for (int j = 0; j < merged_count; j++) {
+					const char *existing = merged[j].kind == YTMUSIC_ITEM_TRACK
+						? merged[j].id : merged[j].browse_id;
+					if (id[0] && strcmp(id, existing) == 0) {
+						duplicate = true;
+						break;
+					}
+				}
+				if (!duplicate) merged[merged_count++] = items[i];
+			}
+			memcpy(items, merged, sizeof(items[0]) * (size_t)merged_count);
+			count = merged_count;
 		}
-		memcpy(items, merged, sizeof(items[0]) * (size_t)merged_count);
-		count = merged_count;
+		free(local);
+		free(merged);
+	}
+	return count;
+}
+
+int ytmusic_browse_items(const char *browse_id, ytmusic_item_t *items, int limit,
+						 char *error, size_t error_size) {
+	return ytmusic_browse_page(browse_id, items, limit, NULL, 0, error, error_size);
+}
+
+int ytmusic_browse_continuation(const char *continuation, bool authenticated,
+								ytmusic_item_t *items, int limit,
+								char *next_token, size_t next_token_size,
+								char *error, size_t error_size) {
+	if (error && error_size) error[0] = '\0';
+	if (next_token && next_token_size) next_token[0] = '\0';
+	if (!continuation || !continuation[0] || !items || limit <= 0) {
+		set_error(error, error_size, "ytmusic_invalid_browse");
+		return -1;
+	}
+	if (authenticated && !session_cookie_attached()) {
+		set_error(error, error_size, "ytmusic_library_needs_session");
+		return -1;
+	}
+	if (limit > YTMUSIC_ITEMS_MAX) limit = YTMUSIC_ITEMS_MAX;
+	char escaped[YTMUSIC_CONTINUATION_MAX * 2];
+	if (!json_escape(continuation, escaped, sizeof(escaped))) {
+		set_error(error, error_size, "ytmusic_invalid_browse");
+		return -1;
+	}
+	char request[1024], gl[3], hl[3];
+	catalogue_bounds(gl, sizeof(gl), hl, sizeof(hl));
+	snprintf(request, sizeof(request),
+		"{\"context\":{\"client\":{\"clientName\":\"WEB_REMIX\",\"clientVersion\":\"1.20250101.00.00\",\"hl\":\"%s\",\"gl\":\"%s\"}},\"continuation\":\"%s\"}",
+		hl, gl, escaped);
+	char *body = NULL;
+	if (!youtubei_post("browse", request, authenticated, &body, NULL, error, error_size)) {
+		return -1;
+	}
+	int count = collect_items_compact(body, items, limit);
+	if (count > 0 && next_token && next_token_size > 0) {
+		extract_continuation_token(body, next_token, next_token_size);
+		if (strcmp(next_token, continuation) == 0) {
+			next_token[0] = '\0';
+		}
+	}
+	free(body);
+	if (count < 0) {
+		set_error(error, error_size, "ytmusic_unreadable_reply");
+		return -1;
 	}
 	return count;
 }
@@ -2714,6 +3174,85 @@ int ytmusic_explore_sections(ytmusic_section_t *sections, int limit,
 	free(body);
 	if (!count) set_error(error, error_size, "ytmusic_explore_empty");
 	return count;
+}
+
+int ytmusic_home_sections(ytmusic_section_t *sections, int limit,
+						  char *error, size_t error_size) {
+	if (error && error_size) error[0] = '\0';
+	if (!sections || limit <= 0) {
+		set_error(error, error_size, "ytmusic_invalid_browse");
+		return -1;
+	}
+	if (!session_cookie_attached()) {
+		set_error(error, error_size, "ytmusic_library_needs_session");
+		return -1;
+	}
+	if (limit > YTMUSIC_SECTIONS_MAX) limit = YTMUSIC_SECTIONS_MAX;
+	char request[512], gl[3], hl[3];
+	catalogue_bounds(gl, sizeof(gl), hl, sizeof(hl));
+	snprintf(request, sizeof(request),
+		"{\"context\":{\"client\":{\"clientName\":\"WEB_REMIX\",\"clientVersion\":\"1.20250101.00.00\",\"hl\":\"%s\",\"gl\":\"%s\"}},\"browseId\":\"FEmusic_home\"}",
+		hl, gl);
+	char *body = NULL;
+	if (!youtubei_post("browse", request, true, &body, NULL, error, error_size)) return -1;
+	int count = collect_sections(body, sections, limit);
+	if (!count) {
+		ytmusic_log_empty_body("home", body);
+	}
+	free(body);
+	if (!count) set_error(error, error_size, "ytmusic_explore_empty");
+	return count;
+}
+
+int ytmusic_radio_mix(const char *video_id, ytmusic_item_t *items, int limit,
+					  char *error, size_t error_size) {
+	if (error && error_size) error[0] = '\0';
+	if (!items || limit <= 0 || !video_id_valid(video_id)) {
+		set_error(error, error_size, "ytmusic_invalid_browse");
+		return -1;
+	}
+	if (limit > YTMUSIC_ITEMS_MAX) limit = YTMUSIC_ITEMS_MAX;
+	char request[640], gl[3], hl[3];
+	catalogue_bounds(gl, sizeof(gl), hl, sizeof(hl));
+	snprintf(request, sizeof(request),
+		"{\"context\":{\"client\":{\"clientName\":\"WEB_REMIX\",\"clientVersion\":\"1.20250101.00.00\",\"hl\":\"%s\",\"gl\":\"%s\"}},\"videoId\":\"%s\",\"playlistId\":\"RDAMVM%s\",\"enablePersistentPlaylistPanel\":true,\"isAudioOnly\":true}",
+		hl, gl, video_id, video_id);
+	char *body = NULL;
+	bool auth = session_cookie_attached();
+	if (!youtubei_post("next", request, auth, &body, NULL, error, error_size)) {
+		if (!auth || !youtubei_post_ex("next", request, false, true, &body, NULL, error, error_size)) {
+			return -1;
+		}
+	}
+	int count = collect_radio_items(body, items, limit);
+	free(body);
+	if (count <= 0) {
+		set_error(error, error_size, "ytmusic_radio_empty");
+	}
+	return count;
+}
+
+bool ytmusic_set_like(const char *video_id, bool liked,
+					  char *error, size_t error_size) {
+	if (error && error_size) error[0] = '\0';
+	if (!video_id_valid(video_id)) {
+		set_error(error, error_size, "ytmusic_invalid_browse");
+		return false;
+	}
+	if (!session_cookie_attached()) {
+		set_error(error, error_size, "ytmusic_library_needs_session");
+		return false;
+	}
+	char request[512], gl[3], hl[3];
+	catalogue_bounds(gl, sizeof(gl), hl, sizeof(hl));
+	snprintf(request, sizeof(request),
+		"{\"context\":{\"client\":{\"clientName\":\"WEB_REMIX\",\"clientVersion\":\"1.20250101.00.00\",\"hl\":\"%s\",\"gl\":\"%s\"}},\"target\":{\"videoId\":\"%s\"}}",
+		hl, gl, video_id);
+	char *body = NULL;
+	const char *endpoint = liked ? "like/like" : "like/removelike";
+	bool ok = youtubei_post(endpoint, request, true, &body, NULL, error, error_size);
+	free(body);
+	return ok;
 }
 
 // The audio stream to download: the AAC track with the highest bitrate that

@@ -10,6 +10,8 @@
 #include "src/gui/shell/theme.h"
 #include "src/system/core/lang.h"
 #include "src/system/audio/usbdac.h"
+#include "src/system/device/opmode.h"
+#include "src/system/device/power.h"
 
 lv_obj_t *dacpage_screen;
 
@@ -20,6 +22,7 @@ static lv_obj_t *format_label;
 static lv_obj_t *status_label;
 static lv_obj_t *charge_btn;
 static lv_obj_t *charge_glyph;
+static lv_obj_t *exit_dac_btn;
 static lv_timer_t *poll_timer;
 static unsigned last_serial = (unsigned)-1;
 static lv_color_t status_normal_color; // the theme's colour, captured at build time
@@ -188,6 +191,10 @@ static void leave_async(void *user) {
 
 static void really_leave(void *user) {
 	(void)user;
+	if (opmode_is_dac_locked()) {
+		opmode_set(OPMODE_NORMAL);
+		return;
+	}
 	usbdac_stop();
 	last_serial = (unsigned)-1;
 	refresh();
@@ -195,11 +202,30 @@ static void really_leave(void *user) {
 	lv_async_call(leave_async, NULL);
 }
 
+static void exit_dac_mode_cb(lv_event_t *e) {
+	(void)e;
+	confirm_show("opmode_exit_dac", "opmode_exit_dac_note", "ok", really_leave, NULL);
+}
+
+void dacpage_refresh_opmode(void) {
+	if (exit_dac_btn) {
+		lv_obj_set_hidden(exit_dac_btn, !opmode_is_dac_locked());
+	}
+	last_serial = (unsigned)-1;
+	if (mode_switch) {
+		refresh();
+	}
+}
+
 // The back chevron and the swipe both come through here. Returning true means
 // "handled, stay put": DAC mode is not something to wander out of by accident
 // with a computer streaming through the cable. Once it is off the guard steps
 // aside and back works as it does anywhere else.
 static bool back_guard(void) {
+	if (opmode_is_dac_locked()) {
+		confirm_show("opmode_exit_dac", "opmode_exit_dac_note", "ok", really_leave, NULL);
+		return true;
+	}
 	if (leaving || !usbdac_is_active()) {
 		return false;
 	}
@@ -253,8 +279,17 @@ static lv_obj_t *corner_button(gui_config_t *cfg, int slot, const lv_image_dsc_t
 
 static void loaded_cb(lv_event_t *e) {
 	(void)e;
-	last_serial = (unsigned)-1;
-	refresh();
+	if (poll_timer) {
+		lv_timer_resume(poll_timer);
+	}
+	dacpage_refresh_opmode();
+}
+
+static void unloaded_cb(lv_event_t *e) {
+	(void)e;
+	if (poll_timer) {
+		lv_timer_pause(poll_timer);
+	}
 }
 
 void dacpage_init(gui_config_t *cfg) {
@@ -319,6 +354,21 @@ void dacpage_init(gui_config_t *cfg) {
 	lv_label_set_text(status_label, "");
 	status_normal_color = lv_obj_get_style_text_color(status_label, LV_PART_MAIN);
 
+	exit_dac_btn = lv_btn_create(container);
+	lv_obj_set_size(exit_dac_btn, lv_pct(90), compact ? 38 : 48);
+	lv_obj_set_style_radius(exit_dac_btn, LV_RADIUS_CIRCLE, 0);
+	lv_obj_set_style_bg_color(exit_dac_btn, theme()->accent, 0);
+	lv_obj_set_style_shadow_width(exit_dac_btn, 0, 0);
+	lv_obj_set_style_border_width(exit_dac_btn, 0, 0);
+	lv_obj_set_style_margin_top(exit_dac_btn, compact ? 10 : 18, 0);
+	lv_obj_add_event_cb(exit_dac_btn, exit_dac_mode_cb, LV_EVENT_CLICKED, NULL);
+	lv_obj_t *exit_lbl = lv_label_create(exit_dac_btn);
+	lv_label_set_text(exit_lbl, tr("opmode_exit_dac"));
+	lv_obj_set_style_text_font(exit_lbl, compact ? &font_ui_16 : &font_ui_20, 0);
+	lv_obj_set_style_text_color(exit_lbl, lv_color_white(), 0);
+	lv_obj_center(exit_lbl);
+	lv_obj_set_hidden(exit_dac_btn, !opmode_is_dac_locked());
+
 	charge_btn = corner_button(cfg, 0, &icon_zap, &charge_glyph);
 	lv_obj_add_event_cb(charge_btn, charge_cb, LV_EVENT_CLICKED, NULL);
 	// settingsrow_title reserves CORNER_BTN_SIZE on the right, but the settings
@@ -329,8 +379,10 @@ void dacpage_init(gui_config_t *cfg) {
 	refresh_charge_glyph();
 
 	lv_obj_add_event_cb(dacpage_screen, loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
+	lv_obj_add_event_cb(dacpage_screen, unloaded_cb, LV_EVENT_SCREEN_UNLOADED, NULL);
 	switcher_set_back_guard(dacpage_screen, back_guard);
 
 	poll_timer = lv_timer_create(poll_cb, 500, NULL);
-	(void)poll_timer;
+	lv_timer_pause(poll_timer);
+	power_pause_in_standby(poll_timer);
 }

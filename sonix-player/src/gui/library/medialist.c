@@ -75,7 +75,7 @@ lv_obj_t *medialist_albums_screen;
 // taller than the whole compact row.
 #define ROW_TITLE_FONT (bp_is_tempotec_v1() ? &font_ui_18 : &font_ui_24)
 #define ROW_DETAIL_FONT (bp_is_tempotec_v1() ? &font_ui_14 : &font_ui_20)
-#define ROW_POOL 12
+#define ROW_POOL 24
 
 // How many rows are held in RAM for a query-backed list: the twelve on screen
 // plus enough either side that a flick does not fetch on every frame. At about
@@ -92,9 +92,9 @@ lv_obj_t *medialist_albums_screen;
 
 // Where in the coverloader's slot table each pool lives (the browser owns
 // 0..9; see coverloader.h).
-#define SLOT_BASE_NAMES 12
-#define SLOT_BASE_TRACKS 24
-#define SLOT_BASE_ARTIST_ALBUMS 72
+#define SLOT_BASE_NAMES 136
+#define SLOT_BASE_TRACKS 160
+#define SLOT_BASE_ARTIST_ALBUMS 184
 
 // A hard ceiling on how many rows are copied into RAM, for the one kind of list
 // that still copies them: a playlist file handed in as an array of paths. A
@@ -415,6 +415,8 @@ static void album_grid_load(void) {
 	}
 	loaded = true;
 	album_grid = config_get_bool("library", "album_grid", false);
+	int cols = (int)config_get_int("library", "grid_columns", 0);
+	albumgrid_set_columns_override((cols >= 2 && cols <= 4) ? cols : 0);
 }
 
 bool medialist_album_grid(void) {
@@ -431,6 +433,16 @@ void medialist_set_album_grid(bool on) {
 	// Whatever is drawn switches shape on the spot: the album list is one
 	// screen, and a setting that is only read the next time it opens would
 	// look like it did nothing.
+	panel_t *panels[] = {&panel_names, &panel_tracks, &panel_artist_albums};
+	for (size_t i = 0; i < sizeof(panels) / sizeof(panels[0]); i++) {
+		medialist_panel_apply_grid(panels[i]);
+	}
+}
+
+void medialist_reload_grid(void) {
+	album_grid_load();
+	int cols = (int)config_get_int("library", "grid_columns", 0);
+	albumgrid_set_columns_override((cols >= 2 && cols <= 4) ? cols : 0);
 	panel_t *panels[] = {&panel_names, &panel_tracks, &panel_artist_albums};
 	for (size_t i = 0; i < sizeof(panels) / sizeof(panels[0]); i++) {
 		medialist_panel_apply_grid(panels[i]);
@@ -2056,7 +2068,7 @@ static void medialist_panel_apply_grid(panel_t *p) {
 		return; // never built, or built for nothing yet
 	}
 	bool want = medialist_album_grid() && p->kind == LIBRARY_LIST_ALBUMS && !p->from_paths;
-	if (want == p->grid_mode) {
+	if (!want && !p->grid_mode) {
 		return;
 	}
 

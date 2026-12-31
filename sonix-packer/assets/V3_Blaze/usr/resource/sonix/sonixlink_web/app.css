@@ -447,6 +447,29 @@ input[type="range"]::-webkit-slider-thumb {
   flex-shrink: 0;
 }
 
+.row-art {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--dim);
+  font-size: 16px;
+}
+.row-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .row-main {
   flex: 1;
   min-width: 0;
@@ -1657,4 +1680,112 @@ body.now-aura-light .tab {
   height: 100%;
   background: var(--accent);
   transition: width 0.12s linear;
+}
+
+/* Auto-EQ per-output bindings & lock note */
+.autoeq-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.autoeq-box-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dim);
+  margin-bottom: 8px;
+}
+.autoeq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.autoeq-active-lbl {
+  color: var(--accent) !important;
+}
+.autoeq-lock-note {
+  margin: 6px 0 4px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+.eq-locked {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* External microSD Plugins section */
+.extp-section {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: 12px;
+}
+.extp-card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.extp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.extp-meta {
+  min-width: 0;
+  flex: 1;
+}
+.extp-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+.extp-desc {
+  font-size: 12px;
+  color: var(--dim);
+  margin-top: 2px;
+}
+.extp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.extp-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+.extp-badge.loaded { color: #86efac; background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.4); }
+.extp-badge.ready { color: #7dd3fc; background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.35); }
+.extp-badge.disabled { color: var(--dim); background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
+.extp-badge.error, .extp-badge.crashed { color: #fca5a5; background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); }
+.extp-badge.unsupported { color: #fde68a; background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4); }
+.extp-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.extp-auto-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--dim);
+  cursor: pointer;
+}
+.chip-muted.is-live {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.4);
 }

@@ -22,6 +22,8 @@
 #include "src/gui/wireless/wifitransfer.h"
 #include "src/system/bluetooth/bluetooth.h"
 #include "src/system/core/lang.h"
+#include "src/system/device/opmode.h"
+#include "src/system/device/power.h"
 #include "src/system/net/wifi.h"
 
 lv_obj_t *wireless_screen;
@@ -420,9 +422,22 @@ static void wireless_refresh_theme(void) {
 	bool tokyo_v1 = bp_is_tempotec_v1() && theme_uses_compact_layout();
 	if (wireless_grid) {
 		lv_obj_set_hidden(wireless_grid, tokyo_v1);
+		bool wifi_ok = opmode_allows_wifi();
+		bool bt_ok = opmode_allows_bluetooth();
+		for (int i = 0; i < 6; i++) {
+			lv_obj_t *tile = lv_obj_get_child(wireless_grid, i);
+			if (!tile) continue;
+			bool show = (i == 1) ? bt_ok : wifi_ok;
+			lv_obj_set_hidden(tile, !show);
+		}
 	}
 	if (tokyo_wireless_panel) {
 		lv_obj_set_hidden(tokyo_wireless_panel, !tokyo_v1);
+		bool wifi_ok = opmode_allows_wifi();
+		lv_obj_t *wifi_card_obj = lv_obj_get_child(tokyo_wireless_panel, 0);
+		lv_obj_t *actions_card_obj = lv_obj_get_child(tokyo_wireless_panel, 2);
+		if (wifi_card_obj) lv_obj_set_hidden(wifi_card_obj, !wifi_ok);
+		if (actions_card_obj) lv_obj_set_hidden(actions_card_obj, !wifi_ok);
 	}
 	for (int i = 0; i < WIRELESS_ACTION_COUNT; i++) {
 		if (action_icons[i].icon) {
@@ -447,11 +462,25 @@ static void wireless_refresh_theme(void) {
 	radios_refresh();
 }
 
+void wireless_refresh_opmode(void) {
+	wireless_refresh_theme();
+}
+
 static void wireless_screen_loaded_cb(lv_event_t *e) {
 	(void)e;
+	if (wireless_timer) {
+		lv_timer_resume(wireless_timer);
+	}
 	wireless_refresh_theme();
 	if (tokyo_wireless_panel) {
 		radios_refresh();
+	}
+}
+
+static void wireless_screen_unloaded_cb(lv_event_t *e) {
+	(void)e;
+	if (wireless_timer) {
+		lv_timer_pause(wireless_timer);
 	}
 }
 
@@ -481,5 +510,8 @@ void wireless_init(gui_config_t *cfg) {
 	wireless_refresh_theme();
 	theme_register_refresh(wireless_refresh_theme);
 	lv_obj_add_event_cb(wireless_screen, wireless_screen_loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
+	lv_obj_add_event_cb(wireless_screen, wireless_screen_unloaded_cb, LV_EVENT_SCREEN_UNLOADED, NULL);
 	wireless_timer = lv_timer_create(wireless_timer_cb, 1000, NULL);
+	lv_timer_pause(wireless_timer);
+	power_pause_in_standby(wireless_timer);
 }

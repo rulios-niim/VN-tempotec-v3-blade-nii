@@ -3,6 +3,7 @@
 #include "src/gui/streaming/streaming.h"
 #include "src/gui/shell/theme.h"
 #include "src/system/core/lang.h"
+#include "src/system/device/power.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -48,6 +49,21 @@ static void update_ui(void) {
 static void lt_timer_cb(lv_timer_t *t) {
 	(void)t;
 	update_ui();
+}
+
+static void screen_loaded_cb(lv_event_t *e) {
+	(void)e;
+	update_ui();
+	if (lt_ui_timer) {
+		lv_timer_resume(lt_ui_timer);
+	}
+}
+
+static void screen_unloaded_cb(lv_event_t *e) {
+	(void)e;
+	if (lt_ui_timer) {
+		lv_timer_pause(lt_ui_timer);
+	}
 }
 
 static void host_btn_cb(lv_event_t *e) {
@@ -163,8 +179,12 @@ void listentogether_page_init(gui_config_t *cfg) {
 
 	lv_obj_add_event_cb(host_btn, host_btn_cb, LV_EVENT_CLICKED, NULL);
 	lv_obj_add_event_cb(join_btn, join_btn_cb, LV_EVENT_CLICKED, NULL);
+	lv_obj_add_event_cb(listentogether_screen, screen_loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
+	lv_obj_add_event_cb(listentogether_screen, screen_unloaded_cb, LV_EVENT_SCREEN_UNLOADED, NULL);
 	update_ui();
 	if (!lt_ui_timer) {
 		lt_ui_timer = lv_timer_create(lt_timer_cb, 500, NULL);
+		lv_timer_pause(lt_ui_timer);
+		power_pause_in_standby(lt_ui_timer);
 	}
 }

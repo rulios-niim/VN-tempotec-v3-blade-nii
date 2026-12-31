@@ -63,7 +63,6 @@ static const addon_t ADDONS[] = {
 	{"metronome", "metronome", "addon_metronome_note", "plugins_section_tools"},
 	{"ambient", "ambient", "addon_ambient_note", "plugins_section_tools"},
 	{"pomodoro", "pomodoro", "addon_pomodoro_note", "plugins_section_tools"},
-	{"lunar", "lunar_calendar", "addon_lunar_note", "plugins_section_tools"},
 #if GB_CORE
 	{"gearboy", "gearboy", "addon_gearboy_note", "plugins_section_games"},
 #endif
@@ -135,7 +134,6 @@ static bool addon_is_default_on(const char *id) {
 	if (strcmp(id, "metronome") == 0) return true;
 	if (strcmp(id, "ambient") == 0) return true;
 	if (strcmp(id, "pomodoro") == 0) return true;
-	if (strcmp(id, "lunar") == 0) return true;
 	return false;
 }
 

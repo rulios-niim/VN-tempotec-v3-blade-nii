@@ -946,6 +946,58 @@ static void adb_keep_controller(void) {
 // pulled out from under it.
 bool usb_vbus_present(void) { return vbus_present(); }
 
+static void unbind_all_gadgets(void) {
+	DIR *dir = opendir("/sys/kernel/config/usb_gadget");
+	if (!dir) {
+		return;
+	}
+	struct dirent *ent;
+	while ((ent = readdir(dir)) != NULL) {
+		if (ent->d_name[0] == '.') {
+			continue;
+		}
+		char path[PATH_MAX];
+		int n = snprintf(path, sizeof(path), "/sys/kernel/config/usb_gadget/%s/UDC", ent->d_name);
+		if (n <= 0 || (size_t)n >= sizeof(path)) {
+			continue;
+		}
+		FILE *f = fopen(path, "w");
+		if (f) {
+			fputs("\n", f);
+			fclose(f);
+		}
+	}
+	closedir(dir);
+}
+
+static void log_all_udc_states(void) {
+	DIR *dir = opendir("/sys/class/udc");
+	if (!dir) {
+		return;
+	}
+	struct dirent *ent;
+	while ((ent = readdir(dir)) != NULL) {
+		if (ent->d_name[0] == '.') {
+			continue;
+		}
+		char path[PATH_MAX];
+		int n = snprintf(path, sizeof(path), "/sys/class/udc/%s/state", ent->d_name);
+		if (n <= 0 || (size_t)n >= sizeof(path)) {
+			continue;
+		}
+		FILE *f = fopen(path, "r");
+		if (f) {
+			char buf[64] = "";
+			if (fgets(buf, sizeof(buf), f)) {
+				buf[strcspn(buf, "\r\n")] = '\0';
+				fprintf(stderr, "usb: udc %s: %s\n", ent->d_name, buf);
+			}
+			fclose(f);
+		}
+	}
+	closedir(dir);
+}
+
 void usb_suspend_prepare(void) {
 	if (!sd_device[0]) {
 		return; // USB mode was never started (host build, or no card)
@@ -953,8 +1005,8 @@ void usb_suspend_prepare(void) {
 	pthread_mutex_lock(&storage_lock);
 	if (!usb_external_host_reserved()) {
 		// Every gadget, not just ours: ADB may own the controller.
-		int rc = system("for u in /sys/kernel/config/usb_gadget/*/UDC; do echo '' > $u 2>/dev/null; done");
-		(void)rc;
+		// Written directly in C to avoid fork()-ing a 48 MB process right before suspend.
+		unbind_all_gadgets();
 		fprintf(stderr, "usb: gadgets unbound for suspend\n");
 	}
 	pthread_mutex_unlock(&storage_lock);
@@ -1182,8 +1234,7 @@ static bool storage_export(void) {
 		return false;
 	}
 	storage_reenumerate();
-	int lrc = system("for u in /sys/class/udc/*/state; do echo \"usb: udc $u: $(cat $u)\" >&2; done");
-	(void)lrc;
+	log_all_udc_states();
 	if (!suppress_popups) gui_post(popup_connected_cb, NULL);
 	return true;
 }

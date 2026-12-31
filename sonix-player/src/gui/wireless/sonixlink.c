@@ -21,7 +21,12 @@
 #include "src/gui/shell/gui.h"
 #include "src/gui/shell/homescreen.h"
 #include "src/gui/shell/icons.h"
+#include "src/gui/library/albumgrid.h"
+#include "src/gui/library/browser.h"
 #include "src/gui/library/medialist.h"
+#include "src/gui/tools/extpluginspage.h"
+#include "src/system/addons/extplugins.h"
+#include "src/system/device/opmode.h"
 #include "src/gui/library/playlistpage.h"
 #include "src/gui/settings/musicsettings.h"
 #include "src/gui/settings/screensaver.h"
@@ -682,6 +687,10 @@ static void apply_command(const sonixlink_command_t *cmd) {
 			if (val >= 0 && val <= PLAYER_LAYOUT_PUNCH) {
 				player_layout_set((player_layout_t)val);
 			}
+		} else if (strcmp(key, "operating_mode") == 0) {
+			if (val >= 0 && val < OPMODE_COUNT) {
+				opmode_set((opmode_t)val);
+			}
 		} else if (strcmp(key, "aura_light") == 0) {
 			config_set_bool("screen", "player_aura_light", val != 0);
 			player_layout_set(player_layout_get());
@@ -783,6 +792,26 @@ static void apply_command(const sonixlink_command_t *cmd) {
 			config_set_bool("library", "browse_covers", val != 0);
 		} else if (strcmp(key, "browse_grid") == 0) {
 			config_set_bool("library", "browse_grid", val != 0);
+			browser_refresh();
+		} else if (strcmp(key, "album_grid") == 0) {
+			medialist_set_album_grid(val != 0);
+		} else if (strcmp(key, "grid_columns") == 0) {
+			int gc = val < 2 ? 2 : (val > 4 ? 4 : val);
+			config_set_int("library", "grid_columns", gc);
+			albumgrid_set_columns_override(gc);
+			medialist_reload_grid();
+			browser_refresh();
+		} else if (strcmp(key, "extplugin_enable") == 0) {
+			(void)extplugins_set_enabled(cmd->path, val != 0);
+			extpluginspage_refresh_all();
+		} else if (strcmp(key, "extplugin_autostart") == 0) {
+			(void)extplugins_set_autostart(cmd->path, val != 0);
+			extpluginspage_refresh_all();
+		} else if (strcmp(key, "extplugin_stop") == 0) {
+			(void)extplugins_stop(cmd->path);
+			extpluginspage_refresh_all();
+		} else if (strcmp(key, "extplugin_rescan") == 0) {
+			extpluginspage_rescan_and_refresh();
 		} else if (strcmp(key, "ui_font") == 0) {
 			fonts_rescan_card();
 			if (cmd->path[0] && fonts_set_face(cmd->path)) {

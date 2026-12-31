@@ -576,6 +576,53 @@ static bool header_value(const char *headers, const char *name, char *out, size_
 	return false;
 }
 
+static void notify_response_headers(const char *headers, http_header_cb cb, void *user) {
+	if (!headers || !cb) {
+		return;
+	}
+	const char *line = strchr(headers, '\n');
+	if (!line) {
+		return;
+	}
+	line++;
+	while (*line) {
+		const char *eol = strpbrk(line, "\r\n");
+		size_t llen = eol ? (size_t)(eol - line) : strlen(line);
+		if (llen > 0) {
+			const char *colon = memchr(line, ':', llen);
+			if (colon && colon > line) {
+				size_t nlen = (size_t)(colon - line);
+				while (nlen > 0 && (line[nlen - 1] == ' ' || line[nlen - 1] == '\t')) {
+					nlen--;
+				}
+				const char *v = colon + 1;
+				size_t vlen = (size_t)((line + llen) - v);
+				while (vlen > 0 && (*v == ' ' || *v == '\t')) {
+					v++;
+					vlen--;
+				}
+				while (vlen > 0 && (v[vlen - 1] == ' ' || v[vlen - 1] == '\t')) {
+					vlen--;
+				}
+				if (nlen > 0 && nlen < 128 && vlen < 2048) {
+					char hname[128], hval[2048];
+					memcpy(hname, line, nlen);
+					hname[nlen] = '\0';
+					memcpy(hval, v, vlen);
+					hval[vlen] = '\0';
+					cb(hname, hval, user);
+				}
+			}
+		}
+		if (!eol) {
+			break;
+		}
+		line = eol;
+		if (*line == '\r') line++;
+		if (*line == '\n') line++;
+	}
+}
+
 // ---------------------------------------------------------------------------
 // http_get
 // ---------------------------------------------------------------------------
@@ -1043,6 +1090,9 @@ static bool get_once(const url_t *u, const http_req_t *req, char **out, size_t *
 	int status = read_headers(&conn, headers, sizeof(headers), lead, sizeof(lead), &lead_len,
 	                          timeout_secs);
 	*status_out = status;
+	if (status > 0 && req->on_header) {
+		notify_response_headers(headers, req->on_header, req->on_header_user);
+	}
 
 	if (status >= 300 && status < 400) {
 		location[0] = '\0';

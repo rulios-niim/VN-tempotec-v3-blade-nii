@@ -1,5 +1,6 @@
 #include "fwupdate.h"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -9,6 +10,8 @@
 #include "src/gui/board_profile.h"
 #include "src/gui/fonts/fonts.h"
 #include "src/gui/shell/gui.h"
+#include "src/gui/shell/settingsrow.h"
+#include "src/gui/shell/switcher.h"
 #include "src/gui/shell/theme.h"
 #include "src/system/audio/usbhostmode.h"
 #include "src/system/core/lang.h"
@@ -16,60 +19,54 @@
 #include "src/system/device/ota.h"
 #include "src/system/device/power.h"
 
-#define CARD_W 420
-#define BUTTON_H 56
-#define COMPACT_BUTTON_H 42
-#define BUTTONS 3
 #define MAX_SD_UPTS 8
 
 typedef void (*action_fn)(void);
 
-static lv_obj_t *veil;
-static lv_obj_t *card;
-static lv_obj_t *title_label;
+lv_obj_t *fwupdate_screen;
+
+static lv_obj_t *chooser_box;
+static lv_obj_t *ver_label;
+static lv_obj_t *chooser_ota_btn;
+static lv_obj_t *chooser_ota_lbl;
+static lv_obj_t *chooser_sd_btn;
+static lv_obj_t *chooser_sd_lbl;
+
+static lv_obj_t *content_box;
+static lv_obj_t *status_title;
+static lv_obj_t *scroll_card;
+static lv_obj_t *body_scroll;
 static lv_obj_t *body_label;
 static lv_obj_t *prog_bar;
 static lv_obj_t *list_box;
-static lv_obj_t *buttons[BUTTONS];
-static lv_obj_t *button_labels[BUTTONS];
-static action_fn button_actions[BUTTONS];
+static lv_obj_t *primary_btn;
+static lv_obj_t *primary_lbl;
+static lv_obj_t *back_btn;
+static lv_obj_t *back_lbl;
+
+static action_fn primary_action;
+static action_fn back_action;
+
 static lv_timer_t *ota_timer;
 static bool holding_screen;
 static bool ota_is_downloading;
+static bool pending_auto_download;
+static bool showing_content;
 
 static char sd_upts[MAX_SD_UPTS][512];
 static int sd_upt_count;
 static char selected_upt[512];
+static char rel_msg[OTA_NOTES_MAX + 256];
 
 static const char *t_or(const char *key, const char *fallback) {
 	const char *v = tr(key);
 	return (v && strcmp(v, key) != 0) ? v : fallback;
 }
 
-static void button_cb(lv_event_t *e) {
-	int i = (int)(intptr_t)lv_event_get_user_data(e);
-	if (i >= 0 && i < BUTTONS && button_actions[i]) {
-		button_actions[i]();
+static void style_action_btn(lv_obj_t *btn, lv_obj_t *lbl, bool accent) {
+	if (!btn || !lbl) {
+		return;
 	}
-}
-
-static void veil_cb(lv_event_t *e) { (void)e; }
-
-static void close_card(void) {
-	if (ota_timer) {
-		lv_timer_pause(ota_timer);
-	}
-	if (veil) {
-		lv_obj_set_hidden(veil, true);
-	}
-	if (holding_screen) {
-		holding_screen = false;
-		power_hold_screen_on(false);
-	}
-}
-
-static void set_button(int i, const char *text, bool accent, action_fn action) {
-	lv_obj_t *btn = buttons[i];
 	lv_obj_remove_style(btn, &theme_style_switch, 0);
 	lv_obj_remove_local_style_prop(btn, LV_STYLE_BG_COLOR, 0);
 	lv_obj_remove_local_style_prop(btn, LV_STYLE_BG_OPA, 0);
@@ -79,16 +76,70 @@ static void set_button(int i, const char *text, bool accent, action_fn action) {
 	} else {
 		lv_obj_add_style(btn, &theme_style_switch, 0);
 	}
-	lv_label_set_text(button_labels[i], text);
-	lv_obj_set_style_text_color(button_labels[i], accent ? theme_on_accent() : theme()->text_primary, 0);
+	lv_obj_set_style_text_color(lbl, accent ? theme_on_accent() : theme()->text_primary, 0);
 	theme_glass_action_button(btn, accent);
-	button_actions[i] = action;
-	lv_obj_set_hidden(btn, false);
 }
 
-static void hide_button(int i) {
-	button_actions[i] = NULL;
-	lv_obj_set_hidden(buttons[i], true);
+static void set_primary_button(const char *text, action_fn action) {
+	primary_action = action;
+	if (!primary_btn || !primary_lbl) {
+		return;
+	}
+	if (!text || !action) {
+		lv_obj_set_hidden(primary_btn, true);
+		return;
+	}
+	lv_label_set_text(primary_lbl, text);
+	style_action_btn(primary_btn, primary_lbl, true);
+	lv_obj_set_hidden(primary_btn, false);
+}
+
+static void set_back_button(const char *text, action_fn action) {
+	back_action = action;
+	if (!back_btn || !back_lbl) {
+		return;
+	}
+	lv_label_set_text(back_lbl, text ? text : t_or("back", "Back"));
+	style_action_btn(back_btn, back_lbl, false);
+	lv_obj_set_hidden(back_btn, false);
+}
+
+static void primary_cb(lv_event_t *e) {
+	(void)e;
+	if (primary_action) {
+		primary_action();
+	}
+}
+
+static void back_cb(lv_event_t *e) {
+	(void)e;
+	if (back_action) {
+		back_action();
+	}
+}
+
+static void show_content_mode(const char *title) {
+	showing_content = true;
+	if (chooser_box) {
+		lv_obj_set_hidden(chooser_box, true);
+	}
+	if (content_box) {
+		lv_obj_set_hidden(content_box, false);
+	}
+	if (status_title) {
+		lv_label_set_text(status_title, title ? title : "");
+	}
+}
+
+static void set_body_text(const char *text, bool left_align) {
+	if (!body_label || !body_scroll) {
+		return;
+	}
+	lv_label_set_text(body_label, text ? text : "");
+	lv_obj_set_style_text_align(body_label, left_align ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER, 0);
+	lv_obj_set_hidden(body_label, false);
+	lv_obj_set_hidden(list_box, true);
+	lv_obj_scroll_to_y(body_scroll, 0, LV_ANIM_OFF);
 }
 
 static void sd_install_async(void *unused) {
@@ -124,66 +175,68 @@ static void ota_install_async(void *unused) {
 
 static void show_chooser(void);
 static void show_sd_picker(void);
+static void ota_cancel_and_back(void);
 
 static void confirm_sd_install(void) {
-	close_card();
+	show_chooser();
 	lv_async_call(sd_install_async, NULL);
 }
 
 static void sd_item_cb(lv_event_t *e) {
 	int idx = (int)(intptr_t)lv_event_get_user_data(e);
-	if (idx < 0 || idx >= sd_upt_count) return;
+	if (idx < 0 || idx >= sd_upt_count) {
+		return;
+	}
 	snprintf(selected_upt, sizeof(selected_upt), "%s", sd_upts[idx]);
 	const char *base = strrchr(selected_upt, '/');
 	base = base ? base + 1 : selected_upt;
 
-	lv_obj_set_hidden(list_box, true);
+	show_content_mode(base);
 	lv_obj_set_hidden(prog_bar, true);
-	char msg[256];
+	char msg[320];
 	snprintf(msg, sizeof(msg), "%s\n\n%s", base,
 			 t_or("system_update_sd_confirm", "Install this firmware? The device will reboot into Recovery."));
-	lv_label_set_text(body_label, msg);
-	lv_obj_set_hidden(body_label, false);
+	set_body_text(msg, false);
 
-	set_button(0, t_or("system_update_install_now", "Install Now"), true, confirm_sd_install);
-	set_button(1, t_or("back", "Back"), false, show_sd_picker);
-	hide_button(2);
+	set_primary_button(t_or("system_update_install_now", "Install Now"), confirm_sd_install);
+	set_back_button(t_or("back", "Back"), show_sd_picker);
 }
 
 static void show_sd_picker(void) {
-	if (ota_timer) lv_timer_pause(ota_timer);
+	if (ota_timer) {
+		lv_timer_pause(ota_timer);
+	}
 	lv_obj_clean(list_box);
 	lv_obj_set_hidden(prog_bar, true);
-	lv_label_set_text(title_label, t_or("system_update_pick_sd", "Choose .upt from microSD"));
+	show_content_mode(t_or("system_update_pick_sd", "Choose .upt from microSD"));
 
 	sd_upt_count = firmware_list_sd_upts(sd_upts, MAX_SD_UPTS);
 	if (sd_upt_count <= 0) {
-		lv_obj_set_hidden(list_box, true);
-		lv_label_set_text(body_label, tr("system_update_file_missing"));
-		lv_obj_set_hidden(body_label, false);
-		set_button(0, t_or("back", "Back"), false, show_chooser);
-		hide_button(1);
-		hide_button(2);
+		set_body_text(tr("system_update_file_missing"), false);
+		set_primary_button(NULL, NULL);
+		set_back_button(t_or("back", "Back"), show_chooser);
 		return;
 	}
 
 	lv_obj_set_hidden(body_label, true);
 	lv_obj_set_hidden(list_box, false);
+	lv_obj_scroll_to_y(body_scroll, 0, LV_ANIM_OFF);
 	for (int i = 0; i < sd_upt_count; i++) {
 		const char *base = strrchr(sd_upts[i], '/');
 		base = base ? base + 1 : sd_upts[i];
 		struct stat st;
 		double mb = (stat(sd_upts[i], &st) == 0) ? (double)st.st_size / (1024.0 * 1024.0) : 0.0;
-		char line[128];
+		char line[160];
 		snprintf(line, sizeof(line), "%s (%.1f MB)", base, mb);
 
 		lv_obj_t *btn = lv_btn_create(list_box);
 		lv_obj_set_width(btn, lv_pct(100));
 		lv_obj_set_height(btn, LV_SIZE_CONTENT);
-		lv_obj_set_style_min_height(btn, bp_pick(38, 52), 0);
-		lv_obj_set_style_pad_ver(btn, 8, 0);
-		lv_obj_set_style_pad_hor(btn, 10, 0);
+		lv_obj_set_style_min_height(btn, bp_pick(42, 54), 0);
+		lv_obj_set_style_pad_ver(btn, 10, 0);
+		lv_obj_set_style_pad_hor(btn, 12, 0);
 		lv_obj_set_style_radius(btn, 10, 0);
+		lv_obj_set_style_shadow_width(btn, 0, 0);
 		lv_obj_add_style(btn, &theme_style_switch, 0);
 		lv_obj_add_event_cb(btn, sd_item_cb, LV_EVENT_CLICKED, (void *)(intptr_t)i);
 
@@ -191,12 +244,12 @@ static void show_sd_picker(void) {
 		lv_label_set_long_mode(lbl, LV_LABEL_LONG_WRAP);
 		lv_obj_set_width(lbl, lv_pct(100));
 		lv_label_set_text(lbl, line);
-		lv_obj_set_style_text_font(lbl, &font_ui_18, 0);
+		lv_obj_set_style_text_font(lbl, &font_ui_16, 0);
 		lv_obj_set_style_text_color(lbl, theme()->text_primary, 0);
 	}
-	set_button(0, t_or("back", "Back"), false, show_chooser);
-	hide_button(1);
-	hide_button(2);
+
+	set_primary_button(NULL, NULL);
+	set_back_button(t_or("back", "Back"), show_chooser);
 }
 
 static void ota_cancel_and_back(void) {
@@ -207,18 +260,23 @@ static void ota_cancel_and_back(void) {
 
 static void ota_dl_clicked(void) {
 	if (!ota_download_start()) {
+		show_content_mode(t_or("system_update_ota", "OTA Update (V3 Blade Nii)"));
+		lv_obj_set_hidden(prog_bar, true);
+		set_body_text(t_or("system_update_ota_failed", "Could not check or download update."), false);
+		set_primary_button(NULL, NULL);
+		set_back_button(t_or("back", "Back"), show_chooser);
 		return;
 	}
 	ota_is_downloading = true;
-	lv_obj_set_hidden(list_box, true);
+	show_content_mode(t_or("system_update_ota", "OTA Update (V3 Blade Nii)"));
 	lv_bar_set_value(prog_bar, 0, LV_ANIM_OFF);
 	lv_obj_set_hidden(prog_bar, false);
-	lv_label_set_text(body_label, t_or("system_update_ota_downloading", "Downloading firmware..."));
-	lv_obj_set_hidden(body_label, false);
-	set_button(0, tr("cancel"), false, ota_cancel_and_back);
-	hide_button(1);
-	hide_button(2);
-	if (ota_timer) lv_timer_resume(ota_timer);
+	set_body_text(t_or("system_update_ota_downloading", "Downloading firmware..."), false);
+	set_primary_button(NULL, NULL);
+	set_back_button(tr("cancel"), ota_cancel_and_back);
+	if (ota_timer) {
+		lv_timer_resume(ota_timer);
+	}
 }
 
 static void ota_poll_cb(lv_timer_t *timer) {
@@ -233,7 +291,7 @@ static void ota_poll_cb(lv_timer_t *timer) {
 		int pct = (total > 0) ? (int)((done * 100LL) / total) : 0;
 		if (pct > 100) pct = 100;
 		lv_bar_set_value(prog_bar, pct, LV_ANIM_OFF);
-		char msg[128];
+		char msg[160];
 		snprintf(msg, sizeof(msg), "%s\n%.1f / %.1f MB (%d%%)",
 				 t_or("system_update_ota_downloading", "Downloading firmware..."),
 				 (double)done / (1024.0 * 1024.0),
@@ -245,27 +303,29 @@ static void ota_poll_cb(lv_timer_t *timer) {
 		return;
 	}
 
-	lv_timer_pause(ota_timer);
+	if (ota_timer) {
+		lv_timer_pause(ota_timer);
+	}
 	lv_obj_set_hidden(prog_bar, true);
 	ota_result_t r = ota_result();
 	if (ota_is_downloading && r == OTA_OK) {
 		ota_acknowledge();
-		close_card();
+		show_chooser();
 		lv_async_call(ota_install_async, NULL);
 		return;
 	}
 	if (!ota_is_downloading && r == OTA_OK) {
 		const ota_release_t *rel = ota_release();
-		char msg[512];
-		snprintf(msg, sizeof(msg), "%s (%s)\n%.1f MB\n\n%.280s",
+		char hdr[200];
+		snprintf(hdr, sizeof(hdr), "%s (%s) · %.1f MB",
 				 rel->name[0] ? rel->name : rel->tag, rel->tag,
-				 (double)rel->size / (1024.0 * 1024.0),
-				 rel->notes);
-		lv_label_set_text(body_label, msg);
-		lv_obj_set_hidden(body_label, false);
-		set_button(0, t_or("system_update_ota_download", "Download & Install"), true, ota_dl_clicked);
-		set_button(1, t_or("back", "Back"), false, ota_cancel_and_back);
-		hide_button(2);
+				 (double)rel->size / (1024.0 * 1024.0));
+		show_content_mode(hdr);
+		snprintf(rel_msg, sizeof(rel_msg), "%s",
+				 rel->notes[0] ? rel->notes : rel->tag);
+		set_body_text(rel_msg, true);
+		set_primary_button(t_or("system_update_ota_download", "Download & Install"), ota_dl_clicked);
+		set_back_button(t_or("back", "Back"), ota_cancel_and_back);
 		return;
 	}
 
@@ -282,164 +342,300 @@ static void ota_poll_cb(lv_timer_t *timer) {
 		break;
 	}
 	ota_acknowledge();
-	lv_label_set_text(body_label, err_txt);
-	lv_obj_set_hidden(body_label, false);
-	set_button(0, t_or("back", "Back"), false, show_chooser);
-	set_button(1, tr("cancel"), false, close_card);
-	hide_button(2);
+	show_content_mode(t_or("system_update_ota", "OTA Update (V3 Blade Nii)"));
+	set_body_text(err_txt, false);
+	set_primary_button(NULL, NULL);
+	set_back_button(t_or("back", "Back"), show_chooser);
 }
 
 static void ota_clicked(void) {
 	ota_is_downloading = false;
-	lv_obj_set_hidden(list_box, true);
 	lv_obj_set_hidden(prog_bar, true);
-	lv_label_set_text(title_label, t_or("system_update_ota", "OTA Update (V3 Blade Nii)"));
-	lv_label_set_text(body_label, t_or("system_update_ota_checking", "Checking GitHub releases..."));
-	lv_obj_set_hidden(body_label, false);
-	set_button(0, tr("cancel"), false, ota_cancel_and_back);
-	hide_button(1);
-	hide_button(2);
+	show_content_mode(t_or("system_update_ota", "OTA Update (V3 Blade Nii)"));
+	set_body_text(t_or("system_update_ota_checking", "Checking GitHub releases..."), false);
+	set_primary_button(NULL, NULL);
+	set_back_button(tr("cancel"), ota_cancel_and_back);
 	if (!ota_check_start()) {
-		lv_label_set_text(body_label, t_or("system_update_ota_failed", "Could not check or download update."));
-		set_button(0, t_or("back", "Back"), false, show_chooser);
+		set_body_text(t_or("system_update_ota_failed", "Could not check or download update."), false);
+		set_back_button(t_or("back", "Back"), show_chooser);
 		return;
 	}
-	if (ota_timer) lv_timer_resume(ota_timer);
+	if (ota_timer) {
+		lv_timer_resume(ota_timer);
+	}
+}
+
+static void chooser_ota_cb(lv_event_t *e) {
+	(void)e;
+	ota_clicked();
+}
+
+static void chooser_sd_cb(lv_event_t *e) {
+	(void)e;
+	show_sd_picker();
 }
 
 static void show_chooser(void) {
-	if (ota_timer) lv_timer_pause(ota_timer);
-	lv_obj_set_hidden(list_box, true);
-	lv_obj_set_hidden(prog_bar, true);
-	lv_label_set_text(title_label, tr("system_update_firmware"));
-	const char *ver = ota_installed_version();
-	char sub[128];
-	snprintf(sub, sizeof(sub), "%s", (ver && ver[0]) ? ver : "V3 Blade Nii");
-	lv_label_set_text(body_label, sub);
-	lv_obj_set_hidden(body_label, false);
-
-	set_button(0, t_or("system_update_ota", "OTA Update (V3 Blade Nii)"), true, ota_clicked);
-	set_button(1, t_or("system_update_pick_sd", "Choose .upt from microSD"), false, show_sd_picker);
-	set_button(2, tr("cancel"), false, close_card);
+	if (ota_timer) {
+		lv_timer_pause(ota_timer);
+	}
+	showing_content = false;
+	ota_is_downloading = false;
+	if (prog_bar) {
+		lv_obj_set_hidden(prog_bar, true);
+	}
+	if (content_box) {
+		lv_obj_set_hidden(content_box, true);
+	}
+	if (chooser_box) {
+		lv_obj_set_hidden(chooser_box, false);
+	}
+	if (ver_label) {
+		const char *ver = ota_installed_version();
+		lv_label_set_text(ver_label, (ver && ver[0]) ? ver : "V3 Blade Nii 2.5.1");
+	}
+	if (chooser_ota_lbl) {
+		lv_label_set_text(chooser_ota_lbl, t_or("system_update_ota", "OTA Update (V3 Blade Nii)"));
+	}
+	if (chooser_sd_lbl) {
+		lv_label_set_text(chooser_sd_lbl, t_or("system_update_pick_sd", "Choose .upt from microSD"));
+	}
+	style_action_btn(chooser_ota_btn, chooser_ota_lbl, true);
+	style_action_btn(chooser_sd_btn, chooser_sd_lbl, false);
 }
 
-static void build(void) {
-	int32_t screen_w = lv_display_get_horizontal_resolution(lv_display_get_default());
+static void refresh_theme(void) {
+	if (!fwupdate_screen) {
+		return;
+	}
+	style_action_btn(chooser_ota_btn, chooser_ota_lbl, true);
+	style_action_btn(chooser_sd_btn, chooser_sd_lbl, false);
+	if (primary_btn && primary_lbl && !lv_obj_is_hidden(primary_btn)) {
+		style_action_btn(primary_btn, primary_lbl, true);
+	}
+	if (back_btn && back_lbl) {
+		style_action_btn(back_btn, back_lbl, false);
+	}
+	if (prog_bar) {
+		lv_obj_set_style_bg_color(prog_bar, theme()->accent, LV_PART_INDICATOR);
+	}
+	if (status_title) {
+		lv_obj_set_style_text_color(status_title, theme()->accent, 0);
+	}
+}
 
-	veil = lv_obj_create(lv_layer_top());
-	lv_obj_set_size(veil, lv_pct(100), lv_pct(100));
-	lv_obj_set_pos(veil, 0, 0);
-	lv_obj_set_style_bg_color(veil, lv_color_black(), 0);
-	lv_obj_set_style_bg_opa(veil, LV_OPA_60, 0);
-	lv_obj_set_style_border_width(veil, 0, 0);
-	lv_obj_set_style_radius(veil, 0, 0);
-	lv_obj_set_style_pad_all(veil, 0, 0);
-	lv_obj_set_scrollable(veil, false);
-	lv_obj_set_hidden(veil, true);
-	lv_obj_add_event_cb(veil, veil_cb, LV_EVENT_CLICKED, NULL);
+static bool fwupdate_back_guard(void) {
+	if (ota_busy()) {
+		ota_cancel_and_back();
+		return true;
+	}
+	if (showing_content) {
+		show_chooser();
+		return true;
+	}
+	return false;
+}
 
-	card = lv_obj_create(veil);
-	lv_obj_set_width(card, CARD_W < screen_w - 32 ? CARD_W : screen_w - 32);
-	lv_obj_set_height(card, LV_SIZE_CONTENT);
-	lv_obj_set_style_max_height(card, lv_pct(84), 0);
-	lv_obj_center(card);
-	lv_obj_add_style(card, &theme_style_card, 0);
-	lv_obj_set_style_radius(card, bp_pick(14, 18), 0);
-	lv_obj_set_style_border_width(card, 0, 0);
-	lv_obj_set_style_shadow_width(card, 0, 0);
-	lv_obj_set_style_pad_all(card, bp_pick(12, 20), 0);
-	lv_obj_set_style_pad_gap(card, bp_pick(8, 12), 0);
-	lv_obj_set_scrollable(card, false);
-	lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
-	lv_obj_set_flex_align(card, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+static void screen_loaded_cb(lv_event_t *e) {
+	(void)e;
+	if (!holding_screen) {
+		holding_screen = true;
+		power_hold_screen_on(true);
+	}
+	if (pending_auto_download) {
+		pending_auto_download = false;
+		ota_dl_clicked();
+		return;
+	}
+	show_chooser();
+}
 
-	title_label = lv_label_create(card);
-	lv_label_set_long_mode(title_label, LV_LABEL_LONG_WRAP);
-	lv_obj_set_width(title_label, lv_pct(100));
-	lv_obj_add_style(title_label, &theme_style_text, 0);
-	lv_obj_set_style_text_font(title_label, &font_ui_24, 0);
-	lv_obj_set_style_text_align(title_label, LV_TEXT_ALIGN_CENTER, 0);
+static void screen_unloaded_cb(lv_event_t *e) {
+	(void)e;
+	if (ota_busy()) {
+		ota_cancel();
+	}
+	if (ota_timer) {
+		lv_timer_pause(ota_timer);
+	}
+	if (holding_screen) {
+		holding_screen = false;
+		power_hold_screen_on(false);
+	}
+}
 
-	body_label = lv_label_create(card);
-	lv_label_set_long_mode(body_label, LV_LABEL_LONG_WRAP);
-	lv_obj_set_width(body_label, lv_pct(100));
-	lv_obj_add_style(body_label, &theme_style_text_dim, 0);
-	lv_obj_set_style_text_font(body_label, &font_ui_18, 0);
-	lv_obj_set_style_text_align(body_label, LV_TEXT_ALIGN_CENTER, 0);
+void fwupdate_init(gui_config_t *cfg) {
+	int top = settingsrow_content_top(cfg);
+	int pad = cfg->padding;
+	int btn_h = bp_pick(48, 56);
 
-	prog_bar = lv_bar_create(card);
+	settingsrow_title(fwupdate_screen, cfg, "system_update_firmware");
+
+	lv_obj_t *root = lv_obj_create(fwupdate_screen);
+	lv_obj_remove_style_all(root);
+	lv_obj_set_size(root, cfg->screen_width, cfg->screen_height - top);
+	lv_obj_set_pos(root, 0, top);
+	lv_obj_set_style_pad_hor(root, pad, 0);
+	lv_obj_set_style_pad_top(root, bp_pick(4, 8), 0);
+	lv_obj_set_style_pad_bottom(root, pad, 0);
+	lv_obj_set_scrollable(root, false);
+	lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
+
+	/* ---- State 1: Two centered buttons ---- */
+	chooser_box = lv_obj_create(root);
+	lv_obj_remove_style_all(chooser_box);
+	lv_obj_set_width(chooser_box, lv_pct(100));
+	lv_obj_set_flex_grow(chooser_box, 1);
+	lv_obj_set_style_pad_row(chooser_box, bp_pick(14, 18), 0);
+	lv_obj_set_scrollable(chooser_box, false);
+	lv_obj_set_flex_flow(chooser_box, LV_FLEX_FLOW_COLUMN);
+	lv_obj_set_flex_align(chooser_box, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
+	ver_label = lv_label_create(chooser_box);
+	lv_obj_set_width(ver_label, lv_pct(100));
+	lv_label_set_long_mode(ver_label, LV_LABEL_LONG_WRAP);
+	lv_obj_add_style(ver_label, &theme_style_text_dim, 0);
+	lv_obj_set_style_text_font(ver_label, &font_ui_18, 0);
+	lv_obj_set_style_text_align(ver_label, LV_TEXT_ALIGN_CENTER, 0);
+	lv_obj_set_style_margin_bottom(ver_label, bp_pick(6, 10), 0);
+
+	chooser_ota_btn = lv_btn_create(chooser_box);
+	lv_obj_set_width(chooser_ota_btn, lv_pct(100));
+	lv_obj_set_height(chooser_ota_btn, btn_h);
+	lv_obj_set_style_radius(chooser_ota_btn, bp_pick(12, 14), 0);
+	lv_obj_set_style_shadow_width(chooser_ota_btn, 0, 0);
+	lv_obj_add_event_cb(chooser_ota_btn, chooser_ota_cb, LV_EVENT_CLICKED, NULL);
+	chooser_ota_lbl = lv_label_create(chooser_ota_btn);
+	lv_obj_set_style_text_font(chooser_ota_lbl, &font_ui_18, 0);
+	lv_obj_center(chooser_ota_lbl);
+
+	chooser_sd_btn = lv_btn_create(chooser_box);
+	lv_obj_set_width(chooser_sd_btn, lv_pct(100));
+	lv_obj_set_height(chooser_sd_btn, btn_h);
+	lv_obj_set_style_radius(chooser_sd_btn, bp_pick(12, 14), 0);
+	lv_obj_set_style_shadow_width(chooser_sd_btn, 0, 0);
+	lv_obj_add_event_cb(chooser_sd_btn, chooser_sd_cb, LV_EVENT_CLICKED, NULL);
+	chooser_sd_lbl = lv_label_create(chooser_sd_btn);
+	lv_obj_set_style_text_font(chooser_sd_lbl, &font_ui_18, 0);
+	lv_obj_center(chooser_sd_lbl);
+
+	/* ---- State 2: Full-height scrollable overlay + pinned footer ---- */
+	content_box = lv_obj_create(root);
+	lv_obj_remove_style_all(content_box);
+	lv_obj_set_width(content_box, lv_pct(100));
+	lv_obj_set_flex_grow(content_box, 1);
+	lv_obj_set_style_pad_row(content_box, bp_pick(8, 12), 0);
+	lv_obj_set_scrollable(content_box, false);
+	lv_obj_set_flex_flow(content_box, LV_FLEX_FLOW_COLUMN);
+	lv_obj_set_hidden(content_box, true);
+
+	status_title = lv_label_create(content_box);
+	lv_obj_set_width(status_title, lv_pct(100));
+	lv_label_set_long_mode(status_title, LV_LABEL_LONG_WRAP);
+	lv_obj_set_style_text_font(status_title, &font_ui_18, 0);
+	lv_obj_set_style_text_color(status_title, theme()->accent, 0);
+	lv_obj_set_style_text_align(status_title, LV_TEXT_ALIGN_LEFT, 0);
+
+	scroll_card = lv_obj_create(content_box);
+	lv_obj_set_width(scroll_card, lv_pct(100));
+	lv_obj_set_flex_grow(scroll_card, 1);
+	lv_obj_add_style(scroll_card, &theme_style_card, 0);
+	lv_obj_set_style_radius(scroll_card, bp_pick(12, 14), 0);
+	lv_obj_set_style_border_width(scroll_card, 0, 0);
+	lv_obj_set_style_shadow_width(scroll_card, 0, 0);
+	lv_obj_set_style_pad_all(scroll_card, bp_pick(10, 14), 0);
+	lv_obj_set_scrollable(scroll_card, false);
+	lv_obj_set_flex_flow(scroll_card, LV_FLEX_FLOW_COLUMN);
+	lv_obj_set_style_pad_row(scroll_card, 8, 0);
+
+	prog_bar = lv_bar_create(scroll_card);
 	lv_obj_set_width(prog_bar, lv_pct(100));
-	lv_obj_set_height(prog_bar, 10);
+	lv_obj_set_height(prog_bar, 12);
 	lv_bar_set_range(prog_bar, 0, 100);
+	lv_obj_set_style_radius(prog_bar, LV_RADIUS_CIRCLE, LV_PART_MAIN);
+	lv_obj_set_style_radius(prog_bar, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
 	lv_obj_set_style_bg_color(prog_bar, lv_color_hex(0x334155), LV_PART_MAIN);
 	lv_obj_set_style_bg_color(prog_bar, theme()->accent, LV_PART_INDICATOR);
 	lv_obj_set_hidden(prog_bar, true);
 
-	list_box = lv_obj_create(card);
+	body_scroll = lv_obj_create(scroll_card);
+	lv_obj_remove_style_all(body_scroll);
+	lv_obj_set_width(body_scroll, lv_pct(100));
+	lv_obj_set_flex_grow(body_scroll, 1);
+	lv_obj_set_style_pad_right(body_scroll, 6, 0);
+	lv_obj_set_scrollable(body_scroll, true);
+	lv_obj_set_scroll_dir(body_scroll, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(body_scroll, LV_SCROLLBAR_MODE_AUTO);
+	lv_obj_set_flex_flow(body_scroll, LV_FLEX_FLOW_COLUMN);
+	lv_obj_set_style_pad_row(body_scroll, 6, 0);
+
+	body_label = lv_label_create(body_scroll);
+	lv_label_set_long_mode(body_label, LV_LABEL_LONG_WRAP);
+	lv_obj_set_width(body_label, lv_pct(100));
+	lv_obj_add_style(body_label, &theme_style_text, 0);
+	lv_obj_set_style_text_font(body_label, &font_ui_16, 0);
+	lv_obj_set_style_text_align(body_label, LV_TEXT_ALIGN_LEFT, 0);
+
+	list_box = lv_obj_create(body_scroll);
+	lv_obj_remove_style_all(list_box);
 	lv_obj_set_width(list_box, lv_pct(100));
 	lv_obj_set_height(list_box, LV_SIZE_CONTENT);
-	lv_obj_set_style_max_height(list_box, 180, 0);
-	lv_obj_set_style_bg_opa(list_box, 0, 0);
-	lv_obj_set_style_border_width(list_box, 0, 0);
-	lv_obj_set_style_pad_all(list_box, 0, 0);
-	lv_obj_set_style_pad_row(list_box, 6, 0);
+	lv_obj_set_style_pad_row(list_box, 8, 0);
+	lv_obj_set_scrollable(list_box, false);
 	lv_obj_set_flex_flow(list_box, LV_FLEX_FLOW_COLUMN);
 	lv_obj_set_hidden(list_box, true);
 
-	lv_obj_t *column = lv_obj_create(card);
-	lv_obj_set_width(column, lv_pct(100));
-	lv_obj_set_height(column, LV_SIZE_CONTENT);
-	lv_obj_set_style_bg_opa(column, 0, 0);
-	lv_obj_set_style_border_width(column, 0, 0);
-	lv_obj_set_style_pad_all(column, 0, 0);
-	lv_obj_set_style_pad_gap(column, bp_pick(6, 10), 0);
-	lv_obj_set_scrollable(column, false);
-	lv_obj_set_flex_flow(column, LV_FLEX_FLOW_COLUMN);
+	lv_obj_t *footer_bar = lv_obj_create(content_box);
+	lv_obj_remove_style_all(footer_bar);
+	lv_obj_set_width(footer_bar, lv_pct(100));
+	lv_obj_set_height(footer_bar, LV_SIZE_CONTENT);
+	lv_obj_set_style_pad_row(footer_bar, bp_pick(8, 10), 0);
+	lv_obj_set_scrollable(footer_bar, false);
+	lv_obj_set_flex_flow(footer_bar, LV_FLEX_FLOW_COLUMN);
 
-	for (int i = 0; i < BUTTONS; i++) {
-		lv_obj_t *btn = lv_btn_create(column);
-		lv_obj_set_width(btn, lv_pct(100));
-		lv_obj_set_height(btn, bp_pick(COMPACT_BUTTON_H, BUTTON_H));
-		lv_obj_set_style_radius(btn, bp_pick(bp_tile_radius(), 12), 0);
-		lv_obj_set_style_shadow_width(btn, 0, 0);
-		lv_obj_add_event_cb(btn, button_cb, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+	primary_btn = lv_btn_create(footer_bar);
+	lv_obj_set_width(primary_btn, lv_pct(100));
+	lv_obj_set_height(primary_btn, bp_pick(44, 52));
+	lv_obj_set_style_radius(primary_btn, bp_pick(10, 12), 0);
+	lv_obj_set_style_shadow_width(primary_btn, 0, 0);
+	lv_obj_add_event_cb(primary_btn, primary_cb, LV_EVENT_CLICKED, NULL);
+	primary_lbl = lv_label_create(primary_btn);
+	lv_obj_set_style_text_font(primary_lbl, &font_ui_18, 0);
+	lv_obj_center(primary_lbl);
+	lv_obj_set_hidden(primary_btn, true);
 
-		lv_obj_t *label = lv_label_create(btn);
-		lv_obj_set_style_text_font(label, &font_ui_20, 0);
-		lv_obj_center(label);
-
-		buttons[i] = btn;
-		button_labels[i] = label;
-	}
+	back_btn = lv_btn_create(footer_bar);
+	lv_obj_set_width(back_btn, lv_pct(100));
+	lv_obj_set_height(back_btn, bp_pick(42, 48));
+	lv_obj_set_style_radius(back_btn, bp_pick(10, 12), 0);
+	lv_obj_set_style_shadow_width(back_btn, 0, 0);
+	lv_obj_add_event_cb(back_btn, back_cb, LV_EVENT_CLICKED, NULL);
+	back_lbl = lv_label_create(back_btn);
+	lv_obj_set_style_text_font(back_lbl, &font_ui_18, 0);
+	lv_obj_center(back_lbl);
 
 	ota_timer = lv_timer_create(ota_poll_cb, 200, NULL);
 	lv_timer_pause(ota_timer);
+
+	show_chooser();
+	theme_register_refresh(refresh_theme);
+	switcher_set_back_guard(fwupdate_screen, fwupdate_back_guard);
+	lv_obj_add_event_cb(fwupdate_screen, screen_loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
+	lv_obj_add_event_cb(fwupdate_screen, screen_unloaded_cb, LV_EVENT_SCREEN_UNLOADED, NULL);
 }
 
 void fwupdate_show(void) {
-	if (!veil) {
-		build();
+	if (!fwupdate_screen) {
+		return;
 	}
-	show_chooser();
-	theme_glass_dialog(card);
-	lv_obj_set_hidden(veil, false);
-	lv_obj_move_foreground(veil);
-	if (!holding_screen) {
-		holding_screen = true;
-		power_hold_screen_on(true);
-	}
+	pending_auto_download = false;
+	switch_screen(fwupdate_screen);
 }
 
 void fwupdate_start_download(void) {
-	if (!veil) {
-		build();
+	if (!fwupdate_screen) {
+		return;
 	}
-	theme_glass_dialog(card);
-	lv_obj_set_hidden(veil, false);
-	lv_obj_move_foreground(veil);
-	if (!holding_screen) {
-		holding_screen = true;
-		power_hold_screen_on(true);
-	}
-	ota_dl_clicked();
+	pending_auto_download = true;
+	switch_screen(fwupdate_screen);
 }

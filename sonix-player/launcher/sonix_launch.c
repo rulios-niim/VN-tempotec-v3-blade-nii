@@ -90,7 +90,10 @@ static void run(const char *path, char **argv, char **envp) {
 // append that lands at offset 0 would eat the whole log.
 // ---------------------------------------------------------------------------
 #define LOG_PATH "/mnt/sd_0/.local/sonix_player.log"
+#define CRASH_LOG_DIR "/mnt/sd_0/.local"
+#define CRASH_LOG_PATH "/mnt/sd_0/.local/last_crash.log"
 #define LOG_O_WRONLY 1
+#define LOG_O_CREAT_MIPS 0x0100
 #define LOG_SEEK_END 2
 
 static char log_line[128];
@@ -113,11 +116,8 @@ static void log_append_num(unsigned v) {
 	log_append(buf + i);
 }
 
-static void log_to_card(void) {
-	static char path[] = LOG_PATH;
-	log_append("\n");
-
-	long fd = sys3(__NR_open, (long)path, LOG_O_WRONLY, 0);
+static void write_line_to(const char *path, int flags, int mode) {
+	long fd = sys3(__NR_open, (long)path, flags, mode);
 	if (fd < 0) {
 		return;
 	}
@@ -126,6 +126,18 @@ static void log_to_card(void) {
 		sys3(__NR_fsync, fd, 0, 0);
 	}
 	sys3(__NR_close, fd, 0, 0);
+}
+
+static void log_to_card(int unexpected) {
+	static char path[] = LOG_PATH;
+	static char crash_dir[] = CRASH_LOG_DIR;
+	static char crash_path[] = CRASH_LOG_PATH;
+	log_append("\n");
+
+	write_line_to(path, LOG_O_WRONLY, 0);
+	if (unexpected && sys3(__NR_access, (long)crash_dir, 0, 0) == 0) {
+		write_line_to(crash_path, LOG_O_WRONLY | LOG_O_CREAT_MIPS, 0644);
+	}
 }
 
 __attribute__((noreturn, used)) void launch_main(long *sp) {
@@ -150,6 +162,7 @@ __attribute__((noreturn, used)) void launch_main(long *sp) {
 		run(player_argv[0], player_argv, envp);
 	} else {
 		int status = 0;
+		int unexpected = 0;
 		long r;
 		do {
 			r = sys4(__NR_wait4, pid, (long)&status, 0, 0);
@@ -157,11 +170,14 @@ __attribute__((noreturn, used)) void launch_main(long *sp) {
 
 		log_append("sonix_launch: player ");
 		if ((status & 0x7f) == 0) {
+			unsigned code = (unsigned)(status >> 8) & 0xff;
+			unexpected = (code != 0);
 			say("sonix_launch: player exited with status ");
-			say_num((unsigned)(status >> 8) & 0xff);
+			say_num(code);
 			log_append("exited with status ");
-			log_append_num((unsigned)(status >> 8) & 0xff);
+			log_append_num(code);
 		} else {
+			unexpected = 1;
 			say("sonix_launch: player killed by signal ");
 			say_num((unsigned)status & 0x7f);
 			log_append("killed by signal ");
@@ -169,7 +185,7 @@ __attribute__((noreturn, used)) void launch_main(long *sp) {
 		}
 		say(", rebooting\n");
 		log_append(", rebooting");
-		log_to_card();
+		log_to_card(unexpected);
 	}
 
 	long pause[2] = {1, 0}; // struct timespec: one second

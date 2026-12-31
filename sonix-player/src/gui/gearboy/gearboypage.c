@@ -18,6 +18,7 @@
 #include "src/gui/shell/settingsrow.h"
 #include "src/gui/shell/switcher.h"
 #include "src/gui/shell/theme.h"
+#include "src/system/device/power.h"
 #include "src/system/gearboy/gbdb.h"
 #include "src/system/core/lang.h"
 
@@ -415,10 +416,20 @@ static void start_scan(void) {
 
 static void screen_loaded_cb(lv_event_t *e) {
 	(void)e;
+	if (art_timer) {
+		lv_timer_resume(art_timer);
+	}
 	refresh_view_buttons();
 	// The scan refreshes the grid asynchronously; rebuild_grid() restores the
 	// list's current offset after replacing its rows.
 	start_scan();
+}
+
+static void screen_unloaded_cb(lv_event_t *e) {
+	(void)e;
+	if (art_timer) {
+		lv_timer_pause(art_timer);
+	}
 }
 
 static void open_settings_cb(lv_event_t *e) {
@@ -512,6 +523,9 @@ void gearboypage_init(gui_config_t *cfg) {
 	refresh_view_buttons();
 	theme_register_refresh(refresh_view_buttons);
 	lv_obj_add_event_cb(gearboypage_screen, screen_loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
+	lv_obj_add_event_cb(gearboypage_screen, screen_unloaded_cb, LV_EVENT_SCREEN_UNLOADED, NULL);
 	switcher_attach_back_gesture(gearboypage_screen);
 	art_timer = lv_timer_create(art_timer_cb, 250, NULL);
+	lv_timer_pause(art_timer);
+	power_pause_in_standby(art_timer);
 }

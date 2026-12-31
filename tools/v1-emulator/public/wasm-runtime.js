@@ -279,21 +279,33 @@ function createDemoTracks() {
 	];
 }
 
-const DEFAULT_DEVICE_CONFIG = [
-	"# sonix_player settings. Rewritten by the player; hand edits are read back.",
-	"",
-	"[ui]",
-	"language = Vietnamese",
-	"",
-	"[clock]",
-	"configured = true",
-	"automatic = true",
-	"utc_offset_minutes = 420",
-	"",
-	"[system]",
-	"screenshots = true",
-	"",
-].join("\n");
+function getPreferredFirmwareLanguage() {
+	try {
+		const param = new URLSearchParams(location.search).get("lang");
+		if (param === "vi") return "Vietnamese";
+		if (param === "en") return "English";
+		if (localStorage.getItem("v3_emu_lang") === "vi") return "Vietnamese";
+	} catch {}
+	return "English";
+}
+
+function buildDefaultDeviceConfig() {
+	return [
+		"# sonix_player settings. Rewritten by the player; hand edits are read back.",
+		"",
+		"[ui]",
+		`language = ${getPreferredFirmwareLanguage()}`,
+		"",
+		"[clock]",
+		"configured = true",
+		"automatic = true",
+		"utc_offset_minutes = 420",
+		"",
+		"[system]",
+		"screenshots = true",
+		"",
+	].join("\n");
+}
 
 function mkdirpFS(FS, dir) {
 	const parts = dir.split("/").filter(Boolean);
@@ -361,13 +373,15 @@ export class SonixWasmBackend {
 		this._frameCounter = 0;
 		this._fpsTimer = null;
 		this._audioIdleTimer = null;
-		this._lastConfigText = DEFAULT_DEVICE_CONFIG;
+		this._hasSavedConfig = false;
+		this._lastConfigText = buildDefaultDeviceConfig();
 		this._sdSyncTimer = null;
 	}
 
 	async initStorage() {
 		const savedCfg = await idbGet(IDB_STORE_META, "device_config.ini");
 		if (savedCfg && typeof savedCfg.value === "string") {
+			this._hasSavedConfig = true;
 			this._lastConfigText = savedCfg.value;
 		}
 		const seeded = await idbGet(IDB_STORE_META, "sd_seeded");
@@ -702,6 +716,9 @@ export class SonixWasmBackend {
 						M.FS.writeFile(fullPath, rec.data instanceof Uint8Array ? rec.data : new Uint8Array(rec.data));
 					}
 
+					if (!self._hasSavedConfig) {
+						self._lastConfigText = buildDefaultDeviceConfig();
+					}
 					M.FS.writeFile("/config/device_config.ini", self._lastConfigText);
 					M.FS.writeFile("/tmp/sonix-emu/battery_capacity", `${self.state.battery.percent}\n`);
 					M.FS.writeFile("/tmp/sonix-emu/battery_status", `${self.state.battery.status}\n`);
@@ -846,8 +863,9 @@ export class SonixWasmBackend {
 		} else if (action === "poweroff") {
 			await this.stop();
 		} else if (action === "reset_config") {
-			this._lastConfigText = DEFAULT_DEVICE_CONFIG;
-			await idbPut(IDB_STORE_META, { key: "device_config.ini", value: DEFAULT_DEVICE_CONFIG });
+			this._hasSavedConfig = false;
+			this._lastConfigText = buildDefaultDeviceConfig();
+			await idbPut(IDB_STORE_META, { key: "device_config.ini", value: this._lastConfigText });
 			await this.boot({ chargeScreen: false });
 		}
 	}

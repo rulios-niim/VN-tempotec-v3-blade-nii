@@ -242,16 +242,16 @@ void v3layouts_build(v3layouts_t *v, lv_obj_t *sheet, lv_obj_t *cover_panel,
 	lv_obj_set_style_bg_grad_opa(v->aura_fade, LV_OPA_COVER, 0);
 	lv_obj_set_hidden(v->aura_fade, true);
 
-	/* Soft floating drop-shadow disc parked behind circular album art */
+	/* Soft drop shadow ring behind circular album art */
 	v->aura_ring = make_plain(sheet);
 	lv_obj_set_style_radius(v->aura_ring, LV_RADIUS_CIRCLE, 0);
 	lv_obj_set_style_bg_color(v->aura_ring, lv_color_black(), 0);
 	lv_obj_set_style_bg_opa(v->aura_ring, LV_OPA_COVER, 0);
 	lv_obj_set_style_border_width(v->aura_ring, 0, 0);
 	lv_obj_set_style_shadow_width(v->aura_ring, 24, 0);
-	lv_obj_set_style_shadow_offset_y(v->aura_ring, 6, 0);
+	lv_obj_set_style_shadow_opa(v->aura_ring, LV_OPA_50, 0);
 	lv_obj_set_style_shadow_color(v->aura_ring, lv_color_black(), 0);
-	lv_obj_set_style_shadow_opa(v->aura_ring, LV_OPA_40, 0);
+	lv_obj_set_style_shadow_ofs_y(v->aura_ring, 8, 0);
 	lv_obj_set_hidden(v->aura_ring, true);
 
 	v->aura_now_pill = make_plain(sheet);

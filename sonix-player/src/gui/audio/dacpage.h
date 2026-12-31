@@ -22,4 +22,7 @@ void dacpage_init(gui_config_t *cfg);
 // guards elsewhere to ask.
 bool dacpage_is_holding(void);
 
+// Updates the Pure USB DAC mode lock UI (exit button visibility/state).
+void dacpage_refresh_opmode(void);
+
 #endif /* DACPAGE_H */

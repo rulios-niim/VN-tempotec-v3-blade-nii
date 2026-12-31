@@ -21,6 +21,7 @@
 #include "src/system/audio/audio.h"
 #include "src/system/core/lang.h"
 #include "src/system/core/utils.h"
+#include "src/system/device/power.h"
 #include "src/system/device/system.h"
 #include "src/system/playback/device_state.h"
 #include "src/system/playback/playlist.h"
@@ -1947,5 +1948,6 @@ void soundcloudpage_init(gui_config_t *cfg) {
 	theme_register_refresh(refresh_soundcloud_theme);
 	fonts_register_change(fit_all_value_row_titles);
 
-	lv_timer_create(poll_cb, 250, NULL);
+	lv_timer_t *sc_poll_timer = lv_timer_create(poll_cb, 250, NULL);
+	power_slow_in_standby(sc_poll_timer, 2000);
 }

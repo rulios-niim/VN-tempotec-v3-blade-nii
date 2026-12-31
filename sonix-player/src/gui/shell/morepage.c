@@ -8,7 +8,7 @@
 #include "src/gui/audio/metronomepage.h"
 #include "src/gui/tools/ambientpage.h"
 #include "src/gui/tools/pomodoro.h"
-#include "src/gui/tools/lunarpage.h"
+#include "src/gui/tools/extpluginspage.h"
 #include "src/gui/board_profile.h"
 #include "src/gui/calculator/calculator.h"
 #include "src/gui/ebook/ebookpage.h"
@@ -36,6 +36,7 @@
 #include "src/gui/shell/switcher.h"
 #include "src/gui/shell/theme.h"
 #include "src/system/addons/addons.h"
+#include "src/system/device/opmode.h"
 
 lv_obj_t *morepage_screen;
 
@@ -46,6 +47,7 @@ static gui_config_t *more_cfg;
 // Whether the Audiobooks row is part of More right now, so entering the page
 // only rebuilds it when the home-screen choice has changed since it was built.
 static bool more_audiobooks_shown;
+static opmode_t more_last_opmode = OPMODE_NORMAL;
 
 static void more_action_cb(lv_event_t *e) {
 	void (*action)(void) = (void (*)(void))lv_event_get_user_data(e);
@@ -214,7 +216,7 @@ static const grid_entry_t MORE_ENTRIES[] = {
 	{"metronome", &icon_menu_dac, &metronomepage_screen, NULL},
 	{"ambient", &icon_menu_dac, &ambientpage_screen, NULL},
 	{"pomodoro", &icon_menu_calculator, &pomodoro_screen, NULL},
-	{"lunar_calendar", &icon_menu_notes, &lunarpage_screen, NULL},
+	{"sd_plugins", &icon_menu_notes, &extpluginspage_screen, NULL},
 	// An action: the artwork is read from the resource tree on the way in.
 	{"flappy_bird", &icon_menu_flappy_bird, NULL, flappybird_open},
 	// The three games take the same route as Flappy Bird: an action rather than
@@ -278,7 +280,6 @@ static const char *more_addon_of(const char *label) {
 	if (strcmp(label, "metronome") == 0) return "metronome";
 	if (strcmp(label, "ambient") == 0) return "ambient";
 	if (strcmp(label, "pomodoro") == 0) return "pomodoro";
-	if (strcmp(label, "lunar_calendar") == 0) return "lunar";
 	if (strcmp(label, "pet") == 0) return "pet";
 	return NULL;
 }
@@ -288,7 +289,15 @@ static int more_entries_build(grid_entry_t *out, int max) {
 	bool books_on_home = main_menu_books();
 	int base_count = (int)(sizeof(MORE_ENTRIES) / sizeof(MORE_ENTRIES[0]));
 
+	bool focus_mode = opmode_is_focus();
 	for (int i = 0; i < base_count && count < max; i++) {
+		if (focus_mode) {
+			const char *lbl = MORE_ENTRIES[i].label;
+			if (strcmp(lbl, "ambient") != 0 && strcmp(lbl, "pomodoro") != 0 &&
+				strcmp(lbl, "file_explorer") != 0) {
+				continue;
+			}
+		}
 		const char *addon = more_addon_of(MORE_ENTRIES[i].label);
 		if (addon && !addons_enabled(addon)) {
 			continue;
@@ -316,6 +325,7 @@ static void more_entries_refresh(void) {
 	grid_entry_t entries[MORE_ENTRIES_MAX];
 	int count = more_entries_build(entries, MORE_ENTRIES_MAX);
 	more_audiobooks_shown = main_menu_books();
+	more_last_opmode = opmode_get();
 
 	if (more_grid) {
 		gridpage_replace_entries(more_grid, more_cfg, entries, count, more_grid_columns(count), MORE_GRID_ROWS);
@@ -326,12 +336,16 @@ static void more_entries_refresh(void) {
 	}
 }
 
+void morepage_refresh_opmode(void) {
+	more_entries_refresh();
+}
+
 // More is built once, at startup, while the home-screen choice lives on the
 // Appearance page and can change later. Entering the page is the moment to
 // catch up, and only when the answer has actually changed.
 static void more_screen_loaded_cb(lv_event_t *e) {
 	(void)e;
-	if (more_audiobooks_shown != main_menu_books()) {
+	if (more_audiobooks_shown != main_menu_books() || more_last_opmode != opmode_get()) {
 		more_entries_refresh();
 	}
 }
@@ -352,6 +366,7 @@ void morepage_init(gui_config_t *cfg) {
 	grid_entry_t entries[MORE_ENTRIES_MAX];
 	int count = more_entries_build(entries, MORE_ENTRIES_MAX);
 	more_audiobooks_shown = main_menu_books();
+	more_last_opmode = opmode_get();
 
 	// Dark and Light retain the established two-column grid. Tokyo Night uses a
 	// compact, single-column list whose rows share the Settings list styling.

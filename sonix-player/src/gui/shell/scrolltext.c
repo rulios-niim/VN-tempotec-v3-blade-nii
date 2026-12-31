@@ -1,6 +1,7 @@
 #include "scrolltext.h"
 
 #include "src/gui/fonts/fonts.h"
+#include "src/system/device/power.h"
 
 #include "lvgl/src/misc/lv_text_ap.h"
 
@@ -257,6 +258,9 @@ static void fade_pick(fade_label_t *entry) {
 
 static void fade_poll_cb(lv_timer_t *timer) {
 	(void)timer;
+	if (!power_screen_is_on()) {
+		return;
+	}
 	bool any = false;
 	for (int i = 0; i < fade_label_count; i++) {
 		if (!fade_labels[i].masks) {
@@ -294,7 +298,8 @@ static void fade_update(lv_obj_t *label) {
 	if (entry->masks) {
 		if (!fade_timer) {
 			fade_timer = lv_timer_create(fade_poll_cb, FADE_POLL_MS, NULL);
-		} else {
+			power_pause_in_standby(fade_timer);
+		} else if (power_screen_is_on()) {
 			lv_timer_resume(fade_timer);
 		}
 	}

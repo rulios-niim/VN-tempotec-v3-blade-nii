@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Ubuntu 22.04/24.04 one-command build script for V3 Blade Nii 2.5.0 (TempoTec V3 Blaze).
+# Ubuntu 22.04/24.04 one-command build script for V3 Blade Nii 2.5.1 (TempoTec V3 Blaze).
 #
 # Usage:
 #   ./build-ubuntu.sh --install-deps
@@ -8,6 +8,7 @@
 #   ./build-ubuntu.sh --web-emulator
 #   ./build-ubuntu.sh --web-static
 #   ./build-ubuntu.sh --stock /path/to/v3_analog_2025.upt.stock
+#   ./build-ubuntu.sh --plugins
 #   SONIX_DISABLE_MULTITOUCH=1 ./build-ubuntu.sh --stock /path/to/v3_analog_2025.upt.stock
 #
 
@@ -27,16 +28,17 @@ while [ $# -gt 0 ]; do
         --emulator)     MODE="emu"; shift ;;
         --web-emulator) MODE="web"; shift ;;
         --web-static)   MODE="static"; shift ;;
+        --plugins)      MODE="plugins"; shift ;;
         --stock)        MODE="fw"; STOCK_UPT="${2:-}"; shift 2 ;;
         -h|--help)
-            sed -n '2,10p' "$0"
+            sed -n '2,13p' "$0"
             exit 0
             ;;
         *) echo "Unknown arg: $1" >&2; exit 1 ;;
     esac
 done
 
-[ -n "$MODE" ] || { echo "Use --install-deps, --emulator, --web-emulator, --web-static, or --stock <path>" >&2; exit 1; }
+[ -n "$MODE" ] || { echo "Use --install-deps, --emulator, --web-emulator, --web-static, --plugins, or --stock <path>" >&2; exit 1; }
 
 if [ "$MODE" = "deps" ]; then
     sudo apt-get update
@@ -75,6 +77,40 @@ if [ "$MODE" = "static" ]; then
     node "$ROOT_DIR/tools/v1-emulator/pack-wasm-bundle.mjs" --stage-pages "$DIST_DIR/pages"
     echo "==> Static site ready in $DIST_DIR/pages/"
     echo "    (Deploy that folder to GitHub Pages or push to main to trigger the workflow.)"
+    exit 0
+fi
+
+if [ "$MODE" = "plugins" ]; then
+    CROSS_CC="$PLAYER_DIR/rockbox-toolchain/bin/mipsel-rockbox-linux-gnu-gcc"
+    if [ ! -x "$CROSS_CC" ]; then
+        echo "ERROR: MIPS cross-compiler not found at $CROSS_CC" >&2
+        echo "Run './build-ubuntu.sh --stock <path>' (or 'make -C sonix-player rockbox-toolchain') first." >&2
+        exit 1
+    fi
+    if [ ! -d "$ROOT_DIR/sdk/sonix-plugin-sdk" ]; then
+        echo "ERROR: sdk/sonix-plugin-sdk not found." >&2
+        exit 1
+    fi
+
+    echo "==> Building external microSD plugins (V3_Blade_Nii_Plugins_Pack.zip)..."
+    mkdir -p "$DIST_DIR"
+    make -C "$ROOT_DIR/sdk/sonix-plugin-sdk" target
+    rm -f "$DIST_DIR/V3_Blade_Nii_Plugins_Pack.zip"
+    if command -v zip >/dev/null 2>&1; then
+        (cd "$ROOT_DIR/sdk/sonix-plugin-sdk/dist" && zip -rq "$DIST_DIR/V3_Blade_Nii_Plugins_Pack.zip" Plugins)
+    else
+        python3 - "$ROOT_DIR/sdk/sonix-plugin-sdk/dist" "$DIST_DIR/V3_Blade_Nii_Plugins_Pack.zip" <<'PY'
+import os, sys, zipfile
+src, out = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+    for root, _, files in os.walk(os.path.join(src, "Plugins")):
+        for fn in files:
+            fp = os.path.join(root, fn)
+            zf.write(fp, os.path.relpath(fp, src))
+PY
+    fi
+    echo "==> Packaged:"
+    ls -lh "$DIST_DIR/V3_Blade_Nii_Plugins_Pack.zip"
     exit 0
 fi
 

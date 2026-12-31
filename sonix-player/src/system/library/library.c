@@ -1068,12 +1068,17 @@ char library_index_letter(const char *name) {
 // ---------------------------------------------------------------------------
 
 static bool exec(const char *sql) {
+	static unsigned err_streak = 0;
 	char *error = NULL;
 	if (sqlite3_exec(db, sql, NULL, NULL, &error) != SQLITE_OK) {
-		fprintf(stderr, "library: %s\n", error ? error : "unknown error");
+		err_streak++;
+		if (err_streak <= 3 || (err_streak % 50) == 0) {
+			fprintf(stderr, "library: %s (streak %u)\n", error ? error : "unknown error", err_streak);
+		}
 		sqlite3_free(error);
 		return false;
 	}
+	err_streak = 0;
 	return true;
 }
 
@@ -1368,6 +1373,18 @@ bool library_open(const char *db_path) {
 	history_newest = -1;
 	if (!db_path || !db_path[0]) {
 		return false;
+	}
+
+	// Make sure the parent directory (e.g. <sd>/.local) exists before SQLite
+	// tries to open or create the database and its journal files.
+	{
+		char parent[512];
+		snprintf(parent, sizeof(parent), "%s", db_path);
+		char *slash = strrchr(parent, '/');
+		if (slash && slash != parent) {
+			*slash = '\0';
+			mkdir(parent, 0755);
+		}
 	}
 
 	// A ceiling SQLite will stay under by recycling instead of growing. The

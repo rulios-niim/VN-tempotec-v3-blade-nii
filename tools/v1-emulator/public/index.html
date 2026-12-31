@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
@@ -8,7 +8,7 @@
 	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 	<meta name="apple-mobile-web-app-title" content="V3 Blade Nii">
 	<meta name="mobile-web-app-capable" content="yes">
-	<title>V3 Blade Nii 2.5.0 — TempoTec V3 Blaze Emulator</title>
+	<title>V3 Blade Nii 2.5.1 — TempoTec V3 Blaze Emulator</title>
 	<script src="coi-serviceworker.js"></script>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,57 +24,57 @@
 				<div class="brand-mark" aria-hidden="true">V3</div>
 				<div class="brand-text">
 					<h1>V3 Blade Nii</h1>
-					<span class="brand-sub" id="brand-sub">V3 Blade Nii 2.5.0 &middot; TempoTec V3 Blaze &middot; 320&times;480</span>
+					<span class="brand-sub" id="brand-sub">V3 Blade Nii 2.5.1 &middot; TempoTec V3 Blaze &middot; 320&times;480</span>
 				</div>
 			</div>
 
 			<a class="site-back" href="https://github.com/rulios-niim/VN-tempotec-v3-blade-nii" target="_blank" rel="noopener" data-i18n="topbar_github">GitHub &#x2197;</a>
 
 			<div class="topbar-status">
-				<span id="runtime-pill" class="pill pill-info">Đang nhận diện</span>
-				<span id="conn-pill" class="pill pill-warn">Đang kết nối</span>
-				<span id="lifecycle-pill" class="pill pill-muted">Đang khởi động</span>
+				<span id="runtime-pill" class="pill pill-info">Detecting</span>
+				<span id="conn-pill" class="pill pill-warn">Connecting</span>
+				<span id="lifecycle-pill" class="pill pill-muted">Booting</span>
 				<span id="fps-pill" class="pill pill-mono">0 FPS</span>
-				<span id="audio-pill" class="pill pill-mono">DAC nghỉ</span>
+				<span id="audio-pill" class="pill pill-mono">DAC idle</span>
 			</div>
 
 			<div class="topbar-actions">
 				<div class="segmented" role="group" aria-label="Screen scale">
-					<button class="seg-btn" data-scale="fit" data-i18n="scale_fit" data-i18n-title="scale_fit_title" title="Vừa khung màn hình">Vừa khung</button>
-					<button class="seg-btn" data-scale="real" data-i18n-title="scale_real_title" title="Hiển thị kích thước thật 3.2 inch"><span class="seg-full" data-i18n="scale_real">Thật</span><span class="seg-short" aria-hidden="true">1:1</span></button>
+					<button class="seg-btn" data-scale="fit" data-i18n="scale_fit" data-i18n-title="scale_fit_title" title="Fit viewport">Fit</button>
+					<button class="seg-btn" data-scale="real" data-i18n-title="scale_real_title" title="Actual 3.2-inch physical size"><span class="seg-full" data-i18n="scale_real">Real</span><span class="seg-short" aria-hidden="true">1:1</span></button>
 					<button class="seg-btn" data-scale="1" title="1x (320×480)">1&times;</button>
 					<button class="seg-btn active" data-scale="1.25" title="1.25x">1.25&times;</button>
 					<button class="seg-btn" data-scale="1.5" title="1.5x">1.5&times;</button>
 					<button class="seg-btn" data-scale="2" title="2x">2&times;</button>
 				</div>
 
-				<button id="btn-audio-toggle" class="btn btn-ghost" data-i18n-title="audio_toggle_title" title="Bật/tắt âm thanh từ DAC ảo">
+				<button id="btn-audio-toggle" class="btn btn-ghost" data-i18n-title="audio_toggle_title" title="Toggle virtual DAC audio">
 					<span class="icon-dot" id="audio-dot"></span>
-					<span id="audio-btn-label" data-i18n="audio_off">Âm thanh: Tắt</span>
+					<span id="audio-btn-label" data-i18n="audio_off">Audio: Off</span>
 				</button>
 
-				<button id="btn-flip-device" class="btn btn-ghost" data-i18n="btn_back_view" data-i18n-title="flip_title" title="Lật xem mặt sau TempoTec V3 Blaze">
-					Mặt sau
+				<button id="btn-flip-device" class="btn btn-ghost" data-i18n="btn_back_view" data-i18n-title="flip_title" title="Flip to TempoTec V3 Blaze back view">
+					Back view
 				</button>
 
-				<button id="btn-screenshot" class="btn btn-primary" data-i18n="btn_screenshot" data-i18n-title="shot_title" title="Chụp ảnh 320×480 PNG (phím tắt: S)">
-					Chụp ảnh PNG
+				<button id="btn-screenshot" class="btn btn-primary" data-i18n="btn_screenshot" data-i18n-title="shot_title" title="Save 320×480 PNG screenshot (hotkey: S)">
+					Screenshot PNG
 				</button>
 
-				<button id="btn-device-shot" class="btn btn-ghost" data-i18n="btn_device_shot" data-i18n-title="dev_shot_title" title="Chụp màn hình lưu vào /Screenshots/ trên máy">
-					Chụp trên máy
+				<button id="btn-device-shot" class="btn btn-ghost" data-i18n="btn_device_shot" data-i18n-title="dev_shot_title" title="Capture screenshot into /Screenshots/ on device">
+					Device shot
 				</button>
 
-				<button id="btn-build-fw" class="btn btn-primary hidden" data-i18n="topbar_build_fw" data-i18n-title="fw_btn_build_title" title="Build firmware TempoTec V3 Blaze (.upt) và tải về">
-					Build &amp; Tải FW V3
+				<button id="btn-build-fw" class="btn btn-primary hidden" data-i18n="topbar_build_fw" data-i18n-title="fw_btn_build_title" title="Build TempoTec V3 Blaze firmware (.upt) and download">
+					Build &amp; Download FW V3
 				</button>
 
-				<button id="btn-open-sonixlink" class="btn btn-ghost" type="button" data-i18n="btn_sonixlink_web" data-i18n-title="btn_sonixlink_web_title" title="Mở giao diện SonixLink Web UI ở cổng 7800">
+				<button id="btn-open-sonixlink" class="btn btn-ghost" type="button" data-i18n="btn_sonixlink_web" data-i18n-title="btn_sonixlink_web_title" title="Open SonixLink Web UI on port 7800">
 					SonixLink (:7800)
 				</button>
 
-				<button id="btn-lang-toggle" class="btn btn-ghost lang-btn" type="button" title="Đổi ngôn ngữ Việt / Anh">
-					VI | EN
+				<button id="btn-lang-toggle" class="btn btn-ghost lang-btn" type="button" title="Switch language English / Vietnamese">
+					EN | VI
 				</button>
 			</div>
 		</header>
@@ -181,7 +181,7 @@
 												<text x="56" y="31" fill="#e2e8f0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="25" font-weight="600" letter-spacing="0.6">T<tspan font-size="20" dy="-0.8">empo</tspan><tspan font-size="25" dy="0.8">T</tspan><tspan font-size="20" dy="-0.8">ec</tspan></text>
 											</svg>
 											<div class="v3-back-model">V3 BLAZE</div>
-											<div class="v3-back-subbrand">V3 BLADE NII 2.5.0</div>
+											<div class="v3-back-subbrand">V3 BLADE NII 2.5.1</div>
 											<div class="v3-back-specs">32-BIT / 768kHz &middot; BAL 4.4mm &middot; 3.5mm SE</div>
 										</div>
 
@@ -600,8 +600,8 @@
 								<img src="brand-logo.png" alt="V3 Blade Nii" class="brand-logo-img">
 							</div>
 							<div class="credits-badges">
-								<span class="card-badge mono">V3 Blade Nii 2.5.0</span>
-								<span class="card-badge mono">Build 2.5.0</span>
+								<span class="card-badge mono">V3 Blade Nii 2.5.1</span>
+								<span class="card-badge mono">Build 2.5.1</span>
 								<span class="card-badge">Seiiin.o [Niim]</span>
 								<span class="card-badge mono">GPL-3.0</span>
 							</div>
@@ -638,7 +638,7 @@
 					<div class="tab-content" id="tab-showcase">
 						<div class="card showcase-hero-card">
 							<div class="card-head">
-								<h2 data-i18n="showcase_hero_title">&#x2726; Trải nghiệm thực tế V3 Blade Nii 2.5.0</h2>
+								<h2 data-i18n="showcase_hero_title">&#x2726; Trải nghiệm thực tế V3 Blade Nii 2.5.1</h2>
 								<span class="card-badge mono">11 PNG &middot; 320&times;480</span>
 							</div>
 							<div data-i18n-html="showcase_hero_html"></div>
@@ -830,7 +830,7 @@
 	<div class="real-size-probe" id="real-size-probe" aria-hidden="true"></div>
 	<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
-	<script type="module" src="app.js?v=42"></script>
+	<script type="module" src="app.js?v=43"></script>
 	<script type="module" src="remote-ui.js?v=40"></script>
 </body>
 </html>

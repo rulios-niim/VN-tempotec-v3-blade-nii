@@ -168,9 +168,9 @@ TARGET_CXXFLAGS = $(TARGET_CFLAGS) $(GB_CFLAGS)
 # Target only. On the host they ask for a static libstdc++ that most
 # distributions do not ship, and the link fails with "cannot find -lstdc++".
 GB_LDFLAGS = -static-libstdc++ -static-libgcc
-HOST_LDFLAGS = $(shell sdl2-config --libs) -lpthread -lm -ldl -lasound $(shell pkg-config --libs freetype2) \
+HOST_LDFLAGS = $(shell sdl2-config --libs) -lpthread -lm -ldl -lasound -Wl,--export-dynamic $(shell pkg-config --libs freetype2) \
 			   $(shell pkg-config --libs opusfile wavpack)
-TARGET_LDFLAGS = $(FREETYPE_PREFIX)/lib/libfreetype.a $(AUDIO_LIBS) -lpthread -lm -ldl -lasound \
+TARGET_LDFLAGS = $(FREETYPE_PREFIX)/lib/libfreetype.a $(AUDIO_LIBS) -lpthread -lm -ldl -lasound -Wl,--export-dynamic \
 				 $(GB_LDFLAGS)
 
 # FreeType for the target, built static: the rootfs has no libfreetype.so. The
@@ -382,7 +382,7 @@ endif
 WEB_EMU_CFLAGS = $(CFLAGS) -DHOST_BUILD=1 -DHOST_WEB_EMU=1 -Iwebemu $(WEB_FT_CFLAGS) $(WEB_OPUS_CFLAGS) $(WEB_WV_CFLAGS) \
 				 -include src/system/core/glibc_compat.h
 WEB_EMU_CXXFLAGS = $(WEB_EMU_CFLAGS) $(GB_CFLAGS)
-WEB_EMU_LDFLAGS = $(WEB_FT_LIBS) $(WEB_OPUS_LIBS) $(WEB_WV_LIBS) -lpthread -lm -ldl
+WEB_EMU_LDFLAGS = $(WEB_FT_LIBS) $(WEB_OPUS_LIBS) $(WEB_WV_LIBS) -lpthread -lm -ldl -Wl,--export-dynamic
 
 # Emscripten WebAssembly build for static browser / GitHub Pages hosting.
 EMCC ?= emcc

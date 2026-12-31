@@ -50,6 +50,7 @@
 #include "src/gui/streaming/soundcloudpage.h"
 #include "src/system/streaming/tidalcache.h"
 #include "src/system/device/adb.h"
+#include "src/system/device/opmode.h"
 #include "src/system/library/library.h"
 #include "src/system/remote/airplay.h"
 #include "src/system/streaming/radio.h"
@@ -998,6 +999,7 @@ static bool wifi_wanted(void) {
 // into a dark screen would take the Wi-Fi down on the next pass. The wait exists
 // so that a pause somebody is about to undo does not cost a reassociation.
 static uint32_t g_wifi_idle_since;
+static uint32_t g_wifi_disconn_since;
 static uint32_t g_bt_idle_since;
 
 // Follow the associated Wi-Fi channel while either A2DP direction is linked.
@@ -1035,6 +1037,8 @@ static void bt_afh_follow_wifi(uint32_t now, bool a2dp_link) {
 	btafh_follow_wifi(&state, now, bluetooth_get_enabled(), a2dp_link, freq, btafh_apply_for_wifi);
 }
 
+#define WIFI_DISCONN_PARK_AFTER_MS (90 * 1000)
+
 static void park_radios_if_idle(uint32_t now) {
 	// Held at now for as long as there is a reason to keep them, so `since`
 	// below is "how long has nobody wanted this".
@@ -1043,6 +1047,15 @@ static void park_radios_if_idle(uint32_t now) {
 	}
 	if (g_screen_on || wifi_wanted()) {
 		g_wifi_idle_since = now;
+	}
+	wifi_status_t wst;
+	wifi_get_status(&wst);
+	bool wifi_connected = (wst.state == WIFI_STATE_CONNECTED);
+	bool wifi_transfer_active = wifi_busy() || wifi_scan_running() ||
+								bluetooth_busy() || bluetooth_a2dp_link_active() ||
+								bluetooth_connected_device(NULL) || ota_busy();
+	if (g_screen_on || !wifi_get_enabled() || wifi_connected || wifi_transfer_active) {
+		g_wifi_disconn_since = now;
 	}
 	if (g_screen_on) {
 		return;
@@ -1059,6 +1072,14 @@ static void park_radios_if_idle(uint32_t now) {
 		return;
 	}
 
+	if (!g_wifi_parked && wifi_get_enabled() && !wifi_connected && !wifi_transfer_active &&
+		since(g_wifi_disconn_since, now) >= WIFI_DISCONN_PARK_AFTER_MS) {
+		fprintf(stderr, "power: parking disconnected Wi-Fi after %u ms dark to avoid roam/DHCP storms\n",
+				since(g_wifi_disconn_since, now));
+		park_wifi_now();
+		return;
+	}
+
 	if (g_wifi_parked || !wifi_get_enabled() || since(g_wifi_idle_since, now) < g_radio_park_after_ms) {
 		return;
 	}
@@ -1070,13 +1091,17 @@ static void park_radios_if_idle(uint32_t now) {
 static void unpark_radios(void) {
 	if (g_wifi_parked) {
 		g_wifi_parked = false;
-		printf("power: Wi-Fi back on\n");
-		wifi_set_enabled_transient(true);
+		if (opmode_allows_wifi()) {
+			printf("power: Wi-Fi back on\n");
+			wifi_set_enabled_transient(true);
+		}
 	}
 	if (g_bt_parked) {
 		g_bt_parked = false;
-		printf("power: Bluetooth back on\n");
-		bluetooth_set_enabled_transient(true);
+		if (opmode_allows_bluetooth()) {
+			printf("power: Bluetooth back on\n");
+			bluetooth_set_enabled_transient(true);
+		}
 	}
 }
 
@@ -1697,7 +1722,7 @@ static void suspend_if_idle(uint32_t now, bool playing) {
 // About fourteen pages register a timer, and the three games add three more when
 // they are first opened. The registry never gives a slot back, so it is sized for
 // every timer that can exist in one run, not for the pages on screen at a time.
-#define STANDBY_TIMERS_MAX 24
+#define STANDBY_TIMERS_MAX 64
 static lv_timer_t *g_standby_timers[STANDBY_TIMERS_MAX];
 // 0 = paused outright while the panel is dark. Anything else = kept running,
 // at that period instead of its own. A timer that only paints can be stopped;

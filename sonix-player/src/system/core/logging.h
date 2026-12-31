@@ -33,6 +33,21 @@ void logging_attach_sd(const char *sd_root);
 void logging_set_to_sd(bool enabled);
 bool logging_to_sd(void);
 
+// Lightweight daily rolling log (stored under .local/logs/sonix_YYYY-MM-DD.log),
+// auto-deleted after `logging_retention_days()` (default 2 days). Disabled by
+// default for normal users (zero microSD wear); automatically enabled when
+// Developer Mode is unlocked (or when explicitly turned on).
+void logging_set_auto_daily(bool enabled);
+bool logging_auto_daily(void);
+
+// Re-evaluates logging flags (e.g. after Developer Mode is toggled) and opens
+// or closes the daily microSD log stream cleanly.
+void logging_refresh_mode(void);
+
+// Number of days to keep daily rolling logs (1..7, default 2).
+void logging_set_retention_days(int days);
+int logging_retention_days(void);
+
 // Hands every line printed through stdout or stderr to `tap` as well, without
 // its newline and before its stamp, whether or not the log is going anywhere.
 // Called on the printing thread with that stream's lock held: the tap must be

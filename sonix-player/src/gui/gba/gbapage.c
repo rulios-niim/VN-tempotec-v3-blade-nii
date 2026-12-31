@@ -18,6 +18,7 @@
 #include "src/gui/shell/switcher.h"
 #include "src/gui/shell/theme.h"
 #include "src/system/core/lang.h"
+#include "src/system/device/power.h"
 #include "src/system/gba/gbadb.h"
 
 lv_obj_t *gbapage_screen;
@@ -300,11 +301,17 @@ static void start_scan(void) {
 
 static void screen_loaded_cb(lv_event_t *e) {
 	(void)e;
+	if (art_timer) {
+		lv_timer_resume(art_timer);
+	}
 	start_scan();
 }
 
 static void screen_unloaded_cb(lv_event_t *e) {
 	(void)e;
+	if (art_timer) {
+		lv_timer_pause(art_timer);
+	}
 	release_art();
 }
 
@@ -366,4 +373,6 @@ void gbapage_init(gui_config_t *cfg) {
 	lv_obj_add_event_cb(gbapage_screen, screen_unloaded_cb, LV_EVENT_SCREEN_UNLOADED, NULL);
 	switcher_attach_back_gesture(gbapage_screen);
 	art_timer = lv_timer_create(art_timer_cb, 250, NULL);
+	lv_timer_pause(art_timer);
+	power_pause_in_standby(art_timer);
 }

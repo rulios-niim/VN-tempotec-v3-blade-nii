@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include "src/gui/audio/eqpage.h"
 #include "src/gui/library/browser.h"
@@ -3412,8 +3413,14 @@ typedef struct {
 	cover_image_t out;
 } lyrics_bg_job_t;
 
+static bool lyrics_bg_busy;
+static bool lyrics_bg_pending;
+
+static void lyrics_bg_prepare(void);
+
 static void lyrics_bg_arrived(void *user) {
 	lyrics_bg_job_t *job = user;
+	lyrics_bg_busy = false;
 	if (job->generation == lyrics_bg_generation && job->out.pixels) {
 		cover_free(&lyrics_screen_pic);
 		lyrics_screen_pic = job->out;
@@ -3425,9 +3432,16 @@ static void lyrics_bg_arrived(void *user) {
 		cover_free(&job->out);
 	}
 	free(job);
+	if (lyrics_bg_pending) {
+		lyrics_bg_pending = false;
+		lyrics_bg_prepare();
+	}
 }
 
 static void *lyrics_bg_worker(void *arg) {
+#ifndef __EMSCRIPTEN__
+	(void)nice(10);
+#endif
 	lyrics_bg_job_t *job = arg;
 	cover_blur_fill(&job->src, job->w, job->h, &job->out);
 	cover_free(&job->src);
@@ -3442,6 +3456,7 @@ static void *lyrics_bg_worker(void *arg) {
 // with it while the words are up.
 static void lyrics_bg_forget(void) {
 	lyrics_bg_generation++;
+	lyrics_bg_pending = false;
 	if (lyrics_overlay_bg) {
 		lv_image_set_src(lyrics_overlay_bg, NULL);
 		lv_obj_set_hidden(lyrics_overlay_bg, true);
@@ -3458,6 +3473,10 @@ static void lyrics_bg_forget(void) {
 static void lyrics_bg_prepare(void) {
 	if (layout_studio_now || backdrop_is_full || !current_cover.pixels) {
 		return; // the copy on hand is the screen's shape already
+	}
+	if (lyrics_bg_busy) {
+		lyrics_bg_pending = true;
+		return;
 	}
 	lyrics_bg_job_t *job = calloc(1, sizeof(*job));
 	if (!job) {
@@ -3476,9 +3495,16 @@ static void lyrics_bg_prepare(void) {
 	job->w = (int)lv_obj_get_width(player_screen);
 	job->h = (int)lv_obj_get_height(player_screen);
 
+	pthread_attr_t attr;
+	pthread_attr_init(&attr);
+	pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+	pthread_attr_setstacksize(&attr, 256 * 1024);
 	pthread_t thread;
-	if (pthread_create(&thread, NULL, lyrics_bg_worker, job) == 0) {
-		pthread_detach(thread);
+	int rc = pthread_create(&thread, &attr, lyrics_bg_worker, job);
+	pthread_attr_destroy(&attr);
+	if (rc == 0) {
+		lyrics_bg_busy = true;
+		lyrics_bg_pending = false;
 	} else {
 		cover_free(&job->src);
 		free(job);
@@ -3500,9 +3526,12 @@ typedef struct {
 static unsigned glass_artwork_generation;
 static int glass_artwork_last_mode = -1;
 static int glass_artwork_last_glass = -1;
+static bool glass_artwork_busy;
+static bool glass_artwork_pending;
 
 static void glass_artwork_arrived(void *user) {
 	glass_artwork_job_t *job = user;
+	glass_artwork_busy = false;
 	if (job->generation == glass_artwork_generation && job->out.pixels &&
 		glassbg_artwork_enabled() && theme_is_liquid_glass() &&
 		(glass_artwork_playing || audio_get_status() == AUDIO_STATUS_PLAYING)) {
@@ -3513,9 +3542,16 @@ static void glass_artwork_arrived(void *user) {
 	}
 	cover_free(&job->out);
 	free(job);
+	if (glass_artwork_pending) {
+		glass_artwork_pending = false;
+		glass_artwork_rebuild();
+	}
 }
 
 static void *glass_artwork_worker(void *arg) {
+#ifndef __EMSCRIPTEN__
+	(void)nice(10);
+#endif
 	glass_artwork_job_t *job = arg;
 	cover_blur_glass(&job->src, job->w, job->h, &job->out);
 	cover_free(&job->src);
@@ -3533,7 +3569,12 @@ static void glass_artwork_rebuild(void) {
 	glass_artwork_generation++;
 	if (!glassbg_artwork_enabled() || !theme_is_liquid_glass() || !current_cover.pixels ||
 		(!glass_artwork_playing && audio_get_status() != AUDIO_STATUS_PLAYING)) {
+		glass_artwork_pending = false;
 		glassbg_clear_artwork();
+		return;
+	}
+	if (glass_artwork_busy) {
+		glass_artwork_pending = true;
 		return;
 	}
 	glass_artwork_job_t *job = calloc(1, sizeof(*job));
@@ -3553,9 +3594,16 @@ static void glass_artwork_rebuild(void) {
 	job->w = (int)lv_obj_get_width(player_screen);
 	job->h = (int)lv_obj_get_height(player_screen);
 
+	pthread_attr_t attr;
+	pthread_attr_init(&attr);
+	pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+	pthread_attr_setstacksize(&attr, 256 * 1024);
 	pthread_t thread;
-	if (pthread_create(&thread, NULL, glass_artwork_worker, job) == 0) {
-		pthread_detach(thread);
+	int rc = pthread_create(&thread, &attr, glass_artwork_worker, job);
+	pthread_attr_destroy(&attr);
+	if (rc == 0) {
+		glass_artwork_busy = true;
+		glass_artwork_pending = false;
 	} else {
 		cover_free(&job->src);
 		free(job);

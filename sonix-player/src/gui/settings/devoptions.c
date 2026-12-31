@@ -36,6 +36,7 @@ static lv_obj_t *usb_compat_switch; // 48 kHz/16 bit to the port, for picky DACs
 static bool usbhost_confirming;
 static void usbhost_confirmed(void *user);
 static lv_obj_t *log_switch;
+static lv_obj_t *auto_daily_log_switch;
 static lv_obj_t *db_log_switch;
 static lv_obj_t *log_name_label; // rises to make room for the path when logging
 static lv_obj_t *log_path_label;
@@ -112,7 +113,15 @@ static void show_path(lv_obj_t *toggle, lv_obj_t *name_label, lv_obj_t *path_lab
 
 static void update_log_row(void) {
 	bool on = logging_to_sd();
-	show_path(log_switch, log_name_label, log_path_label, on, on ? logging_path() : "");
+	show_path(log_switch, log_name_label, log_path_label, on || logging_auto_daily(),
+			  (on || logging_auto_daily()) ? logging_path() : "");
+	if (auto_daily_log_switch) {
+		if (logging_auto_daily()) {
+			lv_obj_add_state(auto_daily_log_switch, LV_STATE_CHECKED);
+		} else {
+			lv_obj_remove_state(auto_daily_log_switch, LV_STATE_CHECKED);
+		}
+	}
 }
 
 static void update_bt_log_row(void) {
@@ -291,6 +300,12 @@ static void log_toggled_cb(lv_event_t *e) {
 	update_log_row();
 }
 
+static void auto_daily_log_toggled_cb(lv_event_t *e) {
+	(void)e;
+	logging_set_auto_daily(lv_obj_has_state(auto_daily_log_switch, LV_STATE_CHECKED));
+	update_log_row();
+}
+
 static void bt_log_toggled_cb(lv_event_t *e) {
 	(void)e;
 	btlog_set_enabled(lv_obj_has_state(bt_log_switch, LV_STATE_CHECKED));
@@ -352,6 +367,9 @@ void devoptions_init(gui_config_t *cfg) {
 	lv_obj_t *log_card = settingsrow_toggle(container, "devoptions_log_to_microsd", &log_switch, log_toggled_cb);
 	log_name_label = lv_obj_get_child(log_card, 0);
 	log_path_label = add_path_label(log_card);
+
+	settingsrow_toggle(container, "dev_auto_daily_log", &auto_daily_log_switch, auto_daily_log_toggled_cb);
+	add_note(container, "dev_auto_daily_log_note");
 
 	// Under the log switch, because it only means anything with the log on: the
 	// scan names every file it reads, which is how a crash during a scan can be

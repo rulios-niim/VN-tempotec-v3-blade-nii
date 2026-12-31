@@ -31,8 +31,12 @@ typedef struct {
 	int pitch_y; // tile to the next row
 } albumgrid_metrics_t;
 
+// Optional user override for grid columns (0 = auto, 2..4 = fixed).
+void albumgrid_set_columns_override(int cols);
+int albumgrid_get_columns_override(void);
+
 // Columns for a panel: the V1's 240 px screen holds two and four tiles, a
-// wider board six and twelve. Everything else is derived.
+// wider board six and twelve (or the user's 2/3/4 column override).
 int albumgrid_columns(int screen_width);
 int albumgrid_rows(int screen_width);
 

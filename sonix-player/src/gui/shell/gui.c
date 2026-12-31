@@ -92,7 +92,7 @@
 #include "src/gui/audio/metronomepage.h"
 #include "src/gui/tools/ambientpage.h"
 #include "src/gui/tools/pomodoro.h"
-#include "src/gui/tools/lunarpage.h"
+#include "src/gui/tools/extpluginspage.h"
 #include "src/system/bluetooth/btreceiver.h"
 #include "src/system/audio/usbdac.h"
 #include "src/system/net/wifitransfer.h"
@@ -100,7 +100,10 @@
 #include "src/gui/streaming/radiopage.h"
 #include "src/gui/library/search.h"
 #include "src/gui/settings/settings.h"
+#include "src/gui/settings/fwupdate.h"
+#include "src/gui/settings/opmodepage.h"
 #include "src/gui/settings/systempage.h"
+#include "src/system/device/opmode.h"
 #include "src/gui/shell/welcome.h"
 #include "src/gui/streaming/streaming.h"
 #include "src/gui/shell/switcher.h"
@@ -340,8 +343,9 @@ static void popup_show_icon(const char *text, const lv_image_dsc_t *icon, lv_col
 	}
 
 	lv_label_set_text(popup_label, tr(text));
-	// The card grows to whatever it has to say, rather than being a fixed box
-	// a longer message spills out of.
+	// The card grows to whatever it has to say up to 80% of the screen, then
+	// scrolls vertically so a long message never overflows off-screen.
+	lv_obj_scroll_to_y(popup, 0, LV_ANIM_OFF);
 	lv_obj_update_layout(popup);
 	lv_obj_center(popup);
 	lv_obj_move_foreground(popup_veil);
@@ -683,6 +687,61 @@ static void power_off_async_cb(void *unused) {
 void gui_notify_power_off(void) { gui_post(power_off_async_cb, NULL); }
 
 
+typedef struct {
+	opmode_t prev;
+	opmode_t next;
+	int saved_layout;
+} opmode_ui_msg_t;
+
+static void opmode_ui_apply_cb(void *data) {
+	opmode_ui_msg_t *msg = (opmode_ui_msg_t *)data;
+	if (!msg) {
+		return;
+	}
+	opmode_t prev = msg->prev;
+	opmode_t next = msg->next;
+	int saved_layout = msg->saved_layout;
+	free(msg);
+
+	if (next == OPMODE_OFFLINE || next == OPMODE_POWER_SAVER) {
+		player_layout_set(PLAYER_LAYOUT_STANDARD);
+	} else if (next == OPMODE_NORMAL && saved_layout >= 0 && saved_layout <= PLAYER_LAYOUT_PUNCH) {
+		player_layout_set((player_layout_t)saved_layout);
+	}
+
+	main_menu_refresh_opmode();
+	morepage_refresh_opmode();
+	wireless_refresh_opmode();
+	dacpage_refresh_opmode();
+	opmodepage_refresh();
+	settings_refresh_opmode();
+	topbar_refresh_radios();
+
+	if (next == OPMODE_DAC_ONLY) {
+		switch_screen(dacpage_screen);
+	} else if (prev == OPMODE_DAC_ONLY && next != OPMODE_DAC_ONLY) {
+		switch_screen(main_menu_screen);
+	}
+}
+
+static void on_opmode_changed(opmode_t prev, opmode_t next, bool is_boot, int saved_player_layout) {
+	if (is_boot) {
+		return;
+	}
+	opmode_ui_msg_t *msg = malloc(sizeof(*msg));
+	if (!msg) {
+		return;
+	}
+	msg->prev = prev;
+	msg->next = next;
+	msg->saved_layout = saved_player_layout;
+	gui_post(opmode_ui_apply_cb, msg);
+}
+
+static void opmode_register_cb(void) {
+	opmode_set_ui_callback(on_opmode_changed);
+}
+
 static void plugins_hint_cb(lv_timer_t *timer) {
 	(void)timer;
 	config_set_bool("system", "plugins_notice_shown", true);
@@ -793,8 +852,10 @@ void gui_init(gui_config_t *cfg) {
 	metronomepage_screen = lv_obj_create(NULL);
 	ambientpage_screen = lv_obj_create(NULL);
 	pomodoro_screen = lv_obj_create(NULL);
-	lunarpage_screen = lv_obj_create(NULL);
+	extpluginspage_screen = lv_obj_create(NULL);
 	eqoutputpage_screen = lv_obj_create(NULL);
+	fwupdate_screen = lv_obj_create(NULL);
+	opmodepage_screen = lv_obj_create(NULL);
 	petpage_screen = lv_obj_create(NULL);
 	notes_screen = lv_obj_create(NULL);
 	vault_screen = lv_obj_create(NULL);
@@ -902,9 +963,7 @@ void gui_init(gui_config_t *cfg) {
 	if (addons_enabled("pomodoro")) {
 		pomodoro_init(cfg);
 	}
-	if (addons_enabled("lunar")) {
-		lunarpage_init(cfg);
-	}
+	extpluginspage_init(cfg);
 	// Also before morepage: its tile opens the pet. The page itself is built
 	// on the first visit, so a player who never looks at it pays nothing.
 	if (addons_enabled("pet")) {
@@ -942,10 +1001,12 @@ void gui_init(gui_config_t *cfg) {
 	kblayoutpage_init(cfg); // the keyboard-language row on the same page
 	plugins_init(cfg); // before settings: its row opens this page
 	homescreen_init(cfg); // before settings: dedicated Home screen settings row
+	opmodepage_init(cfg); // before settings: top Special Modes row opens this page
 	settings_init(cfg);
 	devoptions_init(cfg);
 	processespage_init(cfg); // the processes page the devoptions entry opens
 	// after devoptions: the system entry opens the page that can unlock it
+	fwupdate_init(cfg);
 	systempage_init(cfg);
 	appearance_init(cfg);
 	bootpicpage_init(cfg); // after appearance: its Custom pill opens this page
@@ -1018,7 +1079,9 @@ void gui_init(gui_config_t *cfg) {
 		radiopage_screen,  radiolist_screen, radiosearch_screen,
 		dlna_screen,	   sonixlink_screen,	 
 		morepage_screen,	  gearboypage_screen,	gbapage_screen,		j2mepage_screen,
-		metronomepage_screen, ambientpage_screen,	pomodoro_screen,	lunarpage_screen,	eqoutputpage_screen,
+		metronomepage_screen, ambientpage_screen,	pomodoro_screen,	extpluginspage_screen,	eqoutputpage_screen,
+		fwupdate_screen,
+		opmodepage_screen,
 		petpage_screen,
 	};
 	for (size_t i = 0; i < sizeof(back_swipe_screens) / sizeof(back_swipe_screens[0]); i++) {
@@ -1061,13 +1124,17 @@ void gui_init(gui_config_t *cfg) {
 	popup = lv_obj_create(popup_veil);
 	lv_obj_set_width(popup, cfg->screen_width - 4 * cfg->padding);
 	lv_obj_set_height(popup, LV_SIZE_CONTENT);
+	lv_obj_set_style_max_height(popup, lv_pct(80), 0);
 	lv_obj_add_style(popup, &theme_style_card, 0);
 	lv_obj_set_style_radius(popup, 16, 0);
 	lv_obj_set_style_border_width(popup, 0, 0);
 	lv_obj_set_style_shadow_width(popup, 0, 0);
 	lv_obj_set_style_pad_all(popup, 22, 0);
-	lv_obj_set_scrollable(popup, false);
+	lv_obj_set_scrollable(popup, true);
+	lv_obj_set_scroll_dir(popup, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(popup, LV_SCROLLBAR_MODE_AUTO);
 	lv_obj_set_clickable(popup, true); // so a tap on the card is not a tap outside
+	lv_obj_set_event_bubble(popup, false);
 	lv_obj_set_flex_flow(popup, LV_FLEX_FLOW_COLUMN);
 	lv_obj_set_flex_align(popup, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 	lv_obj_set_style_pad_row(popup, 12, 0);
@@ -1137,6 +1204,7 @@ void gui_init(gui_config_t *cfg) {
 		}
 	}
 
+	opmode_register_cb();
 	switch_screen(homescreen_enabled() ? homescreen_screen : main_menu_screen);
 	if (start_first_wifi_setup) {
 		wifisettings_start_first_boot();

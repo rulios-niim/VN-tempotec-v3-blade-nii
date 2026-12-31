@@ -34,4 +34,8 @@ void homescreen_notify_cover_release(void);
 // Reload Home Screen config from disk and repaint live (called by SonixLink).
 void homescreen_reload_settings(void);
 
+// External plugin hook: sets or clears a colored subline under the Home Screen
+// clock (e.g. Vietnamese Lunar Calendar plugin). Pass text=="" to clear.
+void homescreen_set_plugin_subline(const char *plugin_id, const char *text, uint32_t rgb_hex);
+
 #endif /* HOMESCREEN_H */

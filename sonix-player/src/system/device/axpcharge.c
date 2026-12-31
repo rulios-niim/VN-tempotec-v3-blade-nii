@@ -65,7 +65,17 @@ int axpcharge_current_setting_ma(void) { return -1; }
 #define AXP_VOLTAGE_STOCK 5u
 
 // How often the tick re-asserts the switches, and retries after a failure.
-#define REASSERT_MS 5000
+#define REASSERT_MS 30000
+
+static bool vbus_online(void) {
+	FILE *f = fopen("/sys/class/power_supply/usb/online", "r");
+	if (!f) {
+		return false;
+	}
+	int c = fgetc(f);
+	fclose(f);
+	return c == '1';
+}
 
 // The charge current found before the cap first lowered it, kept in the
 // config: after a restart with the cap on, the register holds the cap.
@@ -253,6 +263,12 @@ void axpcharge_tick(void) {
 		return;
 	}
 	next_ms = now_ms() + REASSERT_MS;
+	if (!want_voltage && !want_current && charging_enabled) {
+		return;
+	}
+	if (charging_enabled && !vbus_online()) {
+		return;
+	}
 	apply();
 }
 

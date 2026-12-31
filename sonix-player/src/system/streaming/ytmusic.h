@@ -9,9 +9,11 @@
 #define YTMUSIC_TITLE_MAX 200
 #define YTMUSIC_NAME_MAX 128
 #define YTMUSIC_URL_MAX 8192
-#define YTMUSIC_QUEUE_MAX 60
+#define YTMUSIC_QUEUE_MAX 240
 #define YTMUSIC_BROWSE_ID_MAX 128
-#define YTMUSIC_ITEMS_MAX 24
+#define YTMUSIC_ITEMS_MAX 100
+#define YTMUSIC_UI_LIST_MAX 240
+#define YTMUSIC_CONTINUATION_MAX 256
 // A row's artwork URL: the largest size the page offers, which for the WEB_REMIX
 // client is the short yt3.googleusercontent.com form, a little over 130
 // characters. Rows are held in arrays of a hundred-odd entries, so the buffer is
@@ -142,9 +144,31 @@ int ytmusic_search_items(const char *query, ytmusic_filter_t filter,
 // likes when a session is attached).
 int ytmusic_browse_items(const char *browse_id, ytmusic_item_t *items, int limit,
 						 char *error, size_t error_size);
+// Same as ytmusic_browse_items(), plus returns the InnerTube continuation token
+// (when available) so the caller can fetch subsequent pages.
+int ytmusic_browse_page(const char *browse_id, ytmusic_item_t *items, int limit,
+						char *next_token, size_t next_token_size,
+						char *error, size_t error_size);
+// Fetches the next page of a browse list using a continuation token returned by
+// ytmusic_browse_page() or a previous ytmusic_browse_continuation() call.
+int ytmusic_browse_continuation(const char *continuation, bool authenticated,
+								ytmusic_item_t *items, int limit,
+								char *next_token, size_t next_token_size,
+								char *error, size_t error_size);
 // Explore: the carousels of the store's front page, each with a few cards.
 int ytmusic_explore_sections(ytmusic_section_t *sections, int limit,
 							 char *error, size_t error_size);
+// Authenticated personalized home carousels ("FEmusic_home" / For You).
+int ytmusic_home_sections(ytmusic_section_t *sections, int limit,
+						  char *error, size_t error_size);
+// Generates an "Up Next" / Radio Mix queue seeded from a video id
+// (POST /youtubei/v1/next with playlistId "RDAMVM<videoId>").
+int ytmusic_radio_mix(const char *video_id, ytmusic_item_t *items, int limit,
+					  char *error, size_t error_size);
+// Syncs a track like/unlike to the signed-in Google account
+// (POST /youtubei/v1/like/like or like/removelike).
+bool ytmusic_set_like(const char *video_id, bool liked,
+					  char *error, size_t error_size);
 
 // One track's address, and what the relay said about it. `relay_proxied`
 // (optional) is set when that address is the relay's own /audio endpoint rather

@@ -26,6 +26,7 @@
 #include "src/system/audio/usbhostmode.h"
 #include "src/system/audio/usbhostprobe.h"
 #include "src/system/core/lang.h"
+#include "src/system/core/logging.h"
 #include "src/system/device/sysinfo.h"
 #include "src/system/device/system.h"
 
@@ -187,6 +188,7 @@ static void sync_devoptions_switch(void) {
 static void set_devoptions_unlocked(bool unlocked) {
 	config_set_int("system", "devoptions_unlocked", unlocked ? 1 : 0);
 	config_save();
+	logging_refresh_mode();
 	build_taps = 0;
 
 	sync_devoptions_switch();
@@ -461,7 +463,7 @@ static void build_sysinfo_page(gui_config_t *cfg) {
 	lv_obj_t *os_row = system_value_row(container, "system_operating_system_version", &os_value, NULL, NULL, true);
 	const char *os = sysinfo_os_version();
 	char os_display[128];
-	snprintf(os_display, sizeof(os_display), "%s", os[0] ? os : "V3 Blade Nii 2.5.0");
+	snprintf(os_display, sizeof(os_display), "%s", os[0] ? os : "V3 Blade Nii 2.5.1");
 	lv_label_set_text(os_value, os_display);
 	easteregg_attach(os_row);
 
@@ -469,7 +471,7 @@ static void build_sysinfo_page(gui_config_t *cfg) {
 	const char *build = sysinfo_build_version();
 	lv_obj_t *build_value = NULL;
 	system_value_row(container, "system_build_number", &build_value, build_tapped_cb, NULL, true);
-	lv_label_set_text(build_value, build[0] ? build : "2.5.0");
+	lv_label_set_text(build_value, build[0] ? build : "2.5.1");
 
 	// The stock firmware's release version, captured before applying the overlay.
 	lv_obj_t *base_value = NULL;
@@ -632,8 +634,8 @@ void systempage_init(gui_config_t *cfg) {
 	lv_obj_t *sdhealth = sdhealthpage_init(cfg);
 	row = settingsrow_add(container, "sd_health_title", NULL, switch_screen_cb, sdhealth);
 	settingsrow_add_accent_icon(row, &icon_chart_column);
-	// Actions, not pages: settingsrow_action leaves off the chevron.
-	row = settingsrow_action(container, "system_update_firmware", firmware_clicked_cb, NULL);
+	// Dedicated full-screen page with centered OTA / SD buttons and scrollable release notes.
+	row = settingsrow_add(container, "system_update_firmware", NULL, firmware_clicked_cb, NULL);
 	settingsrow_add_accent_icon(row, &icon_download);
 
 	// Developer mode: shows or hides Developer options in the Settings list.

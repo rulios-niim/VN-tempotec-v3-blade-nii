@@ -26,14 +26,17 @@
 #include <unistd.h>
 
 #include "src/system/addons/addons.h"
+#include "src/system/addons/extplugins.h"
 #include "src/system/audio/alsa-controls.h"
 #include "src/system/audio/audio.h"
 #include "src/system/audio/autoeq_out.h"
 #include "src/system/audio/eq.h"
 #include "src/system/audio/replaygain.h"
+#include "src/system/audio/usbdac.h"
 #include "src/system/core/lang.h"
 #include "src/system/core/logging.h"
 #include "src/system/device/led.h"
+#include "src/system/device/opmode.h"
 #include "src/system/device/screenshot.h"
 #include "src/system/library/albumart.h"
 #include "src/system/image/art_shrink.h"
@@ -1035,10 +1038,10 @@ static void route_info(client_t *c) {
 	const char *model_name = sysinfo_device_name();
 	buf_json_field(&j, "model", (model_name && model_name[0]) ? model_name : "TempoTec V3 Blaze", true);
 	const char *os_ver = sysinfo_os_version();
-	buf_json_field(&j, "firmware", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.5.0", true);
-	buf_json_field(&j, "os_version", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.5.0", true);
+	buf_json_field(&j, "firmware", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.5.1", true);
+	buf_json_field(&j, "os_version", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.5.1", true);
 	const char *build_ver = sysinfo_build_version();
-	buf_json_field(&j, "build_version", (build_ver && build_ver[0]) ? build_ver : "2.5.0", true);
+	buf_json_field(&j, "build_version", (build_ver && build_ver[0]) ? build_ver : "2.5.1", true);
 	buf_json_field(&j, "serial", sysinfo_serial_number(), true);
 	const char *cur_lang = lang_current();
 	buf_json_field(&j, "language", (cur_lang && cur_lang[0]) ? cur_lang : "English", true);
@@ -2634,7 +2637,7 @@ static void export_web_ui_to_sd_ex(const char *root, bool force, bool *wrote_ind
 	if (snprintf(dir, sizeof(dir), "%s/SonixLink", root) >= (int)sizeof(dir)) return;
 	mkdir(dir, 0755);
 	bool refresh = force;
-	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v13", dir) < (int)sizeof(marker)) {
+	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v18", dir) < (int)sizeof(marker)) {
 		if (access(marker, F_OK) != 0) refresh = true;
 	}
 	bool have_index = false;
@@ -3099,6 +3102,96 @@ static void route_addons_set(client_t *c, const char *query) {
 	reply_json(c, &b);
 }
 
+static const char *extplugin_state_str(extplugin_state_t st) {
+	switch (st) {
+		case EXTPLUGIN_READY: return "ready";
+		case EXTPLUGIN_LOADED: return "loaded";
+		case EXTPLUGIN_ERROR: return "error";
+		case EXTPLUGIN_CRASHED: return "crashed";
+		case EXTPLUGIN_UNSUPPORTED: return "unsupported";
+		default: return "disabled";
+	}
+}
+
+static void route_extplugins(client_t *c) {
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	buf_str(&b, "{\"plugins\":[");
+	int n = extplugins_count();
+	for (int i = 0; i < n; i++) {
+		const extplugin_entry_t *p = extplugins_at(i);
+		if (!p) continue;
+		buf_str(&b, i ? ",{" : "{");
+		buf_json_field(&b, "id", p->id, true);
+		buf_json_field(&b, "name", p->name, true);
+		buf_json_field(&b, "version", p->version, true);
+		buf_json_field(&b, "author", p->author, true);
+		buf_json_field(&b, "description", p->description, true);
+		buf_fmt(&b, "\"enabled\":%s,", p->enabled ? "true" : "false");
+		buf_fmt(&b, "\"autostart\":%s,", p->autostart ? "true" : "false");
+		buf_fmt(&b, "\"has_open\":%s,", p->has_open ? "true" : "false");
+		buf_json_field(&b, "state", extplugin_state_str(p->state), true);
+		buf_json_field(&b, "error", p->error, false);
+		buf_str(&b, "}");
+	}
+	buf_str(&b, "]}");
+	reply_json(c, &b);
+}
+
+static void route_extplugins_set(client_t *c, const char *query) {
+	char id[64] = "";
+	bool has_en = false, en = false;
+	bool has_auto = false, au = false;
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	if (!param_get(c, query, "id", id, sizeof(id)) || !id[0]) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"missing_id\"}");
+		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	has_en = param_bool(c, query, "enabled", &en);
+	has_auto = param_bool(c, query, "autostart", &au);
+	if (!has_en && !has_auto) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"bad_params\"}");
+		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	if (has_auto) {
+		enqueue_setting_path("extplugin_autostart", au ? 1 : 0, id);
+	}
+	if (has_en) {
+		enqueue_setting_path("extplugin_enable", en ? 1 : 0, id);
+	}
+	buf_fmt(&b, "{\"ok\":true,");
+	buf_json_field(&b, "id", id, false);
+	buf_str(&b, "}");
+	reply_json(c, &b);
+}
+
+static void route_extplugins_stop(client_t *c, const char *query) {
+	char id[64] = "";
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	if (!param_get(c, query, "id", id, sizeof(id)) || !id[0]) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"missing_id\"}");
+		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	enqueue_setting_path("extplugin_stop", 0, id);
+	buf_str(&b, "{\"ok\":true,");
+	buf_json_field(&b, "id", id, false);
+	buf_str(&b, "}");
+	reply_json(c, &b);
+}
+
+static void route_extplugins_rescan(client_t *c) {
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	enqueue_setting("extplugin_rescan", 0);
+	buf_str(&b, "{\"ok\":true}");
+	reply_json(c, &b);
+}
+
 // --- Audio / DAC / MSEB / EQ / DSP ---
 typedef struct {
 	buf_t *b;
@@ -3140,7 +3233,22 @@ static void route_audio_get(client_t *c) {
 	buf_fmt(&b, "\"lineout\":%s,", lineout_is_active() ? "true" : "false");
 	buf_fmt(&b, "\"volume_limit\":%s,", volume_limit_enabled() ? "true" : "false");
 	buf_fmt(&b, "\"gapless\":%s,", audio_get_gapless() ? "true" : "false");
+	usbdac_state_t dac_st;
+	usbdac_get_state(&dac_st);
 	buf_fmt(&b, "\"autoeq_out\":%s,", autoeq_out_enabled() ? "true" : "false");
+	buf_fmt(&b, "\"autoeq_current\":%d,", (int)autoeq_out_current());
+	buf_str(&b, "\"autoeq_bindings\":[");
+	for (int s = 0; s < AUTOEQ_OUT_COUNT; s++) {
+		if (s > 0) buf_str(&b, ",");
+		buf_json_string(&b, autoeq_out_get_binding((autoeq_out_slot_t)s));
+	}
+	buf_str(&b, "],");
+	buf_fmt(&b, "\"usbdac_active\":%s,", dac_st.active ? "true" : "false");
+	buf_fmt(&b, "\"usbdac_starting\":%s,", dac_st.starting ? "true" : "false");
+	buf_fmt(&b, "\"usbdac_streaming\":%s,", dac_st.streaming ? "true" : "false");
+	buf_fmt(&b, "\"usbdac_sample_rate\":%d,", dac_st.sample_rate);
+	buf_fmt(&b, "\"usbdac_dsd\":%s,", dac_st.dsd ? "true" : "false");
+	buf_fmt(&b, "\"usbdac_low_latency\":%s,", usbdac_low_latency_enabled() ? "true" : "false");
 	buf_fmt(&b, "\"jack\":%d", headphone_jack_state());
 	buf_str(&b, "},\"mseb\":{");
 	buf_fmt(&b, "\"enabled\":%s,\"bands\":[", mseb_get_enabled() ? "true" : "false");
@@ -3242,6 +3350,20 @@ static void route_audio_set(client_t *c, const char *query) {
 	if (refresh_audio_ui) enqueue_setting("refresh_audio_ui", 1);
 	if (param_bool(c, query, "autoeq_out", &bv)) {
 		autoeq_out_set_enabled(bv);
+		cfg_dirty = true;
+	}
+	if (param_bool(c, query, "usbdac_low_latency", &bv)) {
+		usbdac_set_low_latency(bv);
+		cfg_dirty = true;
+	}
+	int aeq_slot = -1;
+	if (param_int(c, query, "autoeq_slot", &aeq_slot) && aeq_slot >= 0 && aeq_slot < AUTOEQ_OUT_COUNT) {
+		char spec[128] = "";
+		(void)param_get(c, query, "autoeq_spec", spec, sizeof(spec));
+		autoeq_out_set_binding((autoeq_out_slot_t)aeq_slot, spec);
+		if (autoeq_out_enabled() && aeq_slot == (int)autoeq_out_current()) {
+			(void)autoeq_out_apply((autoeq_out_slot_t)aeq_slot);
+		}
 		cfg_dirty = true;
 	}
 
@@ -3456,6 +3578,9 @@ static void route_settings_get(client_t *c) {
 	buf_fmt(&b, "\"led_brightness\":%d,", (int)config_get_int("power", "led_brightness", 3));
 	buf_fmt(&b, "\"screenshot_enabled\":%s,", screenshot_enabled() ? "true" : "false");
 	buf_fmt(&b, "\"log_to_sd\":%s,", logging_to_sd() ? "true" : "false");
+	buf_fmt(&b, "\"log_auto_daily\":%s,", logging_auto_daily() ? "true" : "false");
+	buf_fmt(&b, "\"log_retention_days\":%d,", logging_retention_days());
+	buf_fmt(&b, "\"operating_mode\":%d,", (int)opmode_get());
 	buf_json_field(&b, "log_path", logging_path() ? logging_path() : "", true);
 	buf_fmt(&b, "\"sd_writable\":%s,", sd_is_writable(root) ? "true" : "false");
 	buf_fmt(&b, "\"ram_total_kb\":%ld,", ram_total);
@@ -3492,10 +3617,14 @@ static void route_settings_get(client_t *c) {
 	buf_fmt(&b, "\"replaygain\":%d,", (int)replaygain_mode());
 	buf_fmt(&b, "\"browse_covers\":%s,", config_get_bool("library", "browse_covers", false) ? "true" : "false");
 	buf_fmt(&b, "\"browse_grid\":%s,", config_get_bool("library", "browse_grid", false) ? "true" : "false");
+	buf_fmt(&b, "\"album_grid\":%s,", config_get_bool("library", "album_grid", false) ? "true" : "false");
+	int gcols = (int)config_get_int("library", "grid_columns", 2);
+	if (gcols < 2 || gcols > 4) gcols = 2;
+	buf_fmt(&b, "\"grid_columns\":%d,", gcols);
 	buf_fmt(&b, "\"hs_align\":%d,", (int)config_get_int("homescreen", "clock_align", 1));
 	buf_fmt(&b, "\"hs_show_seconds\":%s,", config_get_bool("homescreen", "show_seconds", false) ? "true" : "false");
-	buf_fmt(&b, "\"hs_show_lunar\":%s,", config_get_bool("homescreen", "show_lunar", false) ? "true" : "false");
-	buf_fmt(&b, "\"lunar_enabled\":%s,", addons_enabled("lunar") ? "true" : "false");
+	buf_fmt(&b, "\"hs_show_lunar\":%s,", config_get_bool("lunar_calendar", "show_on_home", false) ? "true" : "false");
+	buf_fmt(&b, "\"lunar_enabled\":%s,", config_get_bool("extplugins", "lunar_calendar", false) ? "true" : "false");
 	buf_json_field(&b, "webui_source", sonixlink_webui_is_sd() ? "sd" : "rom", true);
 	struct stat sr_st;
 	buf_fmt(&b, "\"sd_present\":%s,", (root[0] && stat(root, &sr_st) == 0 && S_ISDIR(sr_st.st_mode)) ? "true" : "false");
@@ -3540,6 +3669,19 @@ static void route_settings_set(client_t *c, const char *query) {
 	if (param_bool(c, query, "log_to_sd", &bv)) {
 		logging_set_to_sd(bv);
 		cfg_dirty = true;
+	}
+	if (param_bool(c, query, "log_auto_daily", &bv)) {
+		logging_set_auto_daily(bv);
+		cfg_dirty = true;
+	}
+	if (param_int(c, query, "log_retention_days", &iv)) {
+		logging_set_retention_days(iv);
+		cfg_dirty = true;
+	}
+	if (param_int(c, query, "operating_mode", &iv)) {
+		if (iv >= 0 && iv < OPMODE_COUNT) {
+			enqueue_setting("operating_mode", iv);
+		}
 	}
 	if (cfg_dirty) {
 		config_save();
@@ -3642,6 +3784,14 @@ static void route_settings_set(client_t *c, const char *query) {
 	if (param_bool(c, query, "browse_grid", &bv)) {
 		enqueue_setting("browse_grid", bv ? 1 : 0);
 	}
+	if (param_bool(c, query, "album_grid", &bv)) {
+		enqueue_setting("album_grid", bv ? 1 : 0);
+	}
+	if (param_int(c, query, "grid_columns", &iv)) {
+		if (iv < 2) iv = 2;
+		if (iv > 4) iv = 4;
+		enqueue_setting("grid_columns", iv);
+	}
 	bool hs_dirty = false;
 	if (param_int(c, query, "hs_align", &iv)) {
 		if (iv >= 0 && iv <= 2) {
@@ -3654,7 +3804,7 @@ static void route_settings_set(client_t *c, const char *query) {
 		hs_dirty = true;
 	}
 	if (param_bool(c, query, "hs_show_lunar", &bv)) {
-		config_set_bool("homescreen", "show_lunar", bv && addons_enabled("lunar"));
+		config_set_bool("lunar_calendar", "show_on_home", bv);
 		hs_dirty = true;
 	}
 	char hs_ct_buf[128] = "";
@@ -3724,6 +3874,8 @@ static void route_logs(client_t *c, const char *query) {
 	memset(&b, 0, sizeof(b));
 	buf_str(&b, "{");
 	buf_fmt(&b, "\"log_to_sd\":%s,", logging_to_sd() ? "true" : "false");
+	buf_fmt(&b, "\"auto_daily\":%s,", logging_auto_daily() ? "true" : "false");
+	buf_fmt(&b, "\"retention_days\":%d,", logging_retention_days());
 	buf_json_field(&b, "path", logging_path() ? logging_path() : "", true);
 	buf_fmt(&b, "\"bytes\":%zu,", n);
 	buf_json_field(&b, "text", text, false);
@@ -4874,6 +5026,17 @@ static void serve_request(client_t *c) {
 	} else if (strcmp(target, "/api/addons/set") == 0) {
 		if (!require_auth(c, query)) return;
 		route_addons_set(c, query);
+	} else if (strcmp(target, "/api/extplugins") == 0) {
+		route_extplugins(c);
+	} else if (strcmp(target, "/api/extplugins/set") == 0) {
+		if (!require_auth(c, query)) return;
+		route_extplugins_set(c, query);
+	} else if (strcmp(target, "/api/extplugins/stop") == 0) {
+		if (!require_auth(c, query)) return;
+		route_extplugins_stop(c, query);
+	} else if (strcmp(target, "/api/extplugins/rescan") == 0) {
+		if (!require_auth(c, query)) return;
+		route_extplugins_rescan(c);
 	} else if (strcmp(target, "/api/audio") == 0) {
 		if (strncmp(line, "POST ", 5) == 0 || (c->body.data && c->body.len > 0) || (query && query[0])) {
 			if (!require_auth(c, query)) return;

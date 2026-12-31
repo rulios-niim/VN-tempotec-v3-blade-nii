@@ -9,6 +9,7 @@
 #include "src/gui/settings/ccsettings.h"
 #include "src/gui/settings/devoptions.h"
 #include "src/gui/settings/language.h"
+#include "src/gui/settings/opmodepage.h"
 #include "src/gui/settings/plugins.h"
 #include "src/gui/board_profile.h"
 #include "src/gui/fonts/fonts.h"
@@ -34,6 +35,7 @@
 #include "src/system/core/config.h"
 #include "src/system/audio/headset.h"
 #include "src/system/core/lang.h"
+#include "src/system/device/opmode.h"
 #include "src/system/device/power.h"
 #include "src/system/device/screenshot.h"
 #include "src/system/device/system.h"
@@ -746,6 +748,14 @@ static void build_usb_page(gui_config_t *cfg) {
 	theme_register_refresh(refresh_usb_mode_pills);
 }
 
+static lv_obj_t *opmode_value_lbl;
+
+void settings_refresh_opmode(void) {
+	if (opmode_value_lbl) {
+		lv_label_set_text(opmode_value_lbl, tr(opmode_name_key(opmode_get())));
+	}
+}
+
 void settings_init(gui_config_t *cfg) {
 	lv_obj_t *container = settingsrow_page(settings_screen, cfg, "settings");
 	// The root list stays edge-free under Liquid Glass; the submenus it opens
@@ -755,6 +765,10 @@ void settings_init(gui_config_t *cfg) {
 	build_screen_page(cfg);
 	build_usb_page(cfg);
 	build_other_page(cfg);
+
+	lv_obj_t *opmode_row = settingsrow_add(container, "opmode_title", &opmode_value_lbl, switch_screen_cb, opmodepage_screen);
+	settingsrow_add_icon(opmode_row, &icon_keylock_quick, THEME_SEMANTIC_AMBER);
+	settings_refresh_opmode();
 
 	lv_obj_t *appearance_row = settingsrow_add(container, "appearance", NULL, switch_screen_cb, appearance_screen);
 	settingsrow_add_icon(appearance_row, &icon_ebook_theme, THEME_SEMANTIC_PURPLE);

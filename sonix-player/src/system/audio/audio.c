@@ -3690,6 +3690,11 @@ static void play_wav_file(const char *filepath) {
 				audio_command = AUDIO_CMD_PLAY;
 			}
 			if (is_paused) {
+				// Release audio_mutex before ALSA close/sleep/reopen so the UI
+				// thread never stalls inside audio_play() or update_progress()
+				// while the driver tears down and reopens the DAC.
+				pthread_mutex_unlock(&audio_mutex);
+
 				// An unpause always reopens the device from scratch, even after
 				// a one-second pause. Reusing the stopped stream (dropped at
 				// the pause, prepared now) leaves this driver in a bad state:
@@ -3716,50 +3721,60 @@ static void play_wav_file(const char *filepath) {
 				// other way to get stuttering music. No stream is live here, so
 				// poking the codec cannot stall anything.
 				auto_set_output();
-				{
-					// The device was handed back during the pause: take it
-					// again. The file is already positioned where the sound
-					// stopped, so nothing else has to move.
-					snd_pcm_uframes_t new_period = period_size;
-					pcm_handle = open_pcm_device(info.channels, info.sample_rate, info.out_bits, &new_period);
-					if (!pcm_handle) {
-						fprintf(stderr, "Audio: cannot reopen the device after a pause\n");
+				snd_pcm_uframes_t new_period = period_size;
+				pcm_handle = open_pcm_device(info.channels, info.sample_rate, info.out_bits, &new_period);
+				if (!pcm_handle) {
+					fprintf(stderr, "Audio: cannot reopen the device after a pause\n");
+					pthread_mutex_lock(&audio_mutex);
+					if (!play_request && !stop_thread) {
 						audio_command = AUDIO_CMD_STOP;
 						playback_status = AUDIO_STATUS_STOPPED;
+					}
+					pthread_mutex_unlock(&audio_mutex);
+					break;
+				}
+				if (new_period > period_size) {
+					char *bigger = realloc(buffer, new_period * frame_bytes);
+					if (bigger) {
+						buffer = bigger;
+					}
+					if (bigger && raw) {
+						unsigned char *more = realloc(raw, new_period * (size_t)src_frame_bytes);
+						if (more) {
+							raw = more;
+						} else {
+							bigger = NULL;
+						}
+					}
+					if (!bigger) {
+						snd_pcm_close(pcm_handle);
+						pcm_handle = NULL;
+						pcm_device_open = false;
+						pthread_mutex_lock(&audio_mutex);
+						if (!play_request && !stop_thread) {
+							audio_command = AUDIO_CMD_STOP;
+							playback_status = AUDIO_STATUS_STOPPED;
+						}
 						pthread_mutex_unlock(&audio_mutex);
 						break;
 					}
-					if (new_period > period_size) {
-						char *bigger = realloc(buffer, new_period * frame_bytes);
-						if (bigger) {
-							buffer = bigger;
-						}
-						if (bigger && raw) {
-							unsigned char *more = realloc(raw, new_period * (size_t)src_frame_bytes);
-							if (more) {
-								raw = more;
-							} else {
-								bigger = NULL;
-							}
-						}
-						if (!bigger) {
-							snd_pcm_close(pcm_handle);
-							pcm_handle = NULL;
-							pcm_device_open = false;
-							audio_command = AUDIO_CMD_STOP;
-							playback_status = AUDIO_STATUS_STOPPED;
-							pthread_mutex_unlock(&audio_mutex);
-							break;
-						}
-						buffer = bigger;
-					}
-					period_size = new_period;
-					fprintf(stderr, "audio[%ld]: device taken back for the unpause\n", log_ms());
-					// A reopen is a fresh start for the sink as much as a new
-					// track is, and the clock has to start again with it: left
-					// armed from the track, the probe would charge the whole
-					// pause to the restart.
-					bt_start_probe_arm(pcm_handle);
+					buffer = bigger;
+				}
+				period_size = new_period;
+				fprintf(stderr, "audio[%ld]: device taken back for the unpause\n", log_ms());
+				// A reopen is a fresh start for the sink as much as a new
+				// track is, and the clock has to start again with it: left
+				// armed from the track, the probe would charge the whole
+				// pause to the restart.
+				bt_start_probe_arm(pcm_handle);
+
+				pthread_mutex_lock(&audio_mutex);
+				if (audio_command == AUDIO_CMD_STOP || play_request || stop_thread) {
+					pthread_mutex_unlock(&audio_mutex);
+					snd_pcm_close(pcm_handle);
+					pcm_handle = NULL;
+					pcm_device_open = false;
+					break;
 				}
 				is_paused = false;
 				playback_status = AUDIO_STATUS_PLAYING;
@@ -4491,6 +4506,11 @@ static void play_decoded_file(const char *filepath, decode_format_t format) {
 				audio_command = AUDIO_CMD_PLAY;
 			}
 			if (is_paused) {
+				// Release audio_mutex before ALSA close/sleep/reopen so the UI
+				// thread never stalls inside audio_play() or update_progress()
+				// while the driver tears down and reopens the DAC.
+				pthread_mutex_unlock(&audio_mutex);
+
 				// An unpause always reopens the device from scratch -- see the
 				// twin comment in the WAV loop. Drop-at-pause plus
 				// prepare-at-resume leaves this driver's stream in a bad state:
@@ -4513,38 +4533,51 @@ static void play_decoded_file(const char *filepath, decode_format_t format) {
 				// over a half-asleep route stutters. No stream is live here, so
 				// poking the codec cannot stall anything.
 				auto_set_output();
-				{
-					snd_pcm_uframes_t new_period = period_size;
-					pcm_handle = open_pcm_device(channels, out_rate, out_bits, &new_period);
-					if (!pcm_handle) {
-						fprintf(stderr, "Audio: cannot reopen the device after a pause\n");
+				snd_pcm_uframes_t new_period = period_size;
+				pcm_handle = open_pcm_device(channels, out_rate, out_bits, &new_period);
+				if (!pcm_handle) {
+					fprintf(stderr, "Audio: cannot reopen the device after a pause\n");
+					pthread_mutex_lock(&audio_mutex);
+					if (!play_request && !stop_thread) {
 						audio_command = AUDIO_CMD_STOP;
 						playback_status = AUDIO_STATUS_STOPPED;
+					}
+					pthread_mutex_unlock(&audio_mutex);
+					break;
+				}
+				snd_pcm_uframes_t new_chunk = decimated_chunk(new_period, out_rate, decim_factor);
+				if (new_chunk > chunk_frames) {
+					void *bigger = realloc(buffer, new_chunk * frame_bytes);
+					if (!bigger) {
+						snd_pcm_close(pcm_handle);
+						pcm_handle = NULL;
+						pcm_device_open = false;
+						pthread_mutex_lock(&audio_mutex);
+						if (!play_request && !stop_thread) {
+							audio_command = AUDIO_CMD_STOP;
+							playback_status = AUDIO_STATUS_STOPPED;
+						}
 						pthread_mutex_unlock(&audio_mutex);
 						break;
 					}
-					snd_pcm_uframes_t new_chunk = decimated_chunk(new_period, out_rate, decim_factor);
-					if (new_chunk > chunk_frames) {
-						void *bigger = realloc(buffer, new_chunk * frame_bytes);
-						if (!bigger) {
-							snd_pcm_close(pcm_handle);
-							pcm_handle = NULL;
-							pcm_device_open = false;
-							audio_command = AUDIO_CMD_STOP;
-							playback_status = AUDIO_STATUS_STOPPED;
-							pthread_mutex_unlock(&audio_mutex);
-							break;
-						}
-						buffer = bigger;
-					}
-					chunk_frames = new_chunk;
-					period_size = new_period;
-					fprintf(stderr, "audio[%ld]: device taken back for the unpause\n", log_ms());
-					// A reopen is a fresh start for the sink as much as a new
-					// track is, and the clock has to start again with it: left
-					// armed from the track, the probe would charge the whole
-					// pause to the restart.
-					bt_start_probe_arm(pcm_handle);
+					buffer = bigger;
+				}
+				chunk_frames = new_chunk;
+				period_size = new_period;
+				fprintf(stderr, "audio[%ld]: device taken back for the unpause\n", log_ms());
+				// A reopen is a fresh start for the sink as much as a new
+				// track is, and the clock has to start again with it: left
+				// armed from the track, the probe would charge the whole
+				// pause to the restart.
+				bt_start_probe_arm(pcm_handle);
+
+				pthread_mutex_lock(&audio_mutex);
+				if (audio_command == AUDIO_CMD_STOP || play_request || stop_thread) {
+					pthread_mutex_unlock(&audio_mutex);
+					snd_pcm_close(pcm_handle);
+					pcm_handle = NULL;
+					pcm_device_open = false;
+					break;
 				}
 				is_paused = false;
 				playback_status = AUDIO_STATUS_PLAYING;

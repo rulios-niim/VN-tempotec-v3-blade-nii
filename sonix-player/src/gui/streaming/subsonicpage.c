@@ -15,6 +15,7 @@
 #include "src/system/audio/audio.h"
 #include "src/system/core/lang.h"
 #include "src/system/core/utils.h"
+#include "src/system/device/power.h"
 #include "src/system/net/tls.h"
 #include "src/system/playback/device_state.h"
 #include "src/system/playback/playlist.h"
@@ -853,5 +854,6 @@ void subsonicpage_init(gui_config_t *cfg) {
 	theme_register_refresh(quality_refresh);
 	// Piggybacks on LVGL's existing event loop. Idle fetch workers themselves
 	// sleep on conditions; this tiny two-Hz check does no REST/socket/file I/O.
-	lv_timer_create(poll_cb, 500, NULL);
+	lv_timer_t *sub_poll_timer = lv_timer_create(poll_cb, 500, NULL);
+	power_slow_in_standby(sub_poll_timer, 2000);
 }

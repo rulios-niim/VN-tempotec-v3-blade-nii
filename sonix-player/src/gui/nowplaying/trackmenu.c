@@ -27,6 +27,7 @@
 #include "src/gui/shell/switcher.h"
 #include "src/gui/shell/theme.h"
 #include "src/gui/nowplaying/cover.h"
+#include "src/gui/nowplaying/coverloader.h"
 #include "src/gui/wireless/dlna.h"
 #include "src/system/audio/audio.h"
 #include "src/system/audio/replaygain.h"
@@ -70,6 +71,9 @@ typedef struct {
 	lv_obj_t *grip; // the handle a row is dragged by, to move it in the queue
 	int index;		// position in the queue, or -1
 	bool has_thumb;
+	bool thumb_requested;
+	bool thumb_settled;
+	char path[512];
 	cover_image_t thumb;
 } queue_row_t;
 
@@ -82,7 +86,12 @@ static lv_obj_t *history_empty;
 static long long history_shown_rev = -1;
 static int queue_active_tab; // 0 = Queue, 1 = History
 static queue_row_t queue_rows[QUEUE_ROW_POOL];
+static lv_timer_t *queue_thumb_timer;
 static int queue_total; // how many tracks the queue holds, from its first
+
+static inline int queue_row_slot(const queue_row_t *row) {
+	return COVERLOADER_QUEUE_BASE + (int)(row - queue_rows);
+}
 
 // Selection: a long press on a row starts it, taps then choose rows, and the
 // title row holds the two buttons that mean something there -- remove from the
@@ -193,6 +202,10 @@ static void queue_row_clicked_cb(lv_event_t *e) {
 }
 
 static void queue_row_drop_thumb(queue_row_t *row) {
+	coverloader_release(queue_row_slot(row));
+	row->thumb_requested = false;
+	row->thumb_settled = false;
+	row->path[0] = '\0';
 	if (row->has_thumb) {
 		// The widget must stop pointing at the pixels before they go.
 		lv_image_set_src(row->icon, &icon_music2);
@@ -201,15 +214,17 @@ static void queue_row_drop_thumb(queue_row_t *row) {
 		theme_icon_fit_scale(row->icon, &icon_music2, 32);
 		lv_obj_add_style(row->icon, &theme_style_icon, 0);
 		lv_obj_set_style_image_recolor_opa(row->icon, LV_OPA_COVER, 0);
+		lv_obj_set_style_radius(row->icon, 0, 0);
+		lv_obj_set_style_clip_corner(row->icon, false, 0);
 		cover_free(&row->thumb);
 		row->has_thumb = false;
 	}
 }
 
-// No artwork on these rows: a queue is a list of what is coming, and a column
-// of covers is slower to read and slower to build. The playing track gets the
-// now-playing mark in the accent colour instead; everything else gets the plain
-// note.
+// Each queue row shows its embedded/folder album art thumbnail once the
+// background coverloader delivers it, falling back to the music note (or the
+// now-playing glyph on the active track). In selection mode the tick takes the
+// icon slot so chosen rows stay unmistakable.
 //
 // Its own function because the mark changes without the row changing: painting
 // it only where a row is bound would leave the mark on a finished track until
@@ -221,27 +236,89 @@ static void queue_row_paint_mark(queue_row_t *row) {
 	bool is_playing_row = row->index == playlist_current_index();
 	bool chosen = queue_selecting && queue_selected(row->index);
 
-	// In selection the tick says what is chosen, and the now-playing mark still
-	// says what is playing where the two are not the same row: a chosen row
-	// that is not playing keeps the note, a playing row keeps its mark.
 	if (chosen) {
 		lv_image_set_src(row->icon, &icon_check);
+		theme_icon_fit_scale(row->icon, &icon_check, 32);
+		lv_obj_add_style(row->icon, &theme_style_icon, 0);
+		lv_obj_set_style_image_recolor(row->icon, theme()->accent, 0);
+		lv_obj_set_style_image_recolor_opa(row->icon, LV_OPA_COVER, 0);
+		lv_obj_set_style_radius(row->icon, 0, 0);
+		lv_obj_set_style_clip_corner(row->icon, false, 0);
+	} else if (row->has_thumb) {
+		lv_image_set_src(row->icon, &row->thumb.dsc);
+		lv_image_set_scale(row->icon, LV_SCALE_NONE);
+		lv_obj_remove_style(row->icon, &theme_style_icon, 0);
+		lv_obj_set_style_image_recolor_opa(row->icon, LV_OPA_TRANSP, 0);
+		lv_obj_set_style_radius(row->icon, bp_pick(6, 8), 0);
+		lv_obj_set_style_clip_corner(row->icon, true, 0);
 	} else {
 		lv_image_set_src(row->icon, is_playing_row ? &icon_now_playing : &icon_music2);
+		theme_icon_fit_scale(row->icon, lv_image_get_src(row->icon), 32);
+		lv_obj_add_style(row->icon, &theme_style_icon, 0);
+		if (is_playing_row) {
+			lv_obj_set_style_image_recolor(row->icon, theme()->accent, 0);
+		} else {
+			lv_obj_remove_local_style_prop(row->icon, LV_STYLE_IMAGE_RECOLOR, 0);
+		}
+		lv_obj_set_style_image_recolor_opa(row->icon, LV_OPA_COVER, 0);
+		lv_obj_set_style_radius(row->icon, 0, 0);
+		lv_obj_set_style_clip_corner(row->icon, false, 0);
 	}
-	theme_icon_fit_scale(row->icon, lv_image_get_src(row->icon), 32);
-	lv_obj_add_style(row->icon, &theme_style_icon, 0);
-	if (chosen || is_playing_row) {
-		lv_obj_set_style_image_recolor(row->icon, theme()->accent, 0);
-	} else {
-		lv_obj_remove_local_style_prop(row->icon, LV_STYLE_IMAGE_RECOLOR, 0);
+
+	if (row->label) {
+		if (is_playing_row) {
+			lv_obj_set_style_text_color(row->label, theme()->accent, 0);
+		} else {
+			lv_obj_remove_local_style_prop(row->label, LV_STYLE_TEXT_COLOR, 0);
+		}
 	}
-	lv_obj_set_style_image_recolor_opa(row->icon, LV_OPA_COVER, 0);
+	if (row->button && (!queue_drag_active || row->index != queue_drag_from)) {
+		if (is_playing_row) {
+			lv_obj_set_style_border_width(row->button, 2, 0);
+			lv_obj_set_style_border_color(row->button, theme()->accent, 0);
+			lv_obj_set_style_border_opa(row->button, LV_OPA_70, 0);
+		} else {
+			lv_obj_set_style_border_width(row->button, 0, 0);
+		}
+	}
 
 	if (row->grip) {
 		// A row cannot be dragged while rows are being chosen: the long press
 		// and the drag would be two answers to one press.
 		lv_obj_set_hidden(row->grip, queue_selecting);
+	}
+}
+
+static void queue_thumb_timer_cb(lv_timer_t *timer) {
+	(void)timer;
+	bool busy = false;
+	for (int i = 0; i < QUEUE_ROW_POOL; i++) {
+		queue_row_t *row = &queue_rows[i];
+		if (row->index < 0 || !row->thumb_requested || row->thumb_settled) {
+			continue;
+		}
+		bool finished = false;
+		cover_image_t img;
+		bool found = coverloader_take(queue_row_slot(row), &img, &finished);
+		if (!finished) {
+			busy = true;
+			continue;
+		}
+		row->thumb_requested = false;
+		row->thumb_settled = true;
+		if (found) {
+			if (row->has_thumb) {
+				cover_free(&row->thumb);
+				row->has_thumb = false;
+			}
+			row->thumb = img;
+			row->thumb.dsc.data = row->thumb.pixels;
+			row->has_thumb = true;
+			queue_row_paint_mark(row);
+		}
+	}
+	if (!busy && queue_thumb_timer) {
+		lv_timer_pause(queue_thumb_timer);
 	}
 }
 
@@ -304,6 +381,14 @@ static void queue_row_bind(queue_row_t *row, int index) {
 	lv_label_set_text(row->label, decorated);
 
 	queue_row_paint_mark(row);
+
+	snprintf(row->path, sizeof(row->path), "%s", path);
+	coverloader_request(queue_row_slot(row), row->path, QUEUE_THUMB_SIZE);
+	row->thumb_requested = true;
+	row->thumb_settled = false;
+	if (queue_thumb_timer) {
+		lv_timer_resume(queue_thumb_timer);
+	}
 }
 
 static void queue_window_update(void) {
@@ -515,6 +600,7 @@ static void queue_tab_cb(lv_event_t *e) {
 
 static void queue_loaded_cb(lv_event_t *e) {
 	(void)e;
+	coverloader_start();
 	if (queue_active_tab == 1) {
 		history_shown_rev = -1;
 		history_rebuild();
@@ -526,6 +612,13 @@ static void queue_loaded_cb(lv_event_t *e) {
 static void queue_unloaded_cb(lv_event_t *e) {
 	(void)e;
 	queue_selection_stop();
+	if (queue_thumb_timer) {
+		lv_timer_pause(queue_thumb_timer);
+	}
+	for (int i = 0; i < QUEUE_ROW_POOL; i++) {
+		queue_row_drop_thumb(&queue_rows[i]);
+		queue_rows[i].index = -1;
+	}
 	if (queue_drop_line) {
 		lv_obj_set_hidden(queue_drop_line, true);
 	}
@@ -981,6 +1074,14 @@ static void build_queue_page(gui_config_t *cfg) {
 
 		row->index = -1;
 		row->has_thumb = false;
+		row->thumb_requested = false;
+		row->thumb_settled = false;
+		row->path[0] = '\0';
+	}
+
+	if (!queue_thumb_timer) {
+		queue_thumb_timer = lv_timer_create(queue_thumb_timer_cb, 50, NULL);
+		lv_timer_pause(queue_thumb_timer);
 	}
 
 	// No player-sheet swipe on the queue: it kept sliding the player over the

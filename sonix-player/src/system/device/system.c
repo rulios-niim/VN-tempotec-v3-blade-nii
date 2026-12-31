@@ -593,10 +593,14 @@ static bool mount_is_writable(const char *mount_point) {
 
 	// statvfs is not the whole answer -- a FUSE filesystem can report a
 	// writable superblock and still refuse -- so a file is actually created.
+	// Unlink any leftover probe first: after an unclean reboot, O_EXCL would
+	// fail forever with EEXIST and falsely mark a healthy card read-only.
 	char probe[600];
 	snprintf(probe, sizeof(probe), "%s/.sonix-write-test", mount_point);
-	int fd = open(probe, O_WRONLY | O_CREAT | O_EXCL, 0644);
+	unlink(probe);
+	int fd = open(probe, O_WRONLY | O_CREAT | O_TRUNC, 0644);
 	if (fd < 0) {
+		fprintf(stderr, "storage: write probe on %s failed: %s\n", mount_point, strerror(errno));
 		return false;
 	}
 	close(fd);

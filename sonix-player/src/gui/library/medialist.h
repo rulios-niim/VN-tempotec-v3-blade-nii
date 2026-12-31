@@ -40,6 +40,7 @@ void medialist_set_album_view(bool on);
 // > Library.
 bool medialist_album_grid(void);
 void medialist_set_album_grid(bool on);
+void medialist_reload_grid(void);
 
 // "Go to the current track": All tracks, Albums, Artists, Album artists and
 // Genres open scrolled to the row of what is playing -- the track itself in

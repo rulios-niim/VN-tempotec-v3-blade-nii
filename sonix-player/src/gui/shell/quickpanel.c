@@ -48,7 +48,11 @@
 #include "src/system/core/config.h"
 #include "src/system/playback/device_state.h"
 #include "src/system/core/lang.h"
+#include "src/gui/tools/extpluginspage.h"
+#include "src/gui/settings/opmodepage.h"
+#include "src/system/addons/extplugins.h"
 #include "src/system/addons/addons.h"
+#include "src/system/device/opmode.h"
 #include "src/system/library/library.h"
 #include "src/system/audio/eq.h"
 #include "src/system/audio/replaygain.h"
@@ -368,12 +372,21 @@ static lv_obj_t *sys_sd_bar;
 static lv_obj_t *sys_src_row;
 static lv_obj_t *sys_src_tag;
 static lv_obj_t *sys_src_val;
+static lv_obj_t *sys_opmode_row;
+static lv_obj_t *sys_opmode_tag;
+static lv_obj_t *sys_opmode_val;
 static lv_obj_t *sys_bg_hdr;
 static lv_obj_t *sys_bg_wrap;
 static lv_obj_t *sys_bg_none;
 static lv_obj_t *sys_bg_none_lbl;
+#define QP_EXT_MAX 8
+
 static lv_obj_t *sys_bg_pill[QP_BG_COUNT];
 static lv_obj_t *sys_bg_pill_lbl[QP_BG_COUNT];
+static lv_obj_t *sys_ext_pill[QP_EXT_MAX];
+static lv_obj_t *sys_ext_pill_lbl[QP_EXT_MAX];
+static char sys_ext_id[QP_EXT_MAX][48];
+static char sys_ext_pending_id[48];
 static uint32_t sys_last_stats_ms;
 static lv_timer_t *poll_timer;
 
@@ -567,6 +580,9 @@ static void refresh_sys_card_theme(void) {
 	if (sys_src_row) lv_obj_set_style_bg_color(sys_src_row, src_bg, 0);
 	if (sys_src_tag) lv_obj_set_style_text_color(sys_src_tag, dim, 0);
 	if (sys_src_val) lv_obj_set_style_text_color(sys_src_val, prim, 0);
+	if (sys_opmode_row) lv_obj_set_style_bg_color(sys_opmode_row, src_bg, 0);
+	if (sys_opmode_tag) lv_obj_set_style_text_color(sys_opmode_tag, dim, 0);
+	if (sys_opmode_val) lv_obj_set_style_text_color(sys_opmode_val, theme()->accent, 0);
 	if (sys_bg_hdr) lv_obj_set_style_text_color(sys_bg_hdr, dim, 0);
 	for (int i = 0; i < QP_BG_COUNT; i++) {
 		if (!sys_bg_pill[i] || !sys_bg_pill_lbl[i]) continue;
@@ -579,6 +595,15 @@ static void refresh_sys_card_theme(void) {
 		lv_obj_set_style_bg_color(sys_bg_pill[i], pbg, 0);
 		lv_obj_set_style_border_color(sys_bg_pill[i], pbd, 0);
 		lv_obj_set_style_text_color(sys_bg_pill_lbl[i], pfg, 0);
+	}
+	for (int i = 0; i < QP_EXT_MAX; i++) {
+		if (!sys_ext_pill[i] || !sys_ext_pill_lbl[i]) continue;
+		lv_color_t pbg = is_light ? lv_color_make(243, 232, 255) : lv_color_make(59, 30, 84);
+		lv_color_t pfg = is_light ? lv_color_make(107, 33, 168) : lv_color_make(233, 213, 255);
+		lv_color_t pbd = lv_color_make(168, 85, 247);
+		lv_obj_set_style_bg_color(sys_ext_pill[i], pbg, 0);
+		lv_obj_set_style_border_color(sys_ext_pill[i], pbd, 0);
+		lv_obj_set_style_text_color(sys_ext_pill_lbl[i], pfg, 0);
 	}
 	if (sys_bg_none && sys_bg_none_lbl) {
 		lv_obj_set_style_bg_color(sys_bg_none, is_light ? lv_color_make(220, 252, 231) : lv_color_make(20, 56, 36), 0);
@@ -624,6 +649,8 @@ static void refresh_sys_card(bool force) {
 
 	if (sys_src_tag) lv_label_set_text(sys_src_tag, qp_tr("qp_source", "Nguồn phát", "Source"));
 	if (sys_src_val) scrolltext_set(sys_src_val, active_source_name());
+	if (sys_opmode_tag) lv_label_set_text(sys_opmode_tag, tr("opmode_cc_label"));
+	if (sys_opmode_val) scrolltext_set(sys_opmode_val, tr(opmode_name_key(opmode_get())));
 	if (sys_bg_hdr) lv_label_set_text(sys_bg_hdr, qp_tr("qp_bg_running", "Chạy ngầm / Nguồn nhiệt", "Background / Heat"));
 	if (sys_bg_none_lbl) lv_label_set_text(sys_bg_none_lbl, qp_tr("qp_bg_none", "Không có tiến trình nóng máy", "No active heat sources"));
 
@@ -647,6 +674,29 @@ static void refresh_sys_card(bool force) {
 		}
 		if (active[i]) {
 			count++;
+		}
+	}
+	int ext_shown = 0;
+	int ext_total = extplugins_count();
+	for (int i = 0; i < ext_total && ext_shown < QP_EXT_MAX; i++) {
+		const extplugin_entry_t *ep = extplugins_at(i);
+		if (!ep || ep->state != EXTPLUGIN_LOADED) continue;
+		snprintf(sys_ext_id[ext_shown], sizeof(sys_ext_id[ext_shown]), "%s", ep->id);
+		if (sys_ext_pill[ext_shown]) {
+			lv_obj_set_hidden(sys_ext_pill[ext_shown], false);
+		}
+		if (sys_ext_pill_lbl[ext_shown]) {
+			char lbl_buf[80];
+			snprintf(lbl_buf, sizeof(lbl_buf), "SD: %s", ep->name[0] ? ep->name : ep->id);
+			lv_label_set_text(sys_ext_pill_lbl[ext_shown], lbl_buf);
+		}
+		ext_shown++;
+		count++;
+	}
+	for (int k = ext_shown; k < QP_EXT_MAX; k++) {
+		sys_ext_id[k][0] = '\0';
+		if (sys_ext_pill[k]) {
+			lv_obj_set_hidden(sys_ext_pill[k], true);
 		}
 	}
 	if (sys_bg_none) {
@@ -2599,6 +2649,10 @@ static void wifi_clicked_cb(lv_event_t *e) {
 	if (!wifi_available()) {
 		return; // no radio to switch; the settings page explains why
 	}
+	if (!wifi_get_enabled() && !opmode_allows_wifi()) {
+		gui_notify_popup("opmode_wifi_blocked");
+		return;
+	}
 	wifi_set_enabled(!wifi_get_enabled());
 	toggled();
 	topbar_refresh_radios();
@@ -2611,6 +2665,10 @@ static void bt_clicked_cb(lv_event_t *e) {
 		return;
 	}
 	if (!bluetooth_available()) {
+		return;
+	}
+	if (!bluetooth_get_enabled() && !opmode_allows_bluetooth()) {
+		gui_notify_popup("opmode_bt_blocked");
 		return;
 	}
 	if (receiver_session()) {
@@ -2659,6 +2717,10 @@ static void airplay_clicked_cb(lv_event_t *e) {
 	bool want = !airplay_get_enabled();
 
 	if (want) {
+		if (!opmode_allows_wifi()) {
+			gui_notify_popup("opmode_wifi_blocked");
+			return;
+		}
 		if (!airplay_available()) {
 			gui_notify_popup("airplay_unavailable");
 			return;
@@ -2714,6 +2776,10 @@ static void sonixlink_clicked_cb(lv_event_t *e) {
 	}
 
 	bool want = !sonixlink_get_enabled();
+	if (want && !opmode_allows_wifi()) {
+		gui_notify_popup("opmode_wifi_blocked");
+		return;
+	}
 	// Bluetooth carries it too, for a paired phone: Wi-Fi is needed only when
 	// Bluetooth is off.
 	if (want && !bluetooth_get_enabled() && network_needed("sonixlink_needs_wifi_or_bluetooth")) {
@@ -2800,6 +2866,10 @@ static void dlna_clicked_cb(lv_event_t *e) {
 	bool want = !dlna_get_enabled();
 
 	if (want) {
+		if (!opmode_allows_wifi()) {
+			gui_notify_popup("opmode_wifi_blocked");
+			return;
+		}
 		if (!dlna_available()) {
 			gui_notify_popup("dlna_unavailable");
 			return;
@@ -2844,6 +2914,10 @@ static void wifi_transfer_clicked_cb(lv_event_t *e) {
 	}
 	if (!wifitransfer_available()) {
 		gui_notify_popup("wifitransfer_unavailable");
+		return;
+	}
+	if (!opmode_allows_wifi()) {
+		gui_notify_popup("opmode_wifi_blocked");
 		return;
 	}
 	if (network_needed("quickpanel_wifitransfer_only_works_over_wi_fi")) {
@@ -2966,10 +3040,10 @@ static void airplane_clicked_cb(lv_event_t *e) {
 		bool bt_was = config_get_bool("quickpanel", "airplane_bt", false);
 		config_set_bool("quickpanel", "airplane", false);
 		config_save();
-		if (wifi_was && wifi_available()) {
+		if (wifi_was && wifi_available() && opmode_allows_wifi()) {
 			wifi_set_enabled(true);
 		}
-		if (bt_was && bluetooth_available()) {
+		if (bt_was && bluetooth_available() && opmode_allows_bluetooth()) {
 			bluetooth_set_enabled(true);
 		}
 	} else {
@@ -3227,6 +3301,45 @@ static void sys_src_click_cb(lv_event_t *e) {
 			player_sheet_open(true);
 		}
 	}
+}
+
+static void ext_pill_stop_confirmed(void *user) {
+	(void)user;
+	if (!sys_ext_pending_id[0]) return;
+	if (extplugins_stop(sys_ext_pending_id)) {
+		extpluginspage_refresh_all();
+		toast_success(qp_tr("sd_plugins_stopped", "Đã dừng plugin", "Plugin stopped"));
+	}
+	sys_ext_pending_id[0] = '\0';
+	refresh_sys_card(true);
+}
+
+static void ext_pill_click_cb(lv_event_t *e) {
+	if (long_press_consumed) {
+		long_press_consumed = false;
+		return;
+	}
+	if (press_dragged) {
+		return;
+	}
+	int slot = (int)(intptr_t)lv_event_get_user_data(e);
+	if (slot < 0 || slot >= QP_EXT_MAX || !sys_ext_id[slot][0]) {
+		return;
+	}
+	snprintf(sys_ext_pending_id, sizeof(sys_ext_pending_id), "%s", sys_ext_id[slot]);
+	const char *disp = sys_ext_pending_id;
+	int n = extplugins_count();
+	for (int i = 0; i < n; i++) {
+		const extplugin_entry_t *ep = extplugins_at(i);
+		if (ep && strcmp(ep->id, sys_ext_pending_id) == 0 && ep->name[0]) {
+			disp = ep->name;
+			break;
+		}
+	}
+	char msg[200];
+	snprintf(msg, sizeof(msg), qp_tr("qp_stop_plugin_msg", "Bạn có chắc muốn dừng plugin \"%s\"?", "Stop running plugin \"%s\"?"), disp);
+	confirm_show(qp_tr("qp_stop_plugin_title", "Dừng plugin ngoài", "Stop external plugin"), msg,
+				 qp_tr("sd_plugins_stop", "Dừng", "Stop"), ext_pill_stop_confirmed, NULL);
 }
 
 static void bg_pill_click_cb(lv_event_t *e) {
@@ -3888,6 +4001,34 @@ void quickpanel_init(gui_config_t *cfg) {
 	scrolltext_apply(sys_src_val);
 	scrolltext_set(sys_src_val, qp_tr("qp_source_idle", "Đang chờ", "Idle"));
 
+	sys_opmode_row = lv_obj_create(np_card);
+	lv_obj_set_size(sys_opmode_row, lv_pct(100), qp_v3 ? 34 : (qp_compact ? 28 : 44));
+	lv_obj_set_style_radius(sys_opmode_row, qp_compact ? 8 : 12, 0);
+	lv_obj_set_style_border_width(sys_opmode_row, 0, 0);
+	lv_obj_set_style_shadow_width(sys_opmode_row, 0, 0);
+	lv_obj_set_style_pad_hor(sys_opmode_row, qp_compact ? 8 : 12, 0);
+	lv_obj_set_style_pad_ver(sys_opmode_row, 0, 0);
+	lv_obj_set_scrollable(sys_opmode_row, false);
+	lv_obj_set_clickable(sys_opmode_row, true);
+	lv_obj_set_event_bubble(sys_opmode_row, true);
+	lv_obj_set_flex_flow(sys_opmode_row, LV_FLEX_FLOW_ROW);
+	lv_obj_set_flex_align(sys_opmode_row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_set_style_pad_gap(sys_opmode_row, 8, 0);
+	lv_obj_add_event_cb(sys_opmode_row, circle_guard_cb, LV_EVENT_CLICKED, NULL);
+	lv_obj_add_event_cb(sys_opmode_row, open_page_cb, LV_EVENT_CLICKED, opmodepage_screen);
+
+	sys_opmode_tag = lv_label_create(sys_opmode_row);
+	lv_obj_set_style_text_font(sys_opmode_tag, &font_ui_14, 0);
+	lv_label_set_text(sys_opmode_tag, tr("opmode_cc_label"));
+
+	sys_opmode_val = lv_label_create(sys_opmode_row);
+	lv_obj_set_flex_grow(sys_opmode_val, 1);
+	lv_obj_set_height(sys_opmode_val, lv_font_get_line_height(qp_compact ? &font_ui_14 : &font_ui_16));
+	lv_obj_set_style_text_font(sys_opmode_val, qp_compact ? &font_ui_14 : &font_ui_16, 0);
+	lv_obj_set_style_text_align(sys_opmode_val, LV_TEXT_ALIGN_RIGHT, 0);
+	scrolltext_apply(sys_opmode_val);
+	scrolltext_set(sys_opmode_val, tr(opmode_name_key(opmode_get())));
+
 	sys_bg_hdr = lv_label_create(np_card);
 	lv_obj_set_style_text_font(sys_bg_hdr, &font_ui_14, 0);
 	lv_label_set_text(sys_bg_hdr, qp_tr("qp_bg_running", "Chạy ngầm / Nguồn nhiệt", "Background / Heat"));
@@ -3926,6 +4067,27 @@ void quickpanel_init(gui_config_t *cfg) {
 		lv_obj_set_hidden(pill, true);
 		sys_bg_pill[i] = pill;
 		sys_bg_pill_lbl[i] = lbl;
+	}
+
+	for (int i = 0; i < QP_EXT_MAX; i++) {
+		lv_obj_t *pill = lv_btn_create(sys_bg_wrap);
+		lv_obj_set_size(pill, LV_SIZE_CONTENT, qp_compact ? 24 : 32);
+		lv_obj_set_style_radius(pill, LV_RADIUS_CIRCLE, 0);
+		lv_obj_set_style_border_width(pill, 1, 0);
+		lv_obj_set_style_shadow_width(pill, 0, 0);
+		lv_obj_set_style_pad_hor(pill, qp_compact ? 9 : 12, 0);
+		lv_obj_set_style_pad_ver(pill, 0, 0);
+		lv_obj_set_event_bubble(pill, true);
+		lv_obj_add_event_cb(pill, circle_guard_cb, LV_EVENT_CLICKED, NULL);
+		lv_obj_add_event_cb(pill, circle_guard_cb, LV_EVENT_LONG_PRESSED, NULL);
+		lv_obj_add_event_cb(pill, ext_pill_click_cb, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+		lv_obj_t *lbl = lv_label_create(pill);
+		lv_obj_set_style_text_font(lbl, &font_ui_14, 0);
+		lv_label_set_text(lbl, "");
+		lv_obj_center(lbl);
+		lv_obj_set_hidden(pill, true);
+		sys_ext_pill[i] = pill;
+		sys_ext_pill_lbl[i] = lbl;
 	}
 
 	sys_bg_none = lv_obj_create(sys_bg_wrap);

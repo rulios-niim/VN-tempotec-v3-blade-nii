@@ -44,7 +44,7 @@
 #include "src/system/streaming/ytlikes.h"
 #include "src/system/streaming/ytpodcastplayed.h"
 
-#define YTMUSIC_PAGE_RESULTS YTMUSIC_ITEMS_MAX
+#define YTMUSIC_PAGE_RESULTS YTMUSIC_UI_LIST_MAX
 #define YTMUSIC_QUERY_MAX 192
 
 // The page is a small tree: the home screen lists what can be opened, the
@@ -71,6 +71,7 @@ static lv_obj_t *tracks_title;
 static lv_obj_t *podcast_order_button;
 static lv_obj_t *explore_screen;
 static lv_obj_t *explore_list;
+static lv_obj_t *explore_title;
 static lv_obj_t *settings_screen;
 static lv_obj_t *sign_out_row;
 static lv_obj_t *verify_session_row;
@@ -92,8 +93,15 @@ static lv_obj_t *search_pills[3];
 static lv_obj_t *search_pill_row;
 static ytmusic_item_t result_items[YTMUSIC_PAGE_RESULTS];
 static int result_count;
+static char results_next_token[YTMUSIC_CONTINUATION_MAX];
+static bool results_next_auth;
+static char results_active_title[96];
 static ytmusic_item_t track_items[YTMUSIC_PAGE_RESULTS];
 static int track_count;
+static char tracks_next_token[YTMUSIC_CONTINUATION_MAX];
+static bool tracks_next_auth;
+static char tracks_active_title[96];
+static bool tracks_is_podcast_list;
 static ytmusic_section_t explore_sections[YTMUSIC_SECTIONS_MAX];
 static int explore_section_count;
 // True while the results screen is showing one of Explore's carousels. A card
@@ -183,6 +191,9 @@ enum {
 	YT_HOME_CHARTS,
 	YT_HOME_FAVOURITES,
 	YT_HOME_PODCASTS,
+	YT_HOME_FOR_YOU,
+	YT_HOME_PLAYLISTS,
+	YT_HOME_HISTORY,
 	YT_HOME_ROWS,
 };
 static const char *const YT_HOME_SLUGS[YT_HOME_ROWS] = {
@@ -190,6 +201,9 @@ static const char *const YT_HOME_SLUGS[YT_HOME_ROWS] = {
 	"ytmusic_charts",
 	"ytmusic_favourites",
 	"ytmusic_podcasts",
+	"ytmusic_for_you",
+	"ytmusic_my_playlists",
+	"ytmusic_history",
 };
 static int yt_home_order[YT_HOME_ROWS];
 static bool yt_home_hidden[YT_HOME_ROWS];
@@ -237,6 +251,7 @@ static void track_from_item(const ytmusic_item_t *item, ytmusic_track_t *track);
 // Favourites row, called from the row menu and from itself.
 static void favourites_refill(void);
 static void favourites_refill_async(void *user);
+static void yt_sync_like_async(const char *video_id, bool liked);
 
 // Whether the network is really there. Every row on this page is a request to
 // YouTube, and with no IP address each one ends in a generic error that does
@@ -265,6 +280,8 @@ static void open_wifi_settings_cb(lv_event_t *e) {
 typedef enum {
 	LIST_SEARCH = 0,
 	LIST_BROWSE,
+	LIST_CONTINUE,
+	LIST_RADIO,
 } list_kind_t;
 
 // A page of rows on its way back from a worker. `to_tracks` says which of the
@@ -276,18 +293,23 @@ typedef struct {
 	// Set when the list was asked for by a card tapped in Explore: the tracks
 	// it returns are queued and started instead of being shown.
 	bool autoplay;
+	bool authenticated;
+	bool append;
 	unsigned generation;
 	ytmusic_filter_t filter;
 	char query[YTMUSIC_QUERY_MAX];
 	char browse_id[YTMUSIC_BROWSE_ID_MAX];
+	char continuation[YTMUSIC_CONTINUATION_MAX];
+	char next_token[YTMUSIC_CONTINUATION_MAX];
 	char title[96];
 	int count;
 	char error[192];
-	ytmusic_item_t items[YTMUSIC_PAGE_RESULTS];
+	ytmusic_item_t items[YTMUSIC_ITEMS_MAX];
 } list_result_t;
 
 typedef struct {
 	unsigned generation;
+	bool is_home;
 	int count;
 	char error[192];
 	ytmusic_section_t sections[YTMUSIC_SECTIONS_MAX];
@@ -1383,8 +1405,10 @@ static void selection_like_go(bool add) {
 			if (ytlikes_add(&like)) {
 				changed++;
 			}
+			yt_sync_like_async(item->id, true);
 		} else if (ytlikes_remove(item->id)) {
 			changed++;
+			yt_sync_like_async(item->id, false);
 		}
 	}
 	selection_stop();
@@ -1422,6 +1446,40 @@ static void selection_sheet_cb(lv_event_t *e) {
 static void selection_cancel_cb(lv_event_t *e) {
 	(void)e;
 	selection_stop();
+}
+
+static void load_more_cb(lv_event_t *e) {
+	if (switcher_back_drag_active() || player_sheet_drag_active()) return;
+	bool for_tracks = ((intptr_t)lv_event_get_user_data(e)) != 0;
+	const char *tok = for_tracks ? tracks_next_token : results_next_token;
+	bool auth = for_tracks ? tracks_next_auth : results_next_auth;
+	const char *title = for_tracks ? tracks_active_title : results_active_title;
+	if (!tok || !tok[0]) return;
+	if (!begin_busy()) return;
+	list_result_t *result = calloc(1, sizeof(*result));
+	if (!result) {
+		end_busy();
+		toast_error("ytmusic_out_of_memory");
+		return;
+	}
+	result->kind = LIST_CONTINUE;
+	result->to_tracks = for_tracks;
+	result->authenticated = auth;
+	result->append = true;
+	snprintf(result->continuation, sizeof(result->continuation), "%s", tok);
+	snprintf(result->title, sizeof(result->title), "%s", title ? title : "");
+	pthread_mutex_lock(&page_lock);
+	result->generation = ++list_generation;
+	pthread_mutex_unlock(&page_lock);
+	pthread_t thread;
+	if (pthread_create(&thread, NULL, list_worker, result) != 0) {
+		end_busy();
+		free(result);
+		toast_error("ytmusic_browse_failed");
+		return;
+	}
+	pthread_detach(thread);
+	busy_show();
 }
 
 static void fill_item_list(lv_obj_t *list, ytmusic_item_t *items, int count, lv_event_cb_t cb) {
@@ -1465,6 +1523,28 @@ static void fill_item_list(lv_obj_t *list, ytmusic_item_t *items, int count, lv_
 			lv_obj_t *texts = lv_obj_get_child(row, 1);
 			labels[i] = texts ? lv_obj_get_child(texts, 0) : NULL;
 		}
+	}
+	// Append "Load more..." pagination row when the server gave a continuation token.
+	const char *next_tok = (list == tracks_list) ? tracks_next_token :
+	                       (list == results_list) ? results_next_token : "";
+	if (next_tok[0] && count < YTMUSIC_PAGE_RESULTS && !(list == tracks_list && tracks_are_likes)) {
+		lv_obj_t *more_btn = lv_btn_create(list);
+		lv_obj_set_width(more_btn, lv_pct(100));
+		lv_obj_set_height(more_btn, bp_pick(42, 60));
+		lv_obj_add_style(more_btn, &theme_style_card, 0);
+		lv_obj_add_style(more_btn, &theme_style_card_pressed, LV_STATE_PRESSED);
+		lv_obj_set_style_radius(more_btn, bp_pick(10, 12), 0);
+		lv_obj_set_style_border_width(more_btn, 1, 0);
+		lv_obj_set_style_border_color(more_btn, theme()->accent, 0);
+		lv_obj_set_style_border_opa(more_btn, LV_OPA_40, 0);
+		lv_obj_set_style_shadow_width(more_btn, 0, 0);
+		lv_obj_add_event_cb(more_btn, load_more_cb, LV_EVENT_CLICKED,
+							(void *)(intptr_t)(list == tracks_list ? 1 : 0));
+		lv_obj_t *ml = lv_label_create(more_btn);
+		lv_label_set_text(ml, tr("ytmusic_load_more"));
+		lv_obj_set_style_text_font(ml, YTMUSIC_ROW_TITLE_FONT, 0);
+		lv_obj_set_style_text_color(ml, theme()->accent, 0);
+		lv_obj_center(ml);
 	}
 	// A list that is already on screen -- a second search, a card opened from a
 	// card -- asks for its covers here; the screen-loaded callback covers the
@@ -1879,15 +1959,77 @@ static void row_menu_mark_played(void *user) {
 	}
 }
 
+// Syncs like/unlike changes to the Google account on a detached thread so the
+// UI never stalls waiting for HTTPS.
+typedef struct {
+	char id[YTMUSIC_ID_MAX];
+	bool liked;
+} yt_like_sync_req_t;
+
+static void *yt_sync_like_worker(void *arg) {
+	thread_be_low_priority("ytmusic like");
+	yt_like_sync_req_t *req = arg;
+	if (req) {
+		char err[128] = "";
+		(void)ytmusic_set_like(req->id, req->liked, err, sizeof(err));
+		free(req);
+	}
+	return NULL;
+}
+
+static void yt_sync_like_async(const char *video_id, bool liked) {
+	if (!video_id || !video_id[0] || !ytmusic_session_cookie_attached()) return;
+	yt_like_sync_req_t *req = calloc(1, sizeof(*req));
+	if (!req) return;
+	snprintf(req->id, sizeof(req->id), "%s", video_id);
+	req->liked = liked;
+	pthread_t thread;
+	if (pthread_create(&thread, NULL, yt_sync_like_worker, req) == 0) {
+		pthread_detach(thread);
+	} else {
+		free(req);
+	}
+}
+
+static void row_menu_radio(void *user) {
+	const ytmusic_item_t *item = user;
+	if (!item || item->kind != YTMUSIC_ITEM_TRACK || !item->id[0]) return;
+	if (!begin_busy()) return;
+	list_result_t *result = calloc(1, sizeof(*result));
+	if (!result) {
+		end_busy();
+		toast_error("ytmusic_out_of_memory");
+		return;
+	}
+	result->kind = LIST_RADIO;
+	result->to_tracks = true;
+	result->autoplay = true;
+	snprintf(result->query, sizeof(result->query), "%s", item->id);
+	snprintf(result->title, sizeof(result->title), "ytmusic_radio_mix");
+	pthread_mutex_lock(&page_lock);
+	result->generation = ++list_generation;
+	pthread_mutex_unlock(&page_lock);
+	pthread_t thread;
+	if (pthread_create(&thread, NULL, list_worker, result) != 0) {
+		end_busy();
+		free(result);
+		toast_error("ytmusic_browse_failed");
+		return;
+	}
+	pthread_detach(thread);
+	busy_show();
+}
+
 // One row's heart, from the row itself rather than from the player: a song can
 // be liked without being played, which is what a list is for. The like is the
 // player's own record -- id, title, artist -- so it survives the cache being
-// swept and needs no account.
+// swept and needs no account. When signed in, also syncs to Google Account.
 static void row_menu_like(void *user) {
 	const ytmusic_item_t *item = user;
 	if (!item || item->kind != YTMUSIC_ITEM_TRACK || !item->id[0]) return;
 	if (ytlikes_contains(item->id)) {
 		ytlikes_remove(item->id);
+		yt_sync_like_async(item->id, false);
 	} else {
 		ytlike_t like;
 		memset(&like, 0, sizeof(like));
@@ -1897,6 +2039,7 @@ static void row_menu_like(void *user) {
 		snprintf(like.album, sizeof(like.album), "%s", item->album[0] ? item->album : list_album);
 		like.duration = item->duration;
 		if (ytlikes_add(&like)) toast_success("added_to_favourites");
+		yt_sync_like_async(item->id, true);
 	}
 	// The favourites list is the one screen that shows what just changed, and
 	// rebuilding it deletes the very row this menu was opened on: the work is
@@ -1907,7 +2050,7 @@ static void row_menu_like(void *user) {
 static void row_menu_cb(lv_event_t *e) {
 	const ytmusic_item_t *item = lv_event_get_user_data(e);
 	if (!item) return;
-	popover_item_t items[4];
+	popover_item_t items[5];
 	int count = 0;
 	if (item->podcast_episode) {
 		items[count++] = (popover_item_t){
@@ -1915,6 +2058,9 @@ static void row_menu_cb(lv_event_t *e) {
 			row_menu_mark_played, (void *)item, false};
 	}
 	items[count++] = (popover_item_t){"ytmusic_play", row_menu_play, (void *)item, false};
+	if (item->kind == YTMUSIC_ITEM_TRACK && item->id[0] && !item->podcast_episode) {
+		items[count++] = (popover_item_t){"ytmusic_start_radio", row_menu_radio, (void *)item, false};
+	}
 	items[count++] = (popover_item_t){"trackmenu_keep_on_card", row_menu_save, (void *)item, false};
 	if (item->kind == YTMUSIC_ITEM_TRACK && item->id[0]) {
 		bool liked = ytlikes_contains(item->id);
@@ -2086,10 +2232,26 @@ static void *list_worker(void *arg) {
 	list_result_t *result = arg;
 	if (result->kind == LIST_SEARCH) {
 		result->count = ytmusic_search_items(result->query, result->filter, result->items,
-											 YTMUSIC_PAGE_RESULTS, result->error, sizeof(result->error));
+											 YTMUSIC_ITEMS_MAX, result->error, sizeof(result->error));
+	} else if (result->kind == LIST_CONTINUE) {
+		result->count = ytmusic_browse_continuation(result->continuation, result->authenticated,
+													result->items, YTMUSIC_ITEMS_MAX,
+													result->next_token, sizeof(result->next_token),
+													result->error, sizeof(result->error));
+	} else if (result->kind == LIST_RADIO) {
+		result->count = ytmusic_radio_mix(result->query, result->items, YTMUSIC_ITEMS_MAX,
+										  result->error, sizeof(result->error));
 	} else {
-		result->count = ytmusic_browse_items(result->browse_id, result->items,
-											 YTMUSIC_PAGE_RESULTS, result->error, sizeof(result->error));
+		result->authenticated = (strcmp(result->browse_id, "VLLM") == 0 ||
+								 strcmp(result->browse_id, "FEmusic_liked_videos") == 0 ||
+								 strcmp(result->browse_id, "FEmusic_library_landing") == 0 ||
+								 strcmp(result->browse_id, "FEmusic_liked_playlists") == 0 ||
+								 strcmp(result->browse_id, "FEmusic_history") == 0 ||
+								 strcmp(result->browse_id, "FEmusic_home") == 0);
+		result->count = ytmusic_browse_page(result->browse_id, result->items,
+											YTMUSIC_ITEMS_MAX,
+											result->next_token, sizeof(result->next_token),
+											result->error, sizeof(result->error));
 	}
 	if (!gui_post(list_done, result)) {
 		end_busy();
@@ -2116,7 +2278,7 @@ static void list_done(void *data) {
 		return;
 	}
 	int count = result->count;
-	if (count > YTMUSIC_PAGE_RESULTS) count = YTMUSIC_PAGE_RESULTS;
+	if (count > YTMUSIC_ITEMS_MAX) count = YTMUSIC_ITEMS_MAX;
 	for (int i = 0; i < count; i++) {
 		if (result->items[i].kind == YTMUSIC_ITEM_TRACK) {
 			if (!result->items[i].subtitle[0] && list_artist[0]) {
@@ -2129,6 +2291,73 @@ static void list_done(void *data) {
 				snprintf(result->items[i].thumbnail, sizeof(result->items[i].thumbnail), "%s", list_thumbnail);
 			}
 		}
+	}
+	// Radio Mix: store in tracks list so the user can inspect the queue, and play track 0 at once.
+	if (result->kind == LIST_RADIO) {
+		if (count <= 0) {
+			toast_error("ytmusic_radio_empty");
+			free(result);
+			return;
+		}
+		tracks_are_likes = false;
+		tracks_is_podcast_list = false;
+		tracks_next_token[0] = '\0';
+		tracks_next_auth = false;
+		snprintf(tracks_active_title, sizeof(tracks_active_title), "%s",
+				 result->title[0] ? result->title : "ytmusic_radio_mix");
+		track_count = count;
+		memcpy(track_items, result->items, sizeof(track_items[0]) * (size_t)count);
+		lv_label_set_text(tracks_title, tr(tracks_active_title));
+		fill_item_list(tracks_list, track_items, track_count, item_clicked_cb);
+		if (podcast_order_button) {
+			lv_obj_set_hidden(podcast_order_button, true);
+		}
+		play_item_at(track_items, track_count, 0);
+		free(result);
+		(void)malloc_trim(0);
+		return;
+	}
+	// Continuation append: merge unique items while preserving the scroll position.
+	if (result->append) {
+		ytmusic_item_t *dest = result->to_tracks ? track_items : result_items;
+		int *dest_count = result->to_tracks ? &track_count : &result_count;
+		lv_obj_t *list = result->to_tracks ? tracks_list : results_list;
+		char *tok_dst = result->to_tracks ? tracks_next_token : results_next_token;
+		size_t tok_sz = result->to_tracks ? sizeof(tracks_next_token) : sizeof(results_next_token);
+		int32_t saved_y = list ? lv_obj_get_scroll_y(list) : 0;
+		int added = 0;
+		for (int i = 0; i < count && *dest_count < YTMUSIC_PAGE_RESULTS; i++) {
+			if (result->to_tracks && tracks_is_podcast_list && result->items[i].kind == YTMUSIC_ITEM_TRACK) {
+				result->items[i].podcast_episode = true;
+			}
+			const char *id = result->items[i].kind == YTMUSIC_ITEM_TRACK ? result->items[i].id : result->items[i].browse_id;
+			bool dup = false;
+			if (id[0]) {
+				for (int j = 0; j < *dest_count; j++) {
+					const char *ex = dest[j].kind == YTMUSIC_ITEM_TRACK ? dest[j].id : dest[j].browse_id;
+					if (strcmp(id, ex) == 0) {
+						dup = true;
+						break;
+					}
+				}
+			}
+			if (!dup) {
+				dest[(*dest_count)++] = result->items[i];
+				added++;
+			}
+		}
+		if (added > 0 && result->next_token[0] && *dest_count < YTMUSIC_PAGE_RESULTS) {
+			snprintf(tok_dst, tok_sz, "%s", result->next_token);
+		} else {
+			tok_dst[0] = '\0';
+		}
+		if (list) {
+			fill_item_list(list, dest, *dest_count, item_clicked_cb);
+			lv_obj_scroll_to_y(list, saved_y, LV_ANIM_OFF);
+		}
+		free(result);
+		(void)malloc_trim(0);
+		return;
 	}
 	// A card tapped in Explore: the tracks it was hiding are the point of the
 	// tap, not the page they would fill. They are queued straight from the
@@ -2145,8 +2374,13 @@ static void list_done(void *data) {
 		tracks_are_likes = false;
 		track_count = count;
 		memcpy(track_items, result->items, sizeof(track_items[0]) * (size_t)count);
+		snprintf(tracks_next_token, sizeof(tracks_next_token), "%s", result->next_token);
+		tracks_next_auth = result->authenticated;
+		snprintf(tracks_active_title, sizeof(tracks_active_title), "%s",
+				 result->title[0] ? result->title : "ytmusic_browse");
 		bool is_podcast_container = (strncmp(result->browse_id, "MPSP", 4) == 0) ||
 		                            (result->filter == YTMUSIC_FILTER_PODCASTS);
+		tracks_is_podcast_list = is_podcast_container;
 		if (is_podcast_container) {
 			for (int i = 0; i < track_count; i++) {
 				if (track_items[i].kind == YTMUSIC_ITEM_TRACK) {
@@ -2172,7 +2406,7 @@ static void list_done(void *data) {
 				track_items[j] = tmp;
 			}
 		}
-		lv_label_set_text(tracks_title, tr(result->title[0] ? result->title : "ytmusic_browse"));
+		lv_label_set_text(tracks_title, tr(tracks_active_title));
 		fill_item_list(tracks_list, track_items, track_count, item_clicked_cb);
 		if (podcast_order_button) {
 			lv_obj_set_hidden(podcast_order_button, !items_are_podcast_episodes(track_items, track_count));
@@ -2183,7 +2417,11 @@ static void list_done(void *data) {
 		explore_cards = false;
 		result_count = count;
 		memcpy(result_items, result->items, sizeof(result_items[0]) * (size_t)count);
-		lv_label_set_text(results_title, tr(result->title[0] ? result->title : "ytmusic_search_results"));
+		snprintf(results_next_token, sizeof(results_next_token), "%s", result->next_token);
+		results_next_auth = result->authenticated;
+		snprintf(results_active_title, sizeof(results_active_title), "%s",
+				 result->title[0] ? result->title : "ytmusic_search_results");
+		lv_label_set_text(results_title, tr(results_active_title));
 		fill_item_list(results_list, result_items, result_count, item_clicked_cb);
 		switch_screen(results_screen);
 	}
@@ -2249,8 +2487,13 @@ static void item_clicked_cb(lv_event_t *e) {
 static void *explore_worker(void *arg) {
 	thread_be_low_priority("ytmusic explore");
 	explore_result_t *result = arg;
-	result->count = ytmusic_explore_sections(result->sections, YTMUSIC_SECTIONS_MAX,
+	if (result->is_home) {
+		result->count = ytmusic_home_sections(result->sections, YTMUSIC_SECTIONS_MAX,
 											  result->error, sizeof(result->error));
+	} else {
+		result->count = ytmusic_explore_sections(result->sections, YTMUSIC_SECTIONS_MAX,
+												 result->error, sizeof(result->error));
+	}
 	if (!gui_post(explore_done, result)) {
 		end_busy();
 		free(result);
@@ -2277,14 +2520,17 @@ static void explore_done(void *data) {
 	}
 	explore_section_count = result->count;
 	memcpy(explore_sections, result->sections, sizeof(explore_sections[0]) * (size_t)explore_section_count);
+	if (explore_title) {
+		lv_label_set_text(explore_title, tr(result->is_home ? "ytmusic_for_you" : "ytmusic_explore"));
+	}
 	lv_obj_clean(explore_list);
 	for (int i = 0; i < explore_section_count; i++) {
 		lv_obj_t *value = NULL;
 		lv_obj_t *row = settingsrow_add(explore_list,
-			explore_sections[i].title[0] ? explore_sections[i].title : "ytmusic_explore",
+			explore_sections[i].title[0] ? explore_sections[i].title : (result->is_home ? "ytmusic_for_you" : "ytmusic_explore"),
 			&value, section_clicked_cb, (void *)(intptr_t)i);
 		settingsrow_name_lines(row, 2);
-		settingsrow_add_icon(row, &icon_music2, THEME_SEMANTIC_PURPLE);
+		settingsrow_add_icon(row, &icon_music2, result->is_home ? THEME_SEMANTIC_GREEN : THEME_SEMANTIC_PURPLE);
 		if (value) {
 			char text[16];
 			snprintf(text, sizeof(text), "%d", explore_sections[i].count);
@@ -2296,8 +2542,11 @@ static void explore_done(void *data) {
 	(void)malloc_trim(0); // the carousels' JSON, for the reason above
 }
 
-static void explore_start_cb(lv_event_t *e) {
-	(void)e;
+static void start_sections_request(bool is_home) {
+	if (is_home && !ytmusic_session_cookie_attached()) {
+		toast_error("ytmusic_library_needs_session");
+		return;
+	}
 	if (!begin_busy()) return;
 	explore_result_t *result = calloc(1, sizeof(*result));
 	if (!result) {
@@ -2305,6 +2554,7 @@ static void explore_start_cb(lv_event_t *e) {
 		toast_error("ytmusic_out_of_memory");
 		return;
 	}
+	result->is_home = is_home;
 	pthread_mutex_lock(&page_lock);
 	result->generation = ++list_generation;
 	pthread_mutex_unlock(&page_lock);
@@ -2319,6 +2569,11 @@ static void explore_start_cb(lv_event_t *e) {
 	busy_show();
 }
 
+static void explore_start_cb(lv_event_t *e) {
+	(void)e;
+	start_sections_request(false);
+}
+
 // One carousel, listed with the cards it holds. Its items came with the page,
 // so this opens without another request.
 static void section_clicked_cb(lv_event_t *e) {
@@ -2327,6 +2582,8 @@ static void section_clicked_cb(lv_event_t *e) {
 	const ytmusic_section_t *section = &explore_sections[index];
 	tracks_are_likes = false;
 	explore_cards = true;
+	results_next_token[0] = '\0';
+	results_next_auth = false;
 	result_count = section->count;
 	memcpy(result_items, section->items, sizeof(result_items[0]) * (size_t)result_count);
 	lv_label_set_text(results_title, tr(section->title[0] ? section->title : "ytmusic_explore"));
@@ -2711,6 +2968,8 @@ static void favourites_cb(lv_event_t *e) {
 		return;
 	}
 	tracks_are_likes = true;
+	tracks_next_token[0] = '\0';
+	tracks_next_auth = false;
 	favourites_refill();
 	switch_screen(tracks_screen);
 }
@@ -2932,6 +3191,7 @@ static void build_search_page(void) {
 	explore_screen = lv_obj_create(NULL);
 	lv_obj_add_style(explore_screen, &theme_style_screen, 0);
 	explore_list = settingsrow_page(explore_screen, page_cfg, "ytmusic_explore");
+	explore_title = settingsrow_page_title(explore_screen);
 	player_sheet_attach_drag(explore_list, true);
 	// Its rows are carousel names, not entries with artwork: whoever was
 	// holding the slots gives them back while this page is up.
@@ -3446,12 +3706,30 @@ static void home_explore_action(void) { explore_start_cb(NULL); }
 static void home_charts_action(void) { charts_cb(NULL); }
 static void home_favourites_action(void) { favourites_cb(NULL); }
 static void home_podcasts_action(void) { podcasts_cb(NULL); }
+static void home_for_you_action(void) { start_sections_request(true); }
+static void home_playlists_action(void) {
+	if (!ytmusic_session_cookie_attached()) {
+		toast_error("ytmusic_library_needs_session");
+		return;
+	}
+	start_list_request(LIST_BROWSE, false, YTMUSIC_FILTER_SONGS, NULL, "FEmusic_liked_playlists", "ytmusic_my_playlists", false);
+}
+static void home_history_action(void) {
+	if (!ytmusic_session_cookie_attached()) {
+		toast_error("ytmusic_library_needs_session");
+		return;
+	}
+	start_list_request(LIST_BROWSE, false, YTMUSIC_FILTER_SONGS, NULL, "FEmusic_history", "ytmusic_history", false);
+}
 
 static const lv_image_dsc_t *const YT_HOME_ART[YT_HOME_ROWS] = {
 	&icon_menu_yt_explore,
 	&icon_menu_yt_charts,
 	&icon_menu_yt_favourites,
 	&icon_menu_yt_podcasts,
+	&icon_menu_yt_explore,
+	&icon_menu_yt_favourites,
+	&icon_menu_yt_charts,
 };
 
 static void (*const YT_HOME_ACTIONS[YT_HOME_ROWS])(void) = {
@@ -3459,6 +3737,9 @@ static void (*const YT_HOME_ACTIONS[YT_HOME_ROWS])(void) = {
 	home_charts_action,
 	home_favourites_action,
 	home_podcasts_action,
+	home_for_you_action,
+	home_playlists_action,
+	home_history_action,
 };
 
 // Two to a row, and only as many rows as the tiles shown need: with all four
@@ -3508,6 +3789,9 @@ static void home_style_tiles(void) {
 		&icon_yt_charts_glyph,
 		&icon_yt_favourites_glyph,
 		&icon_yt_podcasts_glyph,
+		&icon_yt_explore_glyph,
+		&icon_yt_favourites_glyph,
+		&icon_yt_charts_glyph,
 	};
 	// The tones match the illustrations' own hues, so the flat themes keep the
 	// colour coding the cards have in Dark and Light.
@@ -3516,6 +3800,9 @@ static void home_style_tiles(void) {
 		THEME_SEMANTIC_AMBER,
 		THEME_SEMANTIC_RED,
 		THEME_SEMANTIC_CYAN,
+		THEME_SEMANTIC_GREEN,
+		THEME_SEMANTIC_BLUE,
+		THEME_SEMANTIC_MUTED,
 	};
 	bool glyph = theme_uses_function_glyphs();
 	for (int i = 0; i < home_tile_count; i++) {

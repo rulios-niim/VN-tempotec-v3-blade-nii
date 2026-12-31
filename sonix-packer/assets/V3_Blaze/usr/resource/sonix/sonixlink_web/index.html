@@ -211,7 +211,33 @@
               <label class="toggle-row"><span data-i18n="aud_lineout">Ngõ ra Line-Out (cố định mức)</span><input type="checkbox" class="sw" id="aud-lineout"></label>
               <label class="toggle-row"><span data-i18n="aud_vollimit">Giới hạn âm lượng bảo vệ tai</span><input type="checkbox" class="sw" id="aud-vollimit"></label>
               <label class="toggle-row"><span data-i18n="aud_gapless">Phát liền mạch (Gapless)</span><input type="checkbox" class="sw" id="aud-gapless"></label>
+              <label class="toggle-row">
+                <span><span data-i18n="aud_usbdac_mode">Chế độ USB DAC</span> <small class="chip-muted" id="aud-usbdac-status" style="margin-left:6px">Standby</small></span>
+                <input type="checkbox" class="sw" id="aud-usbdac-mode">
+              </label>
+              <label class="toggle-row"><span data-i18n="aud_usbdac_ll">USB DAC độ trễ thấp (46ms)</span><input type="checkbox" class="sw" id="aud-usbdac-ll"></label>
               <label class="toggle-row"><span data-i18n="aud_autoeq">Tự đổi EQ theo cổng ra (Auto-EQ)</span><input type="checkbox" class="sw" id="aud-autoeq"></label>
+            </div>
+            <div class="autoeq-box" id="autoeq-bindings-box">
+              <div class="autoeq-box-title" data-i18n="aud_autoeq_map">Gán preset EQ theo từng cổng ra</div>
+              <div class="autoeq-grid">
+                <div class="field-group">
+                  <label class="field-label" for="aeq-slot-0" id="aeq-lbl-0">3.5mm SE</label>
+                  <select class="field" id="aeq-slot-0" data-aeq-slot="0"></select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="aeq-slot-1" id="aeq-lbl-1">4.4mm BAL</label>
+                  <select class="field" id="aeq-slot-1" data-aeq-slot="1"></select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="aeq-slot-2" id="aeq-lbl-2">Bluetooth</label>
+                  <select class="field" id="aeq-slot-2" data-aeq-slot="2"></select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="aeq-slot-3" id="aeq-lbl-3">USB DAC</label>
+                  <select class="field" id="aeq-slot-3" data-aeq-slot="3"></select>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -258,6 +284,7 @@
               <button class="mini-btn accent-lite" id="btn-eq-preset" type="button" data-i18n="btn_apply">Áp dụng</button>
             </div>
             <label class="toggle-row compact"><span data-i18n="aud_eq_auto">Tự động cân mức (Auto-Level)</span><input type="checkbox" class="sw" id="aud-eq-auto"></label>
+            <div class="autoeq-lock-note hidden" id="eq-autoeq-lock-note" data-i18n="aud_eq_locked_note">Auto-EQ đang bật — bảng chỉnh tay đã khóa và tự đổi theo cổng ra.</div>
             <div class="slider-stack" id="eq-sliders"></div>
           </div>
         </div>
@@ -374,6 +401,24 @@
                   <option value="storage" data-i18n="usb_storage">Bộ nhớ USB (Mass Storage)</option>
                   <option value="dac">USB DAC</option>
                   <option value="charge" data-i18n="usb_charge">Chỉ sạc</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-grid-cols" data-i18n="set_grid_cols">Số cột lưới Thư viện</label>
+                <select class="field" id="set-grid-cols">
+                  <option value="2" data-i18n="grid_2">2 cột</option>
+                  <option value="3" data-i18n="grid_3">3 cột</option>
+                  <option value="4" data-i18n="grid_4">4 cột</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-opmode" data-i18n="set_opmode">Chế độ hoạt động đặc thù</label>
+                <select class="field" id="set-opmode">
+                  <option value="0" data-i18n="opmode_0">Bình thường (Đầy đủ)</option>
+                  <option value="1" data-i18n="opmode_1">Chỉ nghe nhạc Offline (Tắt Wi-Fi, giữ BT)</option>
+                  <option value="2" data-i18n="opmode_2">Chỉ USB DAC</option>
+                  <option value="3" data-i18n="opmode_3">Siêu tiết kiệm pin</option>
+                  <option value="4" data-i18n="opmode_4">Tập trung &amp; Ngủ</option>
                 </select>
               </div>
             </div>
@@ -510,6 +555,14 @@
               <span class="chip-muted" data-i18n="addons_restart">Đổi xong cần khởi động lại</span>
             </div>
             <div id="addons-list" class="addons-wrap"><div class="empty small">...</div></div>
+            <div class="extp-section">
+              <div class="card-head" style="margin-top:14px">
+                <h3 data-i18n="extp_title">Plugin ngoài (microSD /Plugins/)</h3>
+                <button class="mini-btn" id="btn-extp-rescan" type="button" data-i18n="extp_rescan">Quét lại</button>
+              </div>
+              <p class="hint" style="margin-top:0" data-i18n="extp_desc">Mặc định chạy chế độ Lazy (0 KB RAM khi chưa mở). Bật Tự khởi động nếu muốn plugin chạy ngay khi mở máy.</p>
+              <div id="extplugins-list" class="addons-wrap"><div class="empty small">...</div></div>
+            </div>
           </div>
 
           <div class="card card-span-2" id="yt-card">
@@ -539,9 +592,10 @@
               <summary data-i18n="yt_guide_sum">Hướng dẫn lấy Cookie trên máy tính</summary>
               <div class="yt-guide-body">
                 <ol>
-                  <li>Open <code>https://music.youtube.com</code> and sign in.</li>
-                  <li>Install <strong>Get cookies.txt LOCALLY</strong> or <strong>Cookie-Editor</strong> and export cookies for <code>music.youtube.com</code>.</li>
-                  <li>Select <code>cookies.txt</code> or paste the <code>Cookie:</code> header above and click Save.</li>
+                  <li>Mở <strong>Cửa sổ Ẩn danh (Incognito / Private)</strong> / Open an <strong>Incognito window</strong> (avoids PC tab rotating <code>__Secure-1PSIDTS</code>).</li>
+                  <li>Đăng nhập / Sign in to <code>https://music.youtube.com</code>, then open <code>https://www.youtube.com/robots.txt</code>.</li>
+                  <li>Export <code>cookies.txt</code> for <code>youtube.com</code> using <strong>Get cookies.txt LOCALLY</strong>, then upload/paste above and click Save.</li>
+                  <li><strong>Đóng ngay cửa sổ ẩn danh — KHÔNG bấm Đăng xuất / Close the window without signing out!</strong> (V3 Blade Nii auto-rotates <code>Set-Cookie</code>).</li>
                 </ol>
               </div>
             </details>
@@ -582,7 +636,7 @@
         <div class="sensitive-body cards-grid">
           <div class="card">
             <h3 data-i18n="sys_health_title">Sức khỏe thiết bị</h3>
-            <div class="kv"><span data-i18n="sys_ver">Phiên bản</span><strong id="info-os">V3 Blade Nii 2.5.0</strong></div>
+            <div class="kv"><span data-i18n="sys_ver">Phiên bản</span><strong id="info-os">V3 Blade Nii 2.5.1</strong></div>
             <div class="kv"><span data-i18n="sys_hw">Phần cứng</span><strong id="info-model">TempoTec V3 Blaze</strong></div>
             <div class="kv"><span data-i18n="sys_tracks">Bài hát đã quét</span><strong id="info-tracks">0</strong></div>
             <div class="kv"><span data-i18n="sys_bat">Pin</span><strong id="info-bat">--%</strong></div>
@@ -625,7 +679,8 @@
             </div>
             <div class="log-toggles">
               <label class="mini-check"><input type="checkbox" id="log-auto" checked> <span data-i18n="log_auto">Tự cập nhật (2s)</span></label>
-              <label class="mini-check"><input type="checkbox" id="log-tosd"> <span data-i18n="log_tosd">Ghi log ra microSD</span></label>
+              <label class="mini-check"><input type="checkbox" id="log-tosd"> <span data-i18n="log_tosd">Ghi log đầy đủ ra microSD</span></label>
+              <label class="mini-check"><input type="checkbox" id="log-auto-daily"> <span data-i18n="log_auto_daily">Log xoay vòng theo ngày (tự xóa sau 2 ngày)</span></label>
             </div>
             <pre class="log-view" id="log-view">...</pre>
           </div>

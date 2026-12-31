@@ -80,6 +80,8 @@ uint64_t http_last_content_range_total(void);
 // the decoder an empty buffer. But 204 is the right answer to removing a
 // favourite, and the caller must be able to say so without changing behaviour
 // for everyone else.
+typedef void (*http_header_cb)(const char *name, const char *value, void *user);
+
 typedef struct {
 	// "GET", "POST", "DELETE". NULL means GET.
 	const char *method;
@@ -127,6 +129,10 @@ typedef struct {
 
 	// Optional User-Agent override; NULL sends HTTP_USER_AGENT.
 	const char *user_agent;
+
+	// Optional callback invoked for each response header line (e.g. Set-Cookie).
+	http_header_cb on_header;
+	void *on_header_user;
 
 } http_req_t;
 

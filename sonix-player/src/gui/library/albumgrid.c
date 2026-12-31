@@ -7,17 +7,36 @@
 #define ALBUMGRID_PAD_COMPACT 4
 #define ALBUMGRID_PAD_REGULAR 12
 
-int albumgrid_columns(int screen_width) { return screen_width < 360 ? 2 : 4; }
+static int g_user_columns = 0;
+
+void albumgrid_set_columns_override(int cols) {
+	if (cols >= 2 && cols <= 4) {
+		g_user_columns = cols;
+	} else {
+		g_user_columns = 0;
+	}
+}
+
+int albumgrid_get_columns_override(void) { return g_user_columns; }
+
+int albumgrid_columns(int screen_width) {
+	if (g_user_columns >= 2 && g_user_columns <= 4) {
+		return g_user_columns;
+	}
+	return screen_width < 360 ? 2 : 4;
+}
 
 int albumgrid_rows(int screen_width) {
-	(void)screen_width; // two rows on every board: it is what "4 covers" means
-	return 2;
+	if (g_user_columns >= 2 && g_user_columns <= 4) {
+		return g_user_columns;
+	}
+	return screen_width < 360 ? 2 : 3;
 }
 
 // A cover would rather not go below this: on a panel too short to fit a
 // screenful the grid gives up height before it gives up width, but it never
 // gives up so much that the picture stops being a picture.
-#define ALBUMGRID_COVER_MIN 72
+#define ALBUMGRID_COVER_MIN 48
 
 static int gap_for(int screen_width) {
 	return screen_width < 360 ? ALBUMGRID_GAP_COMPACT : ALBUMGRID_GAP_REGULAR;

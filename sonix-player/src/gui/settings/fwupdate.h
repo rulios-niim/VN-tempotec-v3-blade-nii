@@ -1,23 +1,24 @@
 #ifndef FWUPDATE_H
 #define FWUPDATE_H
 
-// The "Update firmware" card: from the internet (ota.h) or from the card
-// (firmware.h), over a dimmed page.
-//
-//   choice      Via internet / From SD / Cancel
-//   internet    checking -> the newest release, its notes and an Update
-//               button, or why there is none -> the download with a progress
-//               bar -> recovery, exactly as from the card
-//   from SD     the file on the card, or a notice that there is none
-//
-// The screen stays on while the card is open.
+#include "lvgl/lvgl.h"
+#include "src/gui/shell/gui.h"
 
+// Dedicated full-screen "Update firmware" page:
+//   chooser     two centered buttons (OTA Update / From microSD)
+//   overlay     full-height scrollable content (checking, release notes up to
+//               OTA_NOTES_MAX, download progress, SD .upt picker, confirm/error)
+//               with pinned bottom action buttons (Update / Back)
+//
+// The screen stays awake while this page is visible.
+
+extern lv_obj_t *fwupdate_screen;
+
+void fwupdate_init(gui_config_t *cfg);
 void fwupdate_show(void);
 
-// As fwupdate_show(), but with the release a background check already found:
-// the download starts immediately, straight onto the progress screen. The
-// release must be in ota_release() (a finished OTA_OK check). If the release is
-// not there, the "busy" notice is shown instead.
+// Opens the firmware update page and immediately begins downloading the release
+// already stored in ota_release() (from a finished OTA_OK check).
 void fwupdate_start_download(void);
 
 #endif /* FWUPDATE_H */

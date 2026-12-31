@@ -30,6 +30,8 @@
 #include "src/system/addons/addons.h"
 #include "src/system/core/config.h"
 #include "src/system/core/lang.h"
+#include "src/system/device/opmode.h"
+#include "src/system/device/power.h"
 #include "src/system/device/sysinfo.h"
 #include "src/system/playback/device_state.h"
 
@@ -209,10 +211,22 @@ static void main_menu_refresh_tiles(void) {
 	bool browse = main_menu_browse();
 	gridpage_set_tile(menu_grid, 0, browse ? &icon_menu_explorer : &icon_menu_music,
 					 browse ? "music_browse" : "music");
+	gridpage_set_tile(menu_grid, 2,
+					 (!opmode_allows_wifi() && opmode_allows_bluetooth()) ? &icon_menu_bluetooth : &icon_menu_wireless,
+					 (!opmode_allows_wifi() && opmode_allows_bluetooth()) ? "bluetooth" : "wireless");
 	gridpage_set_tile(menu_grid, 3, books ? &icon_menu_books : &icon_menu_audiobooks, books ? "books" : "audiobooks");
 	bool horizontal = compact && tokyo && !icons_only;
 	for (int i = 0; i < 6; i++) {
 		lv_obj_t *tile = lv_obj_get_child(menu_grid, i);
+		if (!tile) {
+			continue;
+		}
+		bool tile_visible = true;
+		if (i == 1) tile_visible = opmode_allows_streaming();
+		else if (i == 2) tile_visible = opmode_allows_wifi() || opmode_allows_bluetooth();
+		else if (i == 3) tile_visible = opmode_allows_audiobooks();
+		else if (i == 4) tile_visible = opmode_allows_more();
+		lv_obj_set_hidden(tile, !tile_visible);
 		int icon_size = tokyo ? (compact ? 22 : 46) : (compact ? 46 : 0);
 		if (icons_only) {
 			// Leave breathing room inside the tile. Size both the image's
@@ -231,6 +245,7 @@ static void main_menu_refresh_tiles(void) {
 
 		const lv_image_dsc_t *source = glyphs ? TOKYO_MENU_ICONS[i] : NORMAL_MENU_ICONS[i];
 		if (i == 0 && browse) source = glyphs ? &icon_folder : &icon_menu_explorer;
+		if (i == 2 && !opmode_allows_wifi() && opmode_allows_bluetooth()) source = glyphs ? &icon_bluetooth : &icon_menu_bluetooth;
 		if (i == 3 && books) source = glyphs ? &icon_files_book : &icon_menu_books;
 		if (icons_only && !theme_icon_has_art(source) && !(i == 0 && browse) && !(i == 3 && books)) {
 			// Use art pre-rasterized at the final pixel size, not stretched
@@ -528,6 +543,10 @@ void main_menu_set_icons_only(bool enabled) {
 	main_menu_refresh_theme();
 }
 
+void main_menu_refresh_opmode(void) {
+	main_menu_refresh_tiles();
+}
+
 void main_menu_set_icon_scale(int percent) {
  percent = LV_MAX(60, LV_MIN(110, percent));
  if (main_menu_icon_scale() == percent) return;
@@ -660,6 +679,7 @@ void main_menu_init(gui_config_t *cfg) {
 	mini_player_timer = lv_timer_create(mini_player_timer_cb, 1000, NULL);
 	if (mini_player_timer) {
 		lv_timer_ready(mini_player_timer);
+		power_pause_in_standby(mini_player_timer);
 	}
 
 	main_menu_refresh_theme();

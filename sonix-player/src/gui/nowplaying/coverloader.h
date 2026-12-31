@@ -26,7 +26,12 @@
 // album carousel takes 84..89; Qobuz downloads take 90..99; and the Game Boy
 // art shelf takes 100..111; the browser takes 112..127 -- so the pools never
 // trample each other's requests.
-#define COVERLOADER_SLOTS 128
+// The library index pages (medialist.c) use 136..207 (24 slots each for
+// names, tracks and artist-albums); the browser uses 112..135 (24 slots).
+// The play queue (trackmenu.c) uses 208..219 (12 slots).
+#define COVERLOADER_QUEUE_BASE 208
+#define COVERLOADER_QUEUE_COUNT 12
+#define COVERLOADER_SLOTS 220
 #define COVERLOADER_BROWSER_BASE 112
 #define COVERLOADER_GEARBOY_BASE 100
 #define COVERLOADER_GEARBOY_COUNT 12

@@ -18,6 +18,7 @@
 static lv_obj_t *veil;
 static lv_obj_t *card;
 static lv_obj_t *title_label;
+static lv_obj_t *message_scroll;
 static lv_obj_t *message_label;
 static lv_obj_t *ok_label;
 static lv_obj_t *ok_btn;
@@ -86,11 +87,12 @@ static void ok_cb(lv_event_t *e) {
 	lv_async_call(run_pending_cb, NULL);
 }
 
-// Taps on the dark surround are swallowed, not treated as a "no": a scan or a
-// deletion is worth an explicit answer, and a stray tap beside the card that
-// dismissed the question would read as the dialog having done something.
+// Taps on the dark surround close notice-only dialogs; confirmation questions
+// still require an explicit button tap so a stray touch never confirms/cancels.
 static void veil_cb(lv_event_t *e) {
-	(void)e;
+	if (lv_event_get_target(e) == veil && !pending_action && !pending_cancel) {
+		confirm_close();
+	}
 }
 
 static lv_obj_t *make_button(lv_obj_t *parent, const char *text, bool accent, lv_event_cb_t cb,
@@ -151,6 +153,7 @@ void confirm_init(gui_config_t *cfg) {
 	int max_card_w = (int)cfg->screen_width - 40;
 	lv_obj_set_width(card, CARD_W < max_card_w ? CARD_W : max_card_w);
 	lv_obj_set_height(card, LV_SIZE_CONTENT);
+	lv_obj_set_style_max_height(card, lv_pct(86), 0);
 	lv_obj_center(card);
 	lv_obj_add_style(card, &theme_style_card, 0);
 	lv_obj_set_style_radius(card, bp_pick(14, 18), 0);
@@ -159,6 +162,7 @@ void confirm_init(gui_config_t *cfg) {
 	lv_obj_set_style_pad_all(card, bp_pick(12, 22), 0);
 	lv_obj_set_style_pad_gap(card, bp_pick(10, 14), 0);
 	lv_obj_set_scrollable(card, false);
+	lv_obj_set_event_bubble(card, false);
 	lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
 	lv_obj_set_flex_align(card, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
@@ -169,7 +173,19 @@ void confirm_init(gui_config_t *cfg) {
 	lv_obj_set_style_text_font(title_label, &font_ui_26, 0);
 	lv_obj_set_style_text_align(title_label, LV_TEXT_ALIGN_CENTER, 0);
 
-	message_label = lv_label_create(card);
+	message_scroll = lv_obj_create(card);
+	lv_obj_set_width(message_scroll, lv_pct(100));
+	lv_obj_set_height(message_scroll, LV_SIZE_CONTENT);
+	lv_obj_set_style_max_height(message_scroll, bp_pick(150, 210), 0);
+	lv_obj_set_style_bg_opa(message_scroll, 0, 0);
+	lv_obj_set_style_border_width(message_scroll, 0, 0);
+	lv_obj_set_style_pad_all(message_scroll, 0, 0);
+	lv_obj_set_style_pad_right(message_scroll, 4, 0);
+	lv_obj_set_scrollable(message_scroll, true);
+	lv_obj_set_scroll_dir(message_scroll, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(message_scroll, LV_SCROLLBAR_MODE_AUTO);
+
+	message_label = lv_label_create(message_scroll);
 	lv_label_set_long_mode(message_label, LV_LABEL_LONG_WRAP);
 	lv_obj_set_width(message_label, lv_pct(100));
 	lv_obj_add_style(message_label, &theme_style_text_dim, 0);
@@ -247,8 +263,11 @@ void confirm_show_with_cancel(const char *title, const char *message, const char
 			lv_label_set_text(message_label, msg_tr);
 		}
 		lv_obj_set_hidden(message_label, false);
+		lv_obj_set_hidden(message_scroll, false);
+		lv_obj_scroll_to_y(message_scroll, 0, LV_ANIM_OFF);
 	} else {
 		lv_obj_set_hidden(message_label, true);
+		lv_obj_set_hidden(message_scroll, true);
 	}
 	lv_label_set_text(ok_label, tr(ok_text && ok_text[0] ? ok_text : "ok"));
 	if (cancel_label) {

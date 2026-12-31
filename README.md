@@ -2,46 +2,46 @@
 
 <img src="docs/assets/v3-blade-nii-logo.png" alt="V3 Blade Nii" width="420" />
 
-# V3 Blade Nii 2.5.0
+# V3 Blade Nii 2.5.1
 
 **Custom Open-Source Firmware dành riêng cho TempoTec V3 Blaze**  
 *(3.2" `320×480` LCD · Dual AK4493SEQ · Ingenic X1600E MIPS32r2 · 64 MB RAM)*
 
-[![Version](https://img.shields.io/badge/version-2.5.0-ffb000?style=flat-square)](https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases)
+[![Version](https://img.shields.io/badge/version-2.5.1-ffb000?style=flat-square)](https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases)
 [![Device](https://img.shields.io/badge/ONLY%20FOR-TempoTec%20V3%20Blaze-ef4444?style=flat-square)](https://www.tempotec.net/products/tempotec-v3-blaze)
 [![UI](https://img.shields.io/badge/UI-LVGL%209.6-3584e4?style=flat-square)](https://lvgl.io/)
 [![License](https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square)](LICENSE)
 
 **🇻🇳 Tiếng Việt** · **[🌐 English Version Below ↓](#english-version)**
 
-[Cảnh báo](#-cảnh-báo-quan-trọng--miễn-trừ-trách-nhiệm) · [Showcase](#-hình-ảnh-thực-tế-showcase) · [Tính năng](#-tính-năng-nổi-bật) · [Firmware gốc](#-tự-tìm--chuẩn-bị-firmware-gốc) · [Cài đặt & OTA](#-cài-đặt-ota--khôi-phục-firmware) · [Tự Build](#-hướng-dẫn-tự-build-trên-ubuntu) · [Hướng dẫn thêm nội dung](#-hướng-dẫn-thêm-game-pet-youtube-music--tiện-ích) · [Thẻ nhớ](#-cấu-trúc-thẻ-nhớ-microsd) · [Credits](#-credits--giấy-phép)
+[Cảnh báo](#-cảnh-báo-quan-trọng--miễn-trừ-trách-nhiệm) · [Showcase](#-hình-ảnh-thực-tế-showcase) · [Điểm mới](#-điểm-mới-trong-bản-fork-v3-blade-nii) · [Kế thừa](#-kế-thừa-từ-sonix-player-tartarus6--bản-v1-mr-f0xx) · [Firmware gốc](#-tự-tìm--chuẩn-bị-firmware-gốc) · [Cài đặt & OTA](#-cài-đặt-ota--khôi-phục-firmware) · [Tự Build](#-hướng-dẫn-tự-build-trên-ubuntu) · [Hướng dẫn](#-hướng-dẫn-thêm-game-pet-youtube-music--tiện-ích) · [Plugin SDK](sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md) · [Credits](#-credits--giấy-phép)
 
 </div>
 
 ---
 
-> **English below:** **V3 Blade Nii 2.5.0** is a personal GPL-3.0 firmware fork of [Sonix Player](https://github.com/Jepl4r/sonix-player) built, tested, and verified **EXCLUSIVELY for the TempoTec V3 Blaze (`V3_ANALOG_2025`, `320×480`, Dual AK4493SEQ)**. **Do not flash onto TempoTec V1, standard V3, or any other model.** No stock firmware `.upt` or proprietary Tidal/Qobuz keys are distributed in this repo. Always keep a full stock backup before flashing. **[Read the full English README below ↓](#english-version)**
+> **English below:** **V3 Blade Nii 2.5.1** is a personal GPL-3.0 firmware fork of [Sonix Player](https://github.com/Jepl4r/sonix-player) built, tested, and verified **EXCLUSIVELY for the TempoTec V3 Blaze (`V3_ANALOG_2025`, `320×480`, Dual AK4493SEQ)**. **Do not flash onto TempoTec V1, standard V3, or any other model.** No stock firmware `.upt` or proprietary Tidal/Qobuz keys are distributed in this repo. Always keep a full stock backup before flashing. **[Read the full English README below ↓](#english-version)**
 
 ---
 
 ## ⚠️ Cảnh báo quan trọng & Miễn trừ trách nhiệm
 
 > [!CAUTION]
-> **CHỈ XÂY DỰNG, KIỂM THỬ VÀ HỖ TRỢ DUY NHẤT MODEL `TempoTec V3 Blaze` (`V3_ANALOG_2025`)**  
-> Tuyệt đối **KHÔNG** flash bản firmware này lên TempoTec V1, TempoTec V3 bản thường hoặc bất kỳ máy nghe nhạc nào khác để tránh nguy cơ hỏng máy (brick).
+> **BẢN FIRMWARE NÀY CHỈ DÀNH RIÊNG CHO `TempoTec V3 Blaze` (`V3_ANALOG_2025`)**  
+> Tuyệt đối **KHÔNG** cài bản firmware này lên TempoTec V1, V3 bản thường hay bất kỳ máy nghe nhạc nào khác để tránh hỏng máy (brick).
 
 > [!WARNING]
-> **Tuyên bố miễn trừ trách nhiệm (Disclaimer):**
-> - Đây là phiên bản **firmware mod lại theo nhu cầu cá nhân**, được chia sẻ mở để cộng đồng cùng tham khảo và trải nghiệm, do đó **có thể vẫn phát sinh lỗi ngoài ý muốn**.
-> - Trước khi bắt đầu, hãy **đọc kỹ toàn bộ hướng dẫn**, luôn chuẩn bị sẵn **bản sao lưu firmware gốc (`v3_analog_2025.upt`)** và **sao lưu dữ liệu quan trọng trên thẻ nhớ microSD**.
-> - Đảm bảo pin thiết bị **≥ 50%** và tuyệt đối không tắt nguồn hoặc rút thẻ nhớ trong lúc cập nhật.
-> - Người dùng hoàn toàn tự chịu trách nhiệm với mọi rủi ro phát sinh khi flash firmware tùy biến lên thiết bị của mình.
+> **Lưu ý & Miễn trừ trách nhiệm:**
+> - Đây là bản **firmware mod theo nhu cầu cá nhân**, chia sẻ mã nguồn mở để cộng đồng cùng tham khảo và trải nghiệm, nên **có thể vẫn còn lỗi phát sinh ngoài ý muốn**.
+> - Trước khi cài, hãy **đọc kỹ hướng dẫn**, luôn giữ sẵn **bản sao lưu firmware gốc (`v3_analog_2025.upt`)** và **sao lưu dữ liệu quan trọng trên thẻ nhớ microSD**.
+> - Đảm bảo pin còn **≥ 50%**, không tắt nguồn hoặc rút thẻ nhớ trong khi máy đang cập nhật.
+> - Bạn tự chịu trách nhiệm với mọi rủi ro phát sinh khi cài firmware tùy biến lên thiết bị của mình.
 
 ---
 
 ## 📸 Hình ảnh thực tế (Showcase)
 
-*Toàn bộ **11 ảnh chụp màn hình 320×480** trực tiếp trên **TempoTec V3 Blaze** chạy **V3 Blade Nii 2.5.0** — khai thác trọn vẹn màn hình 3.2" và cụm DAC kép AK4493SEQ, kết hợp giải trí đa năng từ nhạc trực tuyến đến game cổ điển & thú cưng ảo.*
+*Toàn bộ **11 ảnh chụp màn hình 320×480** trực tiếp trên **TempoTec V3 Blaze** chạy **V3 Blade Nii 2.5.1** — khai thác trọn vẹn màn hình 3.2" và cụm DAC kép AK4493SEQ, kết hợp giải trí đa năng từ nhạc trực tuyến đến game cổ điển & thú cưng ảo.*
 
 ### 🎧 Trình phát nhạc, Giao diện & Âm thanh Hi-Res
 
@@ -86,7 +86,7 @@
     </td>
     <td align="center" width="33%">
       <img src="tools/v1-emulator/public/showcase/showcase-about.png" width="210" alt="System Info V3 Blade Nii" /><br />
-      <strong>Thông tin V3 Blade Nii 2.5.0</strong><br />
+      <strong>Thông tin V3 Blade Nii 2.5.1</strong><br />
       <sub>Logo thương hiệu nổi bật, nhận diện chuẩn TempoTec V3 Blaze · Dual AKM AK4493SEQ, thanh dung lượng microSD &amp; cập nhật OTA.</sub>
     </td>
   </tr>
@@ -121,15 +121,18 @@
 
 ---
 
-## ✨ Tính năng nổi bật
+## ✨ Tính năng & Điểm khác biệt
 
-### 🎧 Âm thanh & Phần cứng TempoTec V3 Blaze
-- **Dual AK4493SEQ DAC**: chỉnh Gain (Low / Mid / High), 6 Digital Filter, NOS Mode, DRE, DoP (DSD over PCM), Line-Out, Volume Limit, Gapless, Crossfade, ReplayGain.
-- **MSEB (MageSound 8-Ball)**: tinh chỉnh chất âm theo cảm giác nghe (Độ ấm/lạnh, Độ sâu trầm, Kết cấu trầm, Độ dày nốt, Giọng hát, Độ thoáng nhạc cụ...).
-- **Equalizer 10 dải có Preset nhanh ngay trên màn EQ** (Phẳng, Rock, Pop, Jazz, Cổ điển, Dance, Âm trầm, Âm cao, Giọng hát, Acoustic) + **Parametric EQ (PEQ)** + **Auto-EQ tự đổi preset theo cổng ra** (`3.5mm SE`, `4.4mm BAL`, Bluetooth, USB DAC).
-- **DSP**: Soundfield (rộng sân khấu), Crossfeed (giả lập loa ngoài), Balance L/R, Mono.
-- **Ambient / Sleep Soundscapes**: tổng hợp tiếng ồn trắng/hồng/nâu, mưa, lửa trại trực tiếp bằng code C (không tốn dung lượng thẻ nhớ).
-- **Đèn LED RGB SGM31324 chuẩn TempoTec V3 Blaze**:
+Bản fork **V3 Blade Nii** được xây dựng trên nền **[Sonix Player](https://github.com/Jepl4r/sonix-player)** của **[Tartarus6](https://github.com/Tartarus6)** và bản port **[sonix-player-tempotec-v1](https://github.com/mr-f0xx/sonix-player-tempotec-v1)** của **[mr-f0xx](https://github.com/mr-f0xx)**, tối ưu hóa toàn diện cho màn hình `3.2" 320×480` và phần cứng **Dual AK4493SEQ** của **TempoTec V3 Blaze**.
+
+<a id="diem-moi"></a>
+
+### 🌟 Điểm mới trong bản fork V3 Blade Nii
+
+Các tính năng được **làm mới, mở rộng hoặc nâng cấp sâu** so với Sonix OS gốc và bản V1 của `mr-f0xx`:
+
+- 🎧 **Tối ưu phần cứng gốc TempoTec V3 Blaze (`Dual AK4493SEQ`)** — tích hợp sẵn Gain 3 mức (`Low / Mid / High`), 6 bộ lọc số AK4493SEQ, NOS, DRE, DSD Gain compensation, giữ nguyên bản vá **LDAC (`libldacdec.so.1`)**, Bluetooth BR/EDR, `mount -o noatime`, **chạm 2 lần sáng màn hình**, và chuyển nhanh chế độ **USB Mass Storage / USB DAC / Chỉ sạc**.
+- 💡 **Mapping LED RGB SGM31324 chuẩn TempoTec V3 Blaze (7 màu)** — báo chính xác trạng thái sạc & tần số lấy mẫu:
   | Màu LED | Trạng thái |
   | :--- | :--- |
   | Tắt | Standby hoặc đã tắt đèn |
@@ -140,69 +143,55 @@
   | Cam | PCM ≥ 352.5 kHz |
   | Trắng | Giải mã DSD (DSD64 – DSD512) |
   | Xanh dương đậm | Giải mã MQA |
-- **Popup âm lượng toàn cục**: hiển thị trên **mọi màn hình**.
-- **Giữ nguyên bản vá lõi phần cứng V3 Blaze Mod**: fix `libldacdec.so.1`, cấu hình Bluetooth BR/EDR, `mount -o noatime`, tinh chỉnh I/O cân bằng cho RAM 64 MB, hỗ trợ **chạm 2 lần để sáng màn hình** và chuyển đổi chế độ **USB Mass Storage / USB DAC / Chỉ sạc**.
+- 🎨 **13 Player Themes đồng bộ toàn hệ thống & 6 System Themes** — thêm **Aura (Sáng/Tối)**, **Halo**, **CD Wave**, **Gallery**, **Punch**, **Vinyl** (đĩa xoay 30 FPS mượt), cùng theme **Transparent** và **OLED True Black** được tinh chỉnh chuẩn. Đổi theme Player tự đồng bộ sang **mini-player Trang chủ (`58px`)**, **Màn hình chờ / khóa** và **SonixLink WebUI**. Bổ sung **Color Picker** tự kéo chọn màu nhấn.
+- 🎛️ **Trung tâm điều khiển thiết kế lại cho màn 3.2"** — bố cục **3 nút/trang** (6 trang, tối đa 18 slot) kèm **tên nút tự cuộn ngang lặp lại** nếu dài; thay mini-player cũ bằng thẻ theo dõi **RAM**, **microSD**, **nguồn phát**, các tác vụ **chạy ngầm/gây nóng máy** (*Wi-Fi, BT, SonixLink, Truyền tệp, AirPlay, DLNA, Bộ thu BT, High Gain*) và cả **plugin ngoài đang chạy** (chạm sẽ hỏi xác nhận trước khi dừng).
+- 🎚️ **EQ 10 dải có Preset nhanh & Auto-EQ theo cổng ra** — dải 10 Preset chọn ngay trên màn EQ (*Phẳng, Rock, Pop, Jazz, Cổ điển, Dance, Âm trầm, Âm cao, Giọng hát, Acoustic*) và **Per-Output Auto-EQ** tự chuyển preset khi đổi giữa `3.5mm SE`, `4.4mm BAL`, Bluetooth và USB DAC (khi bật sẽ tự khóa bảng chỉnh tay). Bổ sung **Dạng lưới Thư viện 2 / 3 / 4 cột** cho cả Album và Thư mục.
+- 🔊 **Popup âm lượng toàn cục, Tùy biến một tay & Trang cập nhật FW toàn màn hình** — popup âm lượng hiển thị trên **mọi màn hình**, xoay màn hình **4 chiều (`0° / 90° / 180° / 270°`)**, cấu hình hướng vuốt (mặc định vuốt từ trên xuống mở EQ chi tiết), cùng **trang cập nhật firmware riêng toàn màn hình** (hai nút kiểm tra OTA / Thẻ SD đặt giữa màn hình, khi tải thông tin bản mới sẽ hiển thị release notes đầy đủ lên tới `6000` ký tự có thể cuộn dọc mượt mà và ghim cố định nút **Đồng ý cập nhật / Quay lại** ở cạnh dưới).
+- 🔤 **Phông chữ mặc định Google Noto Sans + Pixel (VT323) & Viết tay tích hợp trong ROM** — hiển thị chuẩn tiếng Trung, Nhật, Hàn, Thái, Ả Rập, Việt ngay cả khi chọn giao diện Tiếng Việt hay không gắn thẻ nhớ; thêm 2 phông đồng hồ **Pixel (VT323)** và **Viết tay** sẵn trong FW.
+- 🖼️ **7 ảnh nền mặc định `320×480` & Bộ sưu tập vuốt xem trước** — tự chép 1 lần vào `/bg/` (xóa thoải mái), vuốt trái/phải xem trước mượt mà kèm Áp dụng / Cắt / Xóa.
+- 📅 **Plugin Âm lịch Việt Nam (UTC+7) & Cá nhân hóa màn hình chính** — xem lịch âm, Can Chi, nổi bật **Giao thừa → Mùng 3 Tết** nền đỏ chữ vàng cùng ngày lễ VN (tự làm mới mỗi **1 giờ** khi bật); tùy chỉnh căn lề đồng hồ (`Trái / Giữa / Phải`), hiện giây (`HH:MM:SS`), ngày Âm lịch và **dòng chữ ký / thông tin cá nhân**.
+- 📱 **SonixLink WebUI 2.0 (`:7800`) bảo vệ trong ROM & Upload không giới hạn** — giao diện responsive (PC sidebar / Mobile bottom bar), đồng bộ **VI/EN**, **phông chữ đang dùng (`/api/font/active`)**, **ảnh bìa (`/api/art`)** và **13 Player Themes**; ưu tiên điều khiển qua điện thoại/PC khi dùng **USB DAC** (công tắc chế độ DAC, hiển thị PCM/DSD trực tiếp, **độ trễ thấp 46ms**), **gán preset Auto-EQ cho từng cổng ra**, **Dạng lưới Thư viện 2/3/4 cột**, **quản lý Plugin ngoài (bật/tắt, tự khởi động, dừng, quét lại)**, Phông chữ, Ảnh nền, Màn hình chính, Logs & trích xuất khóa Tidal/Qobuz ngoại tuyến 1 chạm; bộ lọc Thư viện + lối tắt nhanh; **tải lên chia mảnh `1 MB`/chunk không giới hạn dung lượng** (hỗ trợ chọn nhiều tệp, thanh tiến trình, Hủy & tự thử lại); dự phòng trực tiếp từ Firmware ROM + nút **Khôi phục WebUI từ FW**; khóa **PIN 6 ký tự ngẫu nhiên** + tự khóa 60s khi sai 5 lần (`429`).
+- 📲 **Wi-Fi Transfer nâng cấp** — sửa triệt để lỗi `ERR_CONNECTION_RESET` khi ghi đè file FLAC lớn, bổ sung **upload chia mảnh `2 MB`/chunk** có tự động thử lại, cùng **bộ lọc loại tệp** & **lối tắt thư mục nhanh** (`Music`, `Games`, `Games/GBA`, `Fonts`, `bg`, `Pets`, `Ebook` — tự hỏi tạo nếu thiếu) đồng bộ với SonixLink.
+- ▶️ **YouTube Music nâng cấp tài khoản đầy đủ & ổn định phiên** — bổ sung **Đề xuất cho bạn (`FEmusic_home`)**, **Playlist của tôi (`FEmusic_liked_playlists`)**, **Lịch sử nghe (`FEmusic_history`)**, **phân trang tải thêm (`continuation` / nút `Tải thêm...`, tối đa 240 mục)**, **Radio Mix / Up Next (`RDAMVM`)** ngay từ menu bài hát và **đồng bộ nút Tim về tài khoản Google**; nạp cookie trình duyệt (**khử trùng lặp theo domain** + **Mini Cookie Jar** tự lưu `Set-Cookie` xoay vòng), hướng dẫn **Incognito**, nút **Hủy** khi tải lâu, client `ANDROID_VR` & tùy chọn LAN Relay.
+- 🧩 **Plugin ngoài trên thẻ nhớ microSD (`dlopen` `.so` + Lazy Mode + SDK)** — mặc định nạp theo yêu cầu (**Lazy**, `0 KB RAM` khi chưa mở) và cho phép bật/tắt **Tự khởi động cùng máy** ngay trên V3 (cài đặt trên máy luôn ưu tiên hơn manifest); tự chép sang `/tmp/sonix-plugins/` tránh giới hạn `noexec` của FAT32/exFAT, kiểm tra kiến trúc ELF và **tự động tắt nếu crash (`.loading` sentinel)**. Tự động build kèm **`dist/V3_Blade_Nii_Plugins_Pack.zip`** khi đóng gói FW; gồm bộ SDK thuần C ABI v1, `lunar-calendar`, **`sd_photo_gallery`** (xem ảnh toàn thẻ nhớ, thay thế plugin video), `hello-plugin` và hướng dẫn cho AI tại [`sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md`](sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md).
+- 🕹️ **Giả lập GBA (`gpSP`) & Java J2ME (`nano_j2me`) tích hợp sẵn + Lưu an toàn ra thẻ nhớ** — gán phím cứng V3, tùy chỉnh ẩn/hiện/vị trí phím ảo; ghi file an toàn cho FAT32/exFAT (`fsync` + flush định kỳ + fallback trực tiếp) trên cả GBA, Gearboy, Java RMS (`/Games/J2ME/Saves/`) và `config.c`.
+- 🧩 **Mini-game & Tiện ích mới** — **Sudoku** (5 độ khó + nút trái tim thử sai không giới hạn), **Rắn săn mồi vuốt để rẽ hướng**, **Thú cưng ảo (Virtual Pet)** hỗ trợ cả **Pixel Art** lẫn **HD RGBA** (vd. Kanna `222×240`) + nền phòng tĩnh/động từ `/Pets/bg/`, **Ambient / Sleep Soundscapes** (tổng hợp bằng code C), **Pomodoro / Focus Timer** tự giảm âm lượng, **Analog VU Meter / Spectrum Visualizer**.
+- 🛡️ **Chế độ hoạt động đặc thù (5 mode)** — chuyển nhanh tại *Cài đặt → Chế độ hoạt động đặc thù*, *Trung tâm điều khiển* hoặc *SonixLink WebUI*: **Bình thường**, **Chỉ nghe nhạc Offline** (tắt Wi-Fi, dịch vụ mạng, game & plugin nhưng **vẫn cho bật Bluetooth** cho tai nghe không dây; tự chọn 1 lần theme Standard nhẹ), **Chỉ USB DAC** (khóa giao diện chuyên DAC kèm nút thoát), **Siêu tiết kiệm pin** (tắt Wi-Fi/BT/LED/plugin, màn hình 15s, độ sáng thấp) và **Tập trung & Ngủ** (offline + tắt LED + Nhạc/EQ/Ambient/Pomodoro/Hẹn giờ tắt). Tự lưu & khôi phục cấu hình cũ khi quay về chế độ Bình thường.
+- 🗂️ **Log xoay vòng theo ngày & Gia cố độ ổn định** — mặc định **TẮT hoàn toàn** cho người dùng thường (**không ghi liên tục lên thẻ nhớ microSD**, không hại ROM/RAM); chỉ tự động bật log gọn theo ngày tại `.local/logs/sonix_YYYY-MM-DD.log` khi mở **Chế độ nhà phát triển** (hoặc tự bật tay; **tự xóa file cũ quá 2 ngày**, đồng bộ chậm 10s, giới hạn `2 MB`/ngày, riêng `last_crash.log` chỉ ghi 1 lần khi thực sự crash); giữ nguyên **đĩa xoay 30 FPS mượt mà kèm khử răng cưa & bóng đổ Aura**, loại bỏ `system()` fork 48 MB ở USB gadget sysfs, chặn `FBIOPAN_DISPLAY` khi màn hình đang tắt, tự park Wi-Fi mất kết nối sau 90s màn hình tối tránh bão roam/DHCP, xếp hàng đổi chế độ từ WebUI về luồng LVGL chính, hủy OTA khi rời màn hình đột ngột, giải phóng đúng ảnh bìa hàng chờ, mở khóa ALSA mutex khi unpause và tuần tự hóa luồng vẽ lời/bìa nhạc.
+- 🌏 **Sắp xếp lại Streaming** — theo thứ tự ưu tiên **SoundCloud → YouTube Music → Qobuz → Tidal** (+ Jellyfin, Subsonic, Podcasts, Radio), hỗ trợ **13 ngôn ngữ** (mặc định Tiếng Anh).
 
-### 🎨 Giao diện, Trang chủ & Trung tâm điều khiển
-- **13 giao diện trình phát (Player Themes)**: Standard, Waveform, Studio, Immersive, Poster, Album Art Max, Vinyl (đĩa xoay 30 FPS), Sticker, Aura (Sáng/Tối), Halo, CD Wave, Gallery, Punch — chuyển đổi trực tiếp ngay trong Player.
-- **Đồng bộ Player toàn hệ thống**: đổi theme Player tự động đồng bộ sang **mini-player Trang chủ** (`58px` có ảnh bìa, tên/nghệ sĩ tự cuộn, nút Play/Pause) và **Màn hình chờ**.
-- **6 giao diện hệ thống**: Dark, Light, Tokyo Night, Amber on Black, OLED True Black, Transparent.
-- **13 ngôn ngữ** (gồm Tiếng Việt & Tiếng Anh, mặc định Tiếng Anh), hỗ trợ **Color Picker** tự kéo chọn màu nhấn.
-- **Trung tâm điều khiển thiết kế lại cho màn 3.2"**:
-  - **3 nút mỗi trang** (6 trang, tối đa 18 slot) kèm **tên nút bên dưới tự động cuộn ngang lặp lại** nếu dài.
-  - **Thẻ Hệ thống, Nguồn phát & Chạy ngầm / Nguồn nhiệt** (thay cho mini-player cũ): theo dõi **RAM**, **bộ nhớ microSD**, **nguồn nhạc đang phát**, và danh sách các tiến trình đang chạy ngầm (**Wi-Fi, Bluetooth, SonixLink, Truyền tệp, AirPlay, DLNA, Bộ thu BT, High Gain**) — chạm để tắt nhanh ngay tại chỗ hoặc nhấn giữ để mở trang cài đặt.
-- **Tùy biến một tay & màn hình chính / khóa**: cấu hình hướng vuốt mở Player/Điều khiển (mặc định vuốt trên xuống mở EQ chi tiết), xoay màn hình `0° / 90° / 180° / 270°`, căn lề đồng hồ (Trái/Giữa/Phải), hiển thị giây (`HH:MM:SS`), hiển thị **Âm lịch Việt Nam**, thêm **dòng chữ ký / thông tin cá nhân**, Analog VU Meter / Spectrum Visualizer, ảnh bìa dự phòng.
-- **Bộ 7 ảnh nền mặc định & Bộ sưu tập vuốt xem trước**: 7 ảnh nền `320×480` đóng gói sẵn, tự chép 1 lần vào `/bg/` trên thẻ nhớ (xóa thoải mái), giao diện chọn ảnh nền dạng vuốt trái/phải xem trước mượt mà kèm áp dụng, cắt ảnh và xóa.
-- **Plugin Âm lịch Việt Nam (Ho Ngoc Duc UTC+7)**: lịch âm tháng/ngày đầy đủ, Can Chi năm/tháng/ngày, nổi bật **Giao thừa → Mùng 3 Tết** nền đỏ chữ vàng cùng các ngày lễ Việt Nam, hỗ trợ đa ngôn ngữ và đồng bộ ra màn hình chính.
-- **Phông chữ mặc định Google Noto Sans + Pixel (VT323) & Viết tay tích hợp sẵn trong ROM**: tự động fallback Trung (MiSans CJK), Nhật, Hàn, Thái, Ả Rập dù chọn giao diện Tiếng Việt hay ngôn ngữ khác; phông đồng hồ Pixel và Viết tay hoạt động cả khi thẻ nhớ trống/không gắn thẻ.
+### 🤝 Kế thừa từ Sonix Player (Tartarus6) & bản V1 (mr-f0xx)
 
-### 🌐 Streaming & SonixLink Web Control Hub
-- **Dịch vụ trực tuyến** (theo thứ tự): **SoundCloud**, **YouTube Music**, **Qobuz**, **Tidal**, **Jellyfin**, **Subsonic / Navidrome**, **Podcasts**, **Radio**.
-- **YouTube Music**: nạp cookie nhanh qua trình duyệt máy tính (`cookies.txt` hoặc chuỗi `Cookie:`), kiểm tra phiên thực tế, nút Hủy khi tải lâu, hỗ trợ client `ANDROID_VR` & tùy chọn LAN Relay có mật khẩu bảo vệ.
-- **SonixLink Web UI** (`http://<IP-V3>:7800`, lưu tại `/SonixLink/` trên thẻ nhớ):
-  - Hiển thị IP & mã QR ngay trên V3, tương thích Safari iPhone (*Add to Home Screen*).
-  - **Giao diện Đang phát đồng bộ 13 Player Themes & Ảnh bìa bài hát**: tự lấy ảnh bìa nhúng (`/api/art` với nền mờ ambient) và đồng bộ trực tiếp cả 13 kiểu giao diện trình phát (gồm Vinyl/CD/Aura xoay đĩa, Aura Sáng/Tối).
-  - **Quản lý Phông chữ, Ảnh nền & Màn hình chính**: tải lên `.ttf/.otf` và chọn phông giao diện / đồng hồ trực tiếp, xem lưới thumbnail ảnh nền `/bg/` (tải lên/áp dụng/xóa), chỉnh căn lề đồng hồ, hiển thị giây, Âm lịch & dòng chữ ký cá nhân.
-  - **Responsive Desktop/Mobile, đa ngôn ngữ & đồng bộ phông máy**: tự đổi giao diện thanh bên (PC) / thanh dưới (điện thoại), hỗ trợ VI/EN tự đồng bộ từ thiết bị và nạp trực tiếp phông chữ đang dùng (`/api/font/active`).
-  - **Bảo vệ trong Firmware ROM + khôi phục 1 chạm**: nếu lỡ xóa `/SonixLink/` hoặc xóa trắng thẻ nhớ, máy vẫn tự phục vụ WebUI từ ROM và có nút **Khôi phục WebUI từ FW** ngay trên máy & trên WebUI.
-  - **Bộ lọc Thư viện & Lối tắt thư mục nhanh**: lọc theo *Nhạc & Sách* (mặc định), *Chỉ âm thanh*, *Chỉ ảnh*, *Sách / Ebook*, *Phông chữ*, *Khác / Game*, *Tất cả*, kèm nút nhảy nhanh tới `Music`, `Games`, `Games/GBA`, `Fonts`, `bg`, `Pets`, `Ebook` (hỗ trợ tải tệp tới `8 MB`).
-  - Điều khiển trực tiếp **DAC Gain, bộ lọc số (Digital Filter), bù âm lượng DSD (DSD Gain)**, **xoay màn hình, vị trí đồng hồ, % pin, màn hình chờ** đồng bộ tức thì lên V3, quản lý **MSEB / EQ 10 dải / DSP**, Plugin, tệp, nhật ký và **trích xuất khóa Tidal/Qobuz ngoại tuyến 1 chạm** từ thẻ microSD.
-  - **Bảo mật nhiều lớp cho Wi-Fi công cộng**: công tắc **Cho phép điều khiển qua Web** (mặc định TẮT — chỉ xem), mã ghép nối 6 ký tự ngẫu nhiên mỗi lần bật, tự khóa 60 giây nếu sai 5 lần (`429`).
-
-### 📚 Sách nói (Audiobooks), Podcasts & Sách điện tử (EPUB)
-- **Sách nói (Audiobooks)**: quét thư viện từ thẻ nhớ, gom theo tác giả/bộ truyện (series), **tự nhớ vị trí đang nghe**, đánh dấu mốc (bookmark), xem tóm tắt sách & hẹn giờ ngủ riêng.
-- **Podcasts & Radio**: duyệt bảng xếp hạng hoặc đăng ký nguồn RSS feed, tải tập nghe offline, nhớ tiến độ, tua nhanh & nghe đài từ danh sách `/radio.txt`.
-- **Sách điện tử (EPUB)**: đọc `.epub` trong `/Books/`, có mục lục, đánh dấu trang & tùy chọn phông chữ trên màn 3.2".
-
-### 🎮 Giả lập, Trò chơi & Tiện ích (Lưu an toàn ra thẻ nhớ)
-- **Game Boy / Game Boy Color** (`Gearboy`): Save-State có ảnh thu nhỏ (`fsync`), tự động flush `.sav` khi tạm dừng/thoát/save state, chuỗi đường dẫn lưu dự phòng an toàn trên microSD, bộ lọc LCD-grid & bảng màu GB.
-- **Game Boy Advance** (`gpSP`): gán nút cứng V3, tùy chỉnh ẩn/hiện/vị trí phím ảo & kích thước màn hình, ghi file an toàn cho FAT32/exFAT (`fsync` + fallback ghi trực tiếp + tự flush SRAM định kỳ + snapshot `.sram` đi kèm state).
-- **Java J2ME `.jar` / `.jad`** (`nano_j2me` tích hợp sẵn): chơi ngay không cần cài JVM rời, mapping nút cứng & phím ảo, lưu dữ liệu game (RMS) trực tiếp vào `/Games/J2ME/Saves/<ten_game>/` trên microSD có `fsync`.
-- **Cài đặt & ứng dụng khác**: `config.c` (`device_config.ini` / `ebook_config.ini`) dùng `fflush` + `fsync` + `rename` an toàn trên FAT32/exFAT.
-- **Mini games**: **Sudoku** (5 độ khó + nút trái tim cho phép thử sai không giới hạn), **Rắn săn mồi** (vuốt để rẽ hướng), **2048**, **Dino**.
-- **Thú cưng ảo (Virtual Pet)**: hỗ trợ cả **Pixel Art** truyền thống và **HD RGBA** (ví dụ Kanna `222×240`) với nhiều hoạt ảnh (`idle`, `walk`, `happy`, `sleep`), nền phòng tĩnh/động tùy chỉnh từ `/Pets/bg/`, tải trực tiếp từ `/Pets/` để tiết kiệm ROM/RAM.
-- **Tiện ích khác**: **Pomodoro / Focus Timer** tự giảm âm lượng khi hết phiên, xem video **MPEG-1 `.mpg`**, Ghi chú & Vault.
+- **Nhạc & Thư viện:** duyệt thư mục nhớ vị trí, Album / Nghệ sĩ / Thể loại / Lưới bìa 2×2, Playlist, Yêu thích, Thống kê nghe nhạc, Smart Mix, Gapless, Crossfade mượt đồng đều âm lượng, ReplayGain (gồm Opus R128), vòng lặp A-B, hẹn giờ ngủ.
+- **Âm thanh & DSP:** 10-band Graphic EQ, Parametric EQ (PEQ, 2 profile), AutoEq, MSEB (MageSound 8-Ball), Soundfield, Crossfeed, Balance L/R, Mono, DSD (DSF/DFF), ALAC, FLAC, WAV, MP3, Opus, Ogg Vorbis, APE, WavPack, AIFF, CUE nhiều tệp & USB-C DAC ngoài.
+- **Lời bài hát & Streaming nền:** lời nhúng hoặc LRCLIB (overlay vuốt trái, chỉnh cỡ chữ & offset `0.1s`), Tidal, Qobuz, SoundCloud, Jellyfin, Subsonic / Navidrome, Podcasts (kèm offline catcher), Internet Radio (FLAC).
+- **Sách nói & E-Book:** quản lý Audiobook (nhớ vị trí, bookmark, tốc độ phát) và trình đọc sách `.epub`.
+- **Không dây:** Wi-Fi, tai nghe/loa Bluetooth, Bluetooth Receiver chạy nền, AirPlay, DLNA casting/renderer, Listen Together, Last.fm & ListenBrainz scrobbling.
+- **Tiện ích, Game & Bảo mật:** Gearboy (GB/GBC), Flappy Bird, 2048, Dino, Tape Deck, Tag Manager, Calculator, Notes, Vault (AES-256), xem video MPEG-1 (`.mpg`), Custom Theme `.ini`, Icon Sets, SD Card Health Benchmark, Battery Profiler & cập nhật OTA từ GitHub Releases.
 
 ---
 
-## 🔍 Tự tìm & chuẩn bị Firmware gốc
+## 🔍 Tự tìm & chuẩn bị Firmware gốc (v1.3)
 
-Vì lý do bản quyền, kho mã nguồn này **không cung cấp file firmware gốc `.upt`** và **không tự ghép sẵn khóa API Tidal / Qobuz**:
+Vì lý do bản quyền, kho mã nguồn này **không cung cấp file firmware gốc `.upt`** và **không tự ghép sẵn khóa API Tidal / Qobuz**. Hiện trang chủ TempoTec chỉ đăng trực tiếp bản **v1.2** và phát bản **v1.3** qua OTA, nên để lấy đúng file firmware gốc **v1.3**, hãy làm lần lượt theo các bước sau:
 
-1. Truy cập trang hỗ trợ chính thức của TempoTec:
-   - https://www.tempotec.net/products/tempotec-v3-blaze (hoặc mục **Support / Firmware Download** của TempoTec).
-2. Tải gói firmware gốc dành riêng cho **TempoTec V3 Blaze** (phiên bản nền **v1.3**, file `v3_analog_2025.upt`).
-3. Đổi tên file tải về thành `v3_analog_2025.upt.stock` để phân biệt với file build đầu ra.
-4. *(Khuyên dùng)* Kiểm tra mã SHA-256 phải khớp với bản V3 Blaze v1.3:
+1. Truy cập [trang tải firmware chính thức của TempoTec](https://www.tempotec.net/pages/firmware-download) và tải đúng **"TempoTec V3 Blaze Firmware V1.2"** (KHÔNG chọn bản `V3 V1.0` thường).
+2. Chép file `v3_analog_2025.upt` (bản **v1.2**) vào thư mục gốc thẻ nhớ microSD, rồi cài lên máy qua **Cài đặt → Hệ thống → Cập nhật firmware → Từ thẻ SD** *(bỏ qua bước này nếu máy của bạn đang ở sẵn firmware gốc v1.2)*.
+3. Kết nối Wi-Fi cho **TempoTec V3 Blaze** (đang chạy firmware gốc v1.2), sau đó vào **Cài đặt → Hệ thống → Cập nhật firmware → Cập nhật OTA**.
+4. Chờ máy chủ OTA của TempoTec trả về và tải gói firmware gốc **v1.3** (`v3_analog_2025.upt`) xuống thẻ nhớ microSD.
+5. **Lưu giữ lại file v1.3 ngay lập tức:** chép file `v3_analog_2025.upt` (**v1.3**) vừa tải từ thẻ nhớ sang máy tính/nơi lưu trữ dự phòng (hãy hủy/tạm dừng trước khi máy tự khởi động lại, hoặc rút thẻ chép ra ngay sau khi tải xong trước khi file bị xóa) và đổi tên bản sao thành `v3_analog_2025.upt.stock` để dùng khi tự build hoặc trích xuất khóa Tidal/Qobuz ngoại tuyến.
+6. *(Khuyên dùng)* Kiểm tra mã SHA-256 phải khớp với bản V3 Blaze v1.3:
    ```bash
    sha256sum v3_analog_2025.upt.stock
    # Kỳ vọng: 5aa1bf262e9241737086076eef0f238e54e75ae226fa0c845d126de11ac01e95
    ```
-5. **Tidal / Qobuz:** Trình đóng gói mặc định **TẮT** trích xuất khóa gốc (`SONIX_EMBED_STOCK_KEYS=0`) để bản public luôn sạch. Nếu bạn tự build cho mục đích cá nhân và muốn tự xử lý khóa riêng, hãy tự cấu hình `streaming-keys.ini` hoặc chủ động truyền biến môi trường `SONIX_EMBED_STOCK_KEYS=1` khi chạy packer trên máy cá nhân.
+7. **Tidal / Qobuz:** Trình đóng gói mặc định **TẮT** trích xuất khóa gốc (`SONIX_EMBED_STOCK_KEYS=0`) để bản public luôn sạch. Nếu bạn tự build cho mục đích cá nhân và muốn tự xử lý khóa riêng, hãy tự cấu hình `streaming-keys.ini` hoặc chủ động truyền biến môi trường `SONIX_EMBED_STOCK_KEYS=1` khi chạy packer trên máy cá nhân.
 
 ---
 
 ## 📦 Cài đặt, OTA & Khôi phục Firmware
+
+> **Chuyển từ firmware mod khác sang:** Khuyên bạn nên quay về firmware gốc **v1.3** sạch (hoặc đặt lại phân vùng `/data` / dọn `.local/` cũ trên thẻ nhớ) trước khi flash V3 Blade Nii. File `.upt` chỉ ghi đè **kernel chính (`xImage`) và `rootfs`**, còn phân vùng dữ liệu người dùng `/data` (cấu hình Wi-Fi/BT/script cũ) và `.local/` trên thẻ nhớ vẫn được giữ lại nên có thể gây xung đột.
 
 ### Cách 1: Tải bản build sẵn từ GitHub Releases
 1. Mở mục **[GitHub Releases](https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases)**.
@@ -217,8 +206,10 @@ Vì lý do bản quyền, kho mã nguồn này **không cung cấp file firmware
 - Kết nối Wi-Fi → vào **Cài đặt → Cập nhật hệ thống → Cập nhật OTA (V3 Blade Nii)**.
 - Máy sẽ tự kiểm tra release mới nhất trên GitHub Releases, tải `v3_analog_2025.upt`, kiểm tra SHA-256 rồi khởi động lại vào Recovery.
 
-### Khôi phục về Firmware gốc
-- Đổi tên file sao lưu gốc của bạn thành `v3_analog_2025.upt`, chép vào gốc thẻ nhớ microSD và thực hiện lại bước cập nhật qua Recovery.
+### Khôi phục về Firmware gốc & Cứu máy (Recovery)
+- **Quay về firmware gốc:** chép file firmware gốc vào **thư mục gốc thẻ nhớ** với tên `v3_analog_2025.upt` rồi vào **Cài đặt → Hệ thống → Cập nhật firmware → Từ thẻ SD**. Bản chính thức **v1.2** có tại [trang firmware TempoTec](https://www.tempotec.net/pages/firmware-download) (chọn đúng *"TempoTec V3 Blaze Firmware V1.2"*, không phải `V3 V1.0`); bản **v1.3** được cập nhật qua OTA từ đó.
+- **Nếu máy không khởi động được (Recovery cứng):** tắt hẳn máy, giữ đồng thời **Nút Nguồn (`Power`) + Nút Bài trước (`Previous track`)** qua khỏi logo TempoTec cho đến khi màn hình cập nhật (updater) xuất hiện.
+- **Lưu ý quan trọng:** bất kỳ file `v3_analog_2025.upt` hợp lệ nào nằm ở thư mục gốc thẻ nhớ sẽ được **tự động flash ngay mà không hỏi lại**, vì vậy hãy kiểm tra kỹ file trước khi vào Recovery. Gói `.upt` **chỉ ghi phân vùng kernel chính và rootfs**; **bootloader và phân vùng recovery không bao giờ bị động tới**.
 
 ---
 
@@ -238,9 +229,15 @@ chmod +x build-ubuntu.sh sonix-packer/*.sh
 ```bash
 ./build-ubuntu.sh --stock /duong/dan/toi/v3_analog_2025.upt.stock
 ```
-Kết quả nằm trong `dist/`:
+Lệnh trên **chỉ build firmware** (không tự động build plugin ngoài). Kết quả nằm trong `dist/`:
 - `v3_analog_2025.upt`
 - `v3_analog_2025_md5.txt`
+
+Để build riêng gói plugin ngoài microSD (tùy chọn, sau khi đã có toolchain từ bước trên):
+```bash
+./build-ubuntu.sh --plugins
+```
+Kết quả: `dist/V3_Blade_Nii_Plugins_Pack.zip`
 
 > Tắt bản vá cảm ứng đa điểm `gt9xx_touch.ko` nếu muốn giữ driver 1 ngón gốc:
 > ```bash
@@ -277,10 +274,12 @@ Kết quả nằm trong `dist/`:
 3. Truy cập `http://<IP-V3>:7800` (trên iPhone Safari có thể chọn *Chia sẻ → Thêm vào màn hình chính* để dùng như app).
 4. Mặc định Web UI ở chế độ **Chỉ xem**; muốn chỉnh DAC/MSEB/EQ/PEQ, quản lý tệp, bật tắt plugin hãy bật **Cho phép điều khiển qua Web** trên V3 và nhập mã 6 ký tự.
 
-### 2. Đăng nhập & dùng YouTube Music
-1. Đăng nhập `https://music.youtube.com` trên trình duyệt máy tính và xuất `cookies.txt` (định dạng Netscape) hoặc sao chép chuỗi header `Cookie:`.
-2. Mở **SonixLink Web UI → YouTube Music**, dán nội dung cookie và lưu lại.
-3. Trên V3, bấm **Kiểm tra phiên đăng nhập** để xác nhận đồng hồ hệ thống và cookie hợp lệ. Dùng nút **Hủy** nếu bài tải lâu.
+### 2. Đăng nhập & dùng YouTube Music (mẹo giữ phiên lâu)
+1. Mở **Cửa sổ Ẩn danh (Incognito / Private)** trên máy tính (tránh dùng trình duyệt chính vì PC tự xoay mã `__Secure-1PSIDTS` làm V3 hết phiên sau 10–20 phút).
+2. Đăng nhập `https://music.youtube.com`, sau đó chuyển sang `https://www.youtube.com/robots.txt` và dùng **Get cookies.txt LOCALLY** xuất `cookies.txt` cho `youtube.com` (hoặc sao chép header `Cookie:`).
+3. Mở **SonixLink Web UI → YouTube Music**, nạp file `cookies.txt` hoặc dán chuỗi cookie rồi lưu lại.
+4. **Đóng ngay cửa sổ ẩn danh (KHÔNG bấm Đăng xuất / Sign out)**. V3 Blade Nii tự khử trùng cookie và tự động lưu `Set-Cookie` xoay vòng từ Google để phiên sống bền hơn.
+5. Trên V3, bấm **Kiểm tra phiên đăng nhập** để xác nhận đồng hồ hệ thống và cookie hợp lệ. Dùng nút **Hủy** nếu bài tải lâu.
 
 ### 3. Thiết lập Tidal & Qobuz (Trích xuất khóa từ `v3_analog_2025.upt.stock`)
 Vì lý do bản quyền, V3 Blade Nii **không phát tán khóa độc quyền** của HiBy và **không tải firmware gốc từ internet**. Bạn tự trích xuất ngoại tuyến ngay trên máy từ chính tệp firmware gốc của bạn:
@@ -323,6 +322,38 @@ Vì lý do bản quyền, V3 Blade Nii **không phát tán khóa độc quyền*
 - **Phông chữ**: mặc định **Google Noto Sans** (kèm fallback Trung/Nhật/Hàn/Thái/Ả Rập); chép `.ttf`/`.otf` vào `/Fonts/` hoặc tải lên qua SonixLink Web UI.
 - **PEQ & Theme**: chép file APO `.txt` vào `/PEQ/` và theme/icon vào `/Themes/`.
 
+### 7. Cài & Tự phát triển Plugin ngoài trên thẻ nhớ (`/Plugins/`)
+Hệ thống hỗ trợ nạp **plugin mở rộng (`.so`) trực tiếp từ thẻ nhớ microSD** mà không cần build lại firmware, phân tách rõ 2 tab **Mặc định** và **Ngoài (SD)** trong **Cài đặt → Plugin** (cũng có lối tắt tại **Thêm → Plugin thẻ nhớ**):
+- **Tài liệu SDK đầy đủ (kèm prompt mẫu gửi cho AI):** [`sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md`](sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md)
+- **Header C ABI v1:** [`sdk/sonix-plugin-sdk/include/sonix_plugin_api.h`](sdk/sonix-plugin-sdk/include/sonix_plugin_api.h)
+- **Các plugin mẫu thực tế sẵn sàng biên dịch:**
+  - **Âm lịch Việt Nam** *(đã tách thành plugin ngoài, tự tích hợp công tắc hiện ngày âm trên màn hình chính và làm mới mỗi 1 giờ)*: [`sdk/sonix-plugin-sdk/examples/lunar-calendar/`](sdk/sonix-plugin-sdk/examples/lunar-calendar/)
+  - **Thư viện Ảnh thẻ nhớ (`SD Photo Gallery`)** *(quét & xem toàn bộ ảnh JPEG/PNG trên thẻ microSD; thay thế plugin video)*: [`sdk/sonix-plugin-sdk/examples/photo-gallery/`](sdk/sonix-plugin-sdk/examples/photo-gallery/)
+  - **Hello Plugin (tối giản)**: [`sdk/sonix-plugin-sdk/examples/hello-plugin/`](sdk/sonix-plugin-sdk/examples/hello-plugin/)
+- **Cách cài:** giải nén gói **`V3_Blade_Nii_Plugins_Pack.zip`** (build riêng bằng `./build-ubuntu.sh --plugins` hoặc tải từ Releases) hoặc chép `plugin.ini` + `plugin.so` vào `/Plugins/<ten_plugin>/` trên thẻ microSD, sau đó vào **Cài đặt → Plugin → Ngoài (SD) → Quét lại**, bật công tắc và nhấn **Mở**. Mặc định plugin chạy chế độ **Lazy** (`0 KB RAM` khi chưa mở); có thể bật **Tự khởi động cùng máy** cho từng plugin ngay trên V3 (ưu tiên hơn thiết lập trong `plugin.ini`). Plugin đang chạy cũng hiện trong **Trung tâm điều khiển** để dừng nhanh (có hộp thoại xác nhận).
+- **Lưu ý bảo mật:** plugin ngoài chạy mã gốc (`.so`) trực tiếp trong tiến trình máy nghe nhạc. Chỉ cài plugin từ nguồn tin cậy và luôn giữ bản sao lưu thẻ nhớ.
+
+---
+
+## 🌡️ Nhiệt độ, Pin & Lưu ý khi dùng nhiều tính năng cùng lúc
+
+TempoTec V3 Blaze sử dụng chip DAC đôi **AK4493SEQ** trong thân máy nhỏ gọn cùng CPU đơn nhân **Ingenic X1600E (64 MB RAM)**. Khi nghe nhạc cục bộ với màn hình tắt, các tác vụ đồ họa/UI và hoạt ảnh xoay đĩa 30 FPS đều tự tạm dừng (`0% CPU`); tuy nhiên một số tính năng **vốn dĩ tiêu tốn nhiều tài nguyên hơn** và sẽ làm máy ấm lên nhanh hơn nếu bật đồng thời:
+
+| Nhóm tính năng / Tổ hợp | Mức nhiệt / Pin | Giải thích & Lưu ý |
+| :--- | :---: | :--- |
+| **Dual AK4493SEQ + 4.4mm Balanced + High Gain** | 🟠 Ấm vừa (35–42 °C) | Mạch khuếch đại analog công suất cao tự sinh nhiệt tự nhiên khi kéo tai nghe/IEM khó kéo hoặc phát **DSD256/512, PCM 352.8–384 kHz**. |
+| **Vừa sạc pin vừa nghe nhạc / USB DAC đang sạc** | 🔴 Nóng hơn rõ rệt | Nhiệt sạc từ mạch nguồn (PMIC) cộng dồn với nhiệt tầng DAC/Amp. Nên bật **Ngắt sạc khi làm USB DAC** (biểu tượng tia sét trong trang DAC) hoặc đặt **Giới hạn sạc** trong cài đặt Pin. |
+| **Wi-Fi + SonixLink Web UI / Truyền tệp / AirPlay / DLNA / Streaming** *(YouTube Music, Tidal, Qobuz, SoundCloud)* | 🔴 Cao | Chip Wi-Fi SDIO phải hoạt động liên tục để nhận/phát dữ liệu và duy trì server nền. Tắt bớt dịch vụ không dùng khi nghe offline. |
+| **Bluetooth LDAC (660/990 kbps) / BT Receiver + Wi-Fi bật cùng lúc** | 🔴 Cao | Hai chuẩn dùng chung chip vô tuyến 2.4 GHz nên vừa nóng hơn vừa dễ nhiễu/rớt kết nối. Nên tắt Wi-Fi khi chỉ nghe Bluetooth. |
+| **Cộng dồn nhiều bộ lọc DSP** *(PEQ + MSEB + EQ 10 dải + Soundfield + Crossfeed)* | 🟠 Trung bình – Cao | Mỗi buffer âm thanh phải đi qua nhiều thuật toán xử lý trên CPU đơn nhân, đặc biệt nặng với file Hi-Res. Chỉ nên bật các bộ lọc thực sự cần. |
+| **Bật sáng màn hình với hoạt ảnh / Giả lập** *(đĩa xoay 30 FPS Aura/Vinyl/Halo, VU Meter/Spectrum, GBA/GB/J2ME, Video MPEG-1)* | 🟠 Trung bình – Cao | Render đồ họa phần mềm và giả lập ăn nhiều CPU + đèn nền. Tắt màn hình là máy tự dừng hoàn toàn các timer đồ họa này. |
+| **Plugin ngoài (`/Plugins/`) đặt chế độ `Autostart`** | 🟡 Tùy plugin | Plugin tự khởi động sẽ chiếm một phần trong **64 MB RAM** và có thể chạy tác vụ nền. Nên để mặc định **`Lazy` (mở mới chạy)** trừ khi cần hiển thị tiện ích ngoài màn hình chính (như Âm lịch). |
+| **Chế độ nhà phát triển (`Ghi log ra microSD`)** | 🟡 Nhẹ (ghi thẻ nhớ) | Đã **tắt mặc định** cho người dùng thường để tránh ghi thẻ liên tục. Chỉ bật khi cần bắt lỗi (tự chia file theo ngày và xóa log cũ hơn 2 ngày). |
+
+**Mẹo giúp máy luôn mát & tối ưu pin:**
+- Vuốt từ cạnh dưới mở **Trung tâm điều khiển → Chạy ngầm / Nguồn gây nóng** để xem nhanh các dịch vụ/plugin đang chạy và nhấn tắt trực tiếp.
+- Vào **Cài đặt → Chế độ hoạt động** và chọn **Chỉ nghe nhạc offline** (ngắt Wi-Fi/dịch vụ/game/plugin nhưng vẫn giữ Bluetooth & EQ) hoặc **Siêu tiết kiệm pin** cho những buổi nghe dài.
+
 ---
 
 ## 📁 Cấu trúc thẻ nhớ microSD
@@ -330,6 +361,8 @@ Vì lý do bản quyền, V3 Blade Nii **không phát tán khóa độc quyền*
 ```text
 /
 ├── Music/              # Nhạc (FLAC, DSD, MP3, WAV, OPUS, WV, M4A...)
+├── Videos/             # Video MPEG-1 (.mpg, .mpeg, .mpe, .mpv, .m1v)
+├── Plugins/            # Plugin mở rộng ngoài (/Plugins/<id>/plugin.ini + plugin.so)
 ├── radio.txt           # Danh sách đài Radio tùy chỉnh (tên + URL stream)
 ├── bg/                 # Ảnh nền tùy chỉnh (.jpg, .png — khuyên dùng 320×480)
 ├── Fonts/              # Phông chữ tùy chỉnh (.ttf, .otf — gói sẵn tại dist/SD_Card_Fonts/)
@@ -384,10 +417,10 @@ Phát hành theo giấy phép **[GPL-3.0](LICENSE)** giống như dự án gốc
 
 ## 🌐 English Version
 
-> **V3 Blade Nii 2.5.0** — Custom Open-Source Firmware exclusively for **TempoTec V3 Blaze**  
+> **V3 Blade Nii 2.5.1** — Custom Open-Source Firmware exclusively for **TempoTec V3 Blaze**  
 > *(3.2" `320×480` LCD · Dual AK4493SEQ · Ingenic X1600E MIPS32r2 · 64 MB RAM)*
 
-[Warnings & Disclaimer](#en-warnings) · [Showcase](#en-showcase) · [Features](#en-features) · [Stock Firmware](#en-stock) · [Install & OTA](#en-install) · [Build on Ubuntu](#en-build) · [Usage Guides](#en-guides) · [microSD Layout](#en-sd) · [Credits & License](#en-credits)
+[Warnings & Disclaimer](#en-warnings) · [Showcase](#en-showcase) · [New in this fork](#new-in-this-fork) · [Shared with Upstream](#en-shared) · [Stock Firmware](#en-stock) · [Install & OTA](#en-install) · [Build on Ubuntu](#en-build) · [Usage Guides](#en-guides) · [Plugin SDK](sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md) · [Credits](#en-credits)
 
 ---
 
@@ -412,52 +445,52 @@ Phát hành theo giấy phép **[GPL-3.0](LICENSE)** giống như dự án gốc
 
 ### 📸 Real Device Showcase
 
-*All **11 real 320×480 screenshots** captured directly on **TempoTec V3 Blaze** running **V3 Blade Nii 2.5.0** — unlocking the full potential of the 3.2" display and Dual AK4493SEQ DAC, paired with streaming, retro emulators, and virtual pets.*
+*All **11 real 320×480 screenshots** captured directly on **TempoTec V3 Blaze** running **V3 Blade Nii 2.5.1** — unlocking the full potential of the 3.2" display and Dual AK4493SEQ DAC, paired with streaming, retro emulators, and virtual pets.*
 
 #### 🎧 Player Themes, Lock Screen & Hi-Res Audio
 
 <table>
   <tr>
     <td align="center" width="25%">
-      <img src="tools/v1-emulator/public/showcase/showcase-player-aura.png" width="200" alt="Aura Player Theme" /><br />
-      <strong>Aura Player (Spinning Disc)</strong><br />
-      <sub>30 FPS spinning circular cover art over a blurred backdrop, dual waveforms, left vertical volume rail &amp; instant Light/Dark toggle (1 of 13 Player Themes).</sub>
+      <img src="tools/v1-emulator/public/showcase/en/showcase-player.jpg" width="200" alt="Now Playing Screen" /><br />
+      <strong>Now Playing UI</strong><br />
+      <sub>Full-bleed album art with smooth blurred bottom panel, crisp FLAC sample-rate badge, seek bar &amp; quick favourite/menu controls (13 Player Themes).</sub>
     </td>
     <td align="center" width="25%">
-      <img src="tools/v1-emulator/public/showcase/showcase-lockscreen.png" width="200" alt="Lock Screen OLED" /><br />
-      <strong>OLED Lock Screen</strong><br />
-      <sub>Battery-saving true-black layout, custom clock typography, daily quote &amp; a pill mini-player synced with the active Player theme.</sub>
+      <img src="tools/v1-emulator/public/showcase/en/showcase-lockscreen.jpg" width="200" alt="Home & Lock Screen" /><br />
+      <strong>Home &amp; Lock Screen</strong><br />
+      <sub>Custom wallpaper with clean typography, clock alignment &amp; font options, optional plugin subline &amp; synced pill mini-player.</sub>
     </td>
     <td align="center" width="25%">
-      <img src="tools/v1-emulator/public/showcase/showcase-eq.png" width="200" alt="10-Band EQ & Presets" /><br />
-      <strong>10-Band EQ &amp; Quick Presets</strong><br />
-      <sub>Visual 31 Hz – 16 kHz curve editor with 10 instant presets right on screen, plus PEQ, MSEB &amp; per-output Auto-EQ.</sub>
+      <img src="tools/v1-emulator/public/showcase/en/showcase-eq.png" width="200" alt="10-Band Equaliser & Presets" /><br />
+      <strong>10-Band EQ &amp; Auto-EQ</strong><br />
+      <sub>Visual 31 Hz – 16 kHz curve editor with 10 instant presets, PEQ, MSEB &amp; built-in per-output Auto-EQ with live curve locking.</sub>
     </td>
     <td align="center" width="25%">
-      <img src="tools/v1-emulator/public/showcase/showcase-dac.png" width="200" alt="USB DAC Mode" /><br />
+      <img src="tools/v1-emulator/public/showcase/en/showcase-dac.png" width="200" alt="USB DAC Mode" /><br />
       <strong>Dual AK4493SEQ USB DAC</strong><br />
       <sub>Turn V3 Blaze into a Hi-Res USB sound card for PCs and phones in one tap, complete with a Low Latency toggle.</sub>
     </td>
   </tr>
 </table>
 
-#### 🌐 Streaming Hub & System Info
+#### 🌐 Streaming Hub, Control Centre & System Info
 
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="tools/v1-emulator/public/showcase/showcase-streaming-hub.png" width="210" alt="Streaming Hub" /><br />
+      <img src="tools/v1-emulator/public/showcase/en/showcase-streaming-hub.png" width="210" alt="Streaming Hub" /><br />
       <strong>All-in-One Streaming Hub</strong><br />
       <sub>SoundCloud, YouTube Music, Qobuz, Tidal, Radio &amp; Podcasts (plus Jellyfin / Subsonic) in a clean one-handed tile grid.</sub>
     </td>
     <td align="center" width="33%">
-      <img src="tools/v1-emulator/public/showcase/showcase-streaming-search.png" width="210" alt="Streaming Search Results" /><br />
-      <strong>Fast Search &amp; HD Covers</strong><br />
-      <sub>Crisp Unicode typography, sharp album thumbnails &amp; quick three-dot menus for instant playback and queue control.</sub>
+      <img src="tools/v1-emulator/public/showcase/en/showcase-control-centre.png" width="210" alt="Control Centre" /><br />
+      <strong>Redesigned Control Centre</strong><br />
+      <sub>3 quick toggles per page with scrolling labels, brightness slider &amp; live RAM, microSD, active source, and background/heat monitor.</sub>
     </td>
     <td align="center" width="33%">
-      <img src="tools/v1-emulator/public/showcase/showcase-about.png" width="210" alt="System Info V3 Blade Nii" /><br />
-      <strong>V3 Blade Nii 2.5.0 About Page</strong><br />
+      <img src="tools/v1-emulator/public/showcase/en/showcase-about.png" width="210" alt="System Info V3 Blade Nii" /><br />
+      <strong>V3 Blade Nii 2.5.1 About Page</strong><br />
       <sub>Bold branding banner, accurate TempoTec V3 Blaze &amp; Dual AKM AK4493SEQ info, microSD usage bar &amp; Wi-Fi OTA updates.</sub>
     </td>
   </tr>
@@ -494,15 +527,18 @@ Phát hành theo giấy phép **[GPL-3.0](LICENSE)** giống như dự án gốc
 
 <a id="en-features"></a>
 
-### ✨ Key Features
+### ✨ Features & What's Different
 
-#### 🎧 Audio & TempoTec V3 Blaze Hardware
-- **Dual AK4493SEQ DAC**: Gain (Low / Mid / High), 6 Digital Filters, NOS Mode, DRE, DoP (DSD over PCM), Line-Out, Volume Limit, Gapless, Crossfade, ReplayGain.
-- **MSEB (MageSound 8-Ball)**: perceptual sound shaping (warmth/brightness, bass depth, bass texture, note thickness, vocals, airiness...).
-- **10-band Equalizer with quick Presets directly on the EQ screen** (Flat, Rock, Pop, Jazz, Classical, Dance, Bass, Treble, Vocal, Acoustic) + **Parametric EQ (PEQ)** + **Per-output Auto-EQ** (`3.5mm SE`, `4.4mm BAL`, Bluetooth, USB DAC).
-- **DSP**: Soundfield (stage width), Crossfeed (speaker-like imaging), L/R Balance, Mono.
-- **Ambient / Sleep Soundscapes**: C-synthesized white/pink/brown noise, rain, and campfire (no extra audio files needed on microSD).
-- **TempoTec V3 Blaze SGM31324 RGB LED Mapping**:
+**V3 Blade Nii** builds on **[Sonix Player](https://github.com/Jepl4r/sonix-player)** by **[Tartarus6](https://github.com/Tartarus6)** and **[sonix-player-tempotec-v1](https://github.com/mr-f0xx/sonix-player-tempotec-v1)** by **[mr-f0xx](https://github.com/mr-f0xx)**, engineered specifically for the **TempoTec V3 Blaze** (`3.2" 320×480`, **Dual AK4493SEQ**).
+
+<a id="new-in-this-fork"></a>
+
+#### 🌟 New in this fork (V3 Blade Nii)
+
+Features **newly built, expanded, or deeply upgraded** compared to upstream Sonix Player and `mr-f0xx`'s V1 fork:
+
+- 🎧 **Native TempoTec V3 Blaze Hardware Stack (`Dual AK4493SEQ`)** — 3-level hardware Gain (`Low / Mid / High`), 6 AK4493SEQ digital filters, NOS, DRE, DSD Gain compensation, plus retained V3 Blaze Mod core fixes (`libldacdec.so.1` fix, Bluetooth BR/EDR, `mount -o noatime`, **double-tap to wake**, and **USB Mass Storage / USB DAC / Charge-only** mode switching).
+- 💡 **Authentic 7-Color SGM31324 RGB LED Mapping** — accurate sample-rate & charging indicator for TempoTec V3 Blaze:
   | LED Color | Status |
   | :--- | :--- |
   | Off | Standby or LED disabled |
@@ -513,72 +549,62 @@ Phát hành theo giấy phép **[GPL-3.0](LICENSE)** giống như dự án gốc
   | Orange | PCM ≥ 352.5 kHz |
   | White | DSD decoding (DSD64 – DSD512) |
   | Deep Blue | MQA decoding |
-- **Global volume popup**: appears across **every screen**.
-- **Retains V3 Blaze Mod core hardware fixes**: `libldacdec.so.1` fix, Bluetooth BR/EDR config, `mount -o noatime`, balanced I/O tuning for 64 MB RAM, **double-tap to wake**, and **USB Mass Storage / USB DAC / Charge-only** mode switching.
+- 🎨 **13 Synced Player Themes & 6 System Themes** — adds **Aura (Light/Dark)**, **Halo**, **CD Wave**, **Gallery**, **Punch**, **Vinyl** (smooth 30 FPS disc spin), plus refined **OLED True Black** and **Transparent** themes. Switching the Player layout automatically syncs to the **Home mini-player (`58px`)**, **Lock Screen / Screensaver**, and **SonixLink WebUI**. Includes a full **Color Picker** for accent hues.
+- 🎛️ **Redesigned 3.2" Control Centre** — **3 buttons per page** (6 pages, up to 18 slots) with **auto-scrolling looping labels**; replaces the old mini-player with a live **System, Source & Background / Heat Card** showing **RAM**, **microSD**, **active source**, built-in background services (*Wi-Fi, BT, SonixLink, File Transfer, AirPlay, DLNA, BT Receiver, High Gain*), and **currently running external SD plugins** (tapping asks for confirmation before stopping them).
+- 🎚️ **10-Band EQ Quick Presets, Per-Output Auto-EQ & 2/3/4-Col Library Grid** — 10 instant presets directly on the EQ screen (*Flat, Rock, Pop, Jazz, Classical, Dance, Bass, Treble, Vocal, Acoustic*), automatic EQ switching between `3.5mm SE`, `4.4mm BAL`, Bluetooth, and USB DAC (locks manual controls while active), plus **Library Grid view with 2, 3, or 4 columns** across both Albums and Folders.
+- 🔊 **Global Volume Popup, 4-Way Rotation & Dedicated Firmware Update Screen** — volume popup across **every screen**, **`0° / 90° / 180° / 270°`** rotation, customizable one-hand swipe actions (default swipe-down for detailed EQ), and a **dedicated full-screen Firmware Update page** (two centered OTA / microSD buttons, full-height scrollable release notes up to `6000` chars when a release is found, and pinned **Update / Back** buttons at the bottom).
+- 🔤 **Built-in Google Noto Sans + Pixel (VT323) & Handwritten Clock Fonts in ROM** — unconditional CJK (MiSans), Korean, Thai, Arabic & Vietnamese fallback regardless of UI language or missing SD card, plus built-in Pixel and Handwritten clock fonts.
+- 🖼️ **7 Default `320×480` Wallpapers & Swipe Preview Gallery** — auto-seeded once to microSD `/bg/` (deletable), with smooth left/right swipe previews supporting Apply, Crop & Delete.
+- 📅 **Vietnamese Lunar Calendar Plugin (UTC+7) & Home Personalization** — full lunar month grid, Can Chi, red/gold highlight for Tet (Eve → Day 3) and Vietnamese holidays (refreshes every **1 hour** when active); customizable clock alignment (`Left / Center / Right`), seconds (`HH:MM:SS`), Lunar date, and **custom signature / owner note**.
+- 📱 **ROM-Protected SonixLink WebUI 2.0 (`:7800`) & Unlimited Chunked Uploads** — responsive PC sidebar / mobile bottom bar, VI/EN auto-sync, live **active device font (`/api/font/active`)**, **album art (`/api/art`)** & **13 Player Theme sync**; phone/PC **USB DAC** controls (mode toggle, live PCM/DSD badge, **46ms Low Latency**), **Per-Output Auto-EQ preset binding**, **Library Grid 2/3/4 columns**, **External SD Plugin manager** (enable/disable, autostart, stop, rescan), Font, Wallpaper & Home Screen managers, Library filters + quick folder jumps; **unlimited `1 MB` chunked multi-file uploads** with progress bar, Cancel & auto-retry; automatic ROM fallback + **Restore WebUI from FW** button; **random 6-char PIN** + 60s lockout after 5 wrong tries (`429`).
+- 📲 **Upgraded Wi-Fi Transfer** — fixes `ERR_CONNECTION_RESET` on large FLAC overwrites, adds **`2 MB` chunked uploads with auto-retry**, plus **Library category filters** & **quick folder shortcuts** (`Music`, `Games`, `Games/GBA`, `Fonts`, `bg`, `Pets`, `Ebook` — auto-prompts to create if missing).
+- ▶️ **Full YouTube Music Account Integration & Session Longevity** — adds **For You (`FEmusic_home`)**, **My Playlists (`FEmusic_liked_playlists`)**, **Listening History (`FEmusic_history`)**, **unlimited `continuation` pagination (`Load more...`, up to 240 rows)**, **Radio Mix / Up Next (`RDAMVM`)** from the row menu, and **background Google Account Like/Unlike sync**; keeps domain-priority cookie deduplication, **Mini Cookie Jar** (`Set-Cookie` persistence), **Incognito** guide, Cancel button, `ANDROID_VR` client & optional LAN Relay.
+- 🧩 **External microSD Plugin Loader (`dlopen` `.so` + Lazy Mode + SDK)** — **Lazy / on-demand by default** (`0 KB RAM` until opened) with per-plugin **Autostart at boot** toggle on the V3 device (device overrides manifest default); automatically stages to `/tmp/sonix-plugins/` to bypass FAT32/exFAT `noexec`, validates ELF arch, and auto-disables on boot crash (`.loading` sentinel). Auto-packages **`dist/V3_Blade_Nii_Plugins_Pack.zip`** on firmware build with pure C ABI v1 header, `lunar-calendar`, **`sd_photo_gallery`** (all-card JPEG/PNG viewer replacing video plugin), `hello-plugin`, and AI-ready guide in [`sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md`](sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md).
+- 🕹️ **Native GBA (`gpSP`) & Built-in Java J2ME (`nano_j2me`) with Safe microSD Saves** — V3 hardware button mapping and toggleable/repositionable touch pads; FAT32/exFAT-safe `fsync` + periodic flush + direct write fallback across GBA, Gearboy, Java RMS (`/Games/J2ME/Saves/`), and `config.c`.
+- 🧩 **New Mini-Games & Utilities** — **Sudoku** (5 difficulties + unlimited-mistakes heart toggle), **swipe-steered Snake**, **HD/Pixel Virtual Pet engine** (e.g., Kanna `222×240`) with custom static/animated rooms from `/Pets/bg/`, C-synthesized **Ambient / Sleep Soundscapes**, **Pomodoro / Focus Timer** with auto volume ducking, and **Analog VU Meter / Spectrum Visualizer**.
+- 🛡️ **Special Operating Modes (5 modes)** — switch anytime via *Settings → Operating Modes*, *Control Centre*, or *SonixLink WebUI*: **Normal**, **Pure Offline Music** (turns off Wi-Fi, web services, games & external plugins while **keeping Bluetooth available** for wireless headphones and switching once to lightweight Standard player), **Pure USB DAC** (dedicated DAC lock screen with Exit button), **Ultra Power Saver** (Wi-Fi/BT/LED/plugins off, 15s timeout, low brightness), and **Focus & Sleep** (offline + LED off + Music/EQ/Ambient/Pomodoro/Sleep Timer). Automatically snapshots and restores Normal settings on return.
+- 🗂️ **Daily Auto-Rotating Logs & Stability Hardening** — **OFF by default** for normal users (**zero continuous microSD writes**, zero ROM/RAM wear); automatically enabled only when **Developer Mode** is unlocked (or toggled manually), writing lightweight daily logs at `.local/logs/sonix_YYYY-MM-DD.log` (**auto-deletes files older than 2 days**, lazy 10s sync, `2 MB`/day cap; `last_crash.log` is written once only on actual crash); preserves smooth **30 FPS spinning disc with anti-aliasing & Aura drop shadow**, replaces 48 MB `system()` forks in USB gadget sysfs handling with direct C writes, guards `FBIOPAN_DISPLAY` when the panel is off, auto-parks disconnected Wi-Fi after 90s dark to prevent roam/DHCP storms, dispatches WebUI mode switches safely onto the LVGL thread, cancels orphaned OTA downloads on screen unload, prevents queue thumbnail leaks, unlocks ALSA mutex on unpause, and serializes artwork/lyrics workers.
+- 🌏 **Reordered Streaming Hub** — **SoundCloud → YouTube Music → Qobuz → Tidal** (+ Jellyfin, Subsonic, Podcasts, Radio) with **13 UI languages** (defaults to English).
 
-#### 🎨 Interface, Home Screen & Control Centre
-- **13 Player Themes**: Standard, Waveform, Studio, Immersive, Poster, Album Art Max, Vinyl (30 FPS spinning disc), Sticker, Aura (Light/Dark), Halo, CD Wave, Gallery, Punch — switchable directly inside the Player.
-- **System-wide Player Sync**: switching the Player theme automatically syncs to the **Home mini-player** (`58px` with cover art, auto-scrolling title/artist, Play/Pause) and the **Lock Screen / Screensaver**.
-- **6 System Themes**: Dark, Light, Tokyo Night, Amber on Black, OLED True Black, Transparent.
-- **13 Languages** (including English & Vietnamese; defaults to English), plus an interactive **Color Picker** for accent colors.
-- **Redesigned Control Centre for 3.2" Display**:
-  - **3 buttons per page** (6 pages, up to 18 slots) with **auto-scrolling looping labels** underneath long names.
-  - **System, Active Source & Background / Heat Card** (replaces old mini-player): live **RAM**, **microSD storage**, **active playback source**, and running background services (**Wi-Fi, Bluetooth, SonixLink, File Transfer, AirPlay, DLNA, BT Receiver, High Gain**) — tap to turn off immediately or long-press to open its settings page.
-- **One-hand, Home Screen & Lock Screen customization**: configurable swipe gestures (defaults to swipe-down for detailed EQ), `0° / 90° / 180° / 270°` screen rotation, clock alignment (Left/Center/Right), seconds display (`HH:MM:SS`), **Vietnamese Lunar date**, **custom signature / owner note**, Analog VU Meter / Spectrum Visualizer, fallback cover art.
-- **7 Built-in Wallpapers & Swipe Preview Gallery**: 7 crisp `320×480` wallpapers auto-seeded once to microSD `/bg/` (user-deletable), paired with a swipeable preview gallery supporting Apply, Crop & Delete.
-- **Vietnamese Lunar Calendar Plugin (Ho Ngoc Duc UTC+7)**: full lunar grid with Can Chi, red/gold highlight for Tet (Eve → Day 3) and Vietnamese holidays, fully localized across all 13 languages and synced to the Home Screen.
-- **Built-in Google Noto Sans + Pixel (VT323) & Handwritten Clock Fonts**: unconditional multi-script fallback (MiSans CJK, Korean, Thai, Arabic) for track titles regardless of UI language, plus built-in Pixel & Handwritten clock fonts that work even on a blank or missing microSD card.
+<a id="en-shared"></a>
 
-#### 🌐 Streaming & SonixLink Web Control Hub
-- **8 Online Services** (in order): **SoundCloud**, **YouTube Music**, **Qobuz**, **Tidal**, **Jellyfin**, **Subsonic / Navidrome**, **Podcasts**, **Radio**.
-- **YouTube Music**: quick desktop cookie import (`cookies.txt` or `Cookie:` header), live session verification, Cancel button for slow loads, `ANDROID_VR` client support & optional password-protected LAN Relay.
-- **SonixLink Web UI** (`http://<V3-IP>:7800`, stored in `/SonixLink/` on microSD):
-  - Displays IP address & QR code on the V3, optimized for iPhone Safari (*Add to Home Screen* PWA).
-  - **Now Playing Cover Art & Live 13 Player Theme Sync**: loads embedded album art (`/api/art` with blurred ambient background) and mirrors all 13 Player layouts (including spinning Vinyl/CD/Aura & Aura Light/Dark).
-  - **Font, Wallpaper & Home Screen Managers**: upload `.ttf/.otf` fonts & switch UI/clock font live, visual `/bg/` wallpaper thumbnail grid (upload/apply/delete), and Home Screen align/seconds/lunar/signature controls.
-  - **Responsive Desktop/Mobile, Multi-Language & ROM-Protected**: sidebar layout on desktop, bottom bar on phone, VI/EN auto-sync + device active font (`/api/font/active`), automatic ROM fallback when `/SonixLink/` or the SD card is wiped, and one-tap **Restore WebUI from FW**.
-  - **Library Category Filters & Quick-Jump Shortcuts**: filter by *Media* (default), *Audio*, *Images*, *Books*, *Fonts*, *Other / Games*, *All*, plus 1-tap shortcuts to `Music`, `Games`, `Games/GBA`, `Fonts`, `bg`, `Pets`, `Ebook` (`8 MB` upload limit).
-  - Live controls for **DAC Gain, Digital Filter, DSD Gain**, **screen rotation, clock position, battery %, screensaver** applied instantly on the V3, plus **MSEB / 10-band EQ / DSP**, plugins, files, logs, and **one-click offline Tidal/Qobuz key extraction** from microSD.
-  - **Multi-layer public Wi-Fi security**: **Allow Web Control** toggle (defaults OFF — read-only mode), random 6-character pairing PIN regenerated every launch, automatic 60-second lockout after 5 wrong attempts (`429`).
+#### 🤝 Shared with Sonix Player (Tartarus6) & mr-f0xx's V1 Fork
 
-#### 📚 Audiobooks, Podcasts & E-Books (EPUB)
-- **Audiobooks**: microSD library scanner with author/series grouping, **automatic resume position**, bookmarks, book summaries & dedicated sleep timer.
-- **Podcasts & Radio**: browse charts or subscribe to RSS feeds, download offline episodes, resume progress, skip intervals & custom stations via `/radio.txt`.
-- **EPUB E-Books**: read `.epub` files from `/Books/` with table of contents, bookmarks & font switching on the 3.2" display.
-
-#### 🎮 Emulators, Games & Utilities (Safe microSD Saves)
-- **Game Boy / Game Boy Color** (`Gearboy`): thumbnail save-states (`fsync`), automatic `.sav` flush on pause/exit/save-state, safe microSD fallback save paths, LCD-grid filter & GB color palettes.
-- **Game Boy Advance** (`gpSP`): V3 hardware button mapping, toggleable/repositionable/resizable touch controls, FAT32/exFAT-safe writes (`fsync` + direct write fallback + periodic SRAM flush + paired `.sram` state snapshots).
-- **Java J2ME `.jar` / `.jad`** (built-in `nano_j2me`): play directly without an external JVM, hardware & touch key mapping, per-game RMS saves in `/Games/J2ME/Saves/<game_name>/` with `fsync`.
-- **Settings & other apps**: `config.c` (`device_config.ini` / `ebook_config.ini`) uses safe `fflush` + `fsync` + `rename` writes on FAT32/exFAT.
-- **Mini-Games**: **Sudoku** (5 difficulty levels + unlimited-mistakes heart toggle), **Snake** (swipe steering), **2048**, **Dino**.
-- **Virtual Pet**: supports both classic **Pixel Art** and **HD RGBA** sprites (e.g., Kanna `222×240`) with multiple animations (`idle`, `walk`, `happy`, `sleep`) and custom static/animated backgrounds from `/Pets/bg/`, loaded directly from `/Pets/` to save ROM/RAM.
-- **Utilities**: **Pomodoro / Focus Timer** (auto volume ducking when a session ends), **MPEG-1 `.mpg`** video playback, Notes & Vault.
+- **Music & Library:** remembered file browser, Albums / Artists / Genres / 2×2 cover grids, Playlists, Favourites, Listening Stats, Smart Mix, Gapless, equal-power Crossfade, ReplayGain (incl. Opus R128), A-B loop & sleep timer.
+- **Audio & DSP:** 10-band Graphic EQ, Parametric EQ (PEQ, 2 profiles), AutoEq, MSEB (MageSound 8-Ball), Soundfield, Crossfeed, L/R Balance, Mono, DSD (DSF/DFF), ALAC, FLAC, WAV, MP3, Opus, Ogg Vorbis, APE, WavPack, AIFF, multi-file CUE sheets & external USB-C DAC support.
+- **Lyrics & Core Streaming:** embedded or LRCLIB lyrics (swipe-left overlay, text size & `0.1s` offset), Tidal, Qobuz, SoundCloud, Jellyfin, Subsonic / Navidrome, Podcasts (incl. offline catcher) & Internet Radio (FLAC).
+- **Audiobooks & E-Books:** Audiobook series/bookmarks/resume/speed control & EPUB reader.
+- **Wireless:** Wi-Fi, Bluetooth headphones/speakers, background Bluetooth Receiver, AirPlay, DLNA casting/renderer, Listen Together, Last.fm & ListenBrainz scrobbling.
+- **Tools, Games & System:** Gearboy (GB/GBC), Flappy Bird, 2048, Dino, Tape Deck, Tag Manager, Calculator, Notes, Vault (AES-256), MPEG-1 video player (`.mpg`), Custom `.ini` themes, Icon Sets, SD Card Health Benchmark, Battery Profiler & GitHub Releases OTA updates.
 
 ---
 
 <a id="en-stock"></a>
 
-### 🔍 Obtaining Stock Firmware
+### 🔍 Obtaining Stock Firmware (v1.3)
 
-For copyright reasons, this repository **does not distribute any stock `.upt` firmware** and **does not bundle proprietary Tidal / Qobuz API keys**:
+For copyright reasons, this repository **does not distribute any stock `.upt` firmware** and **does not bundle proprietary Tidal / Qobuz API keys**. Because TempoTec's website only posts **v1.2** directly and delivers **v1.3** over the air, follow these exact steps to obtain the official **v1.3** firmware file:
 
-1. Visit TempoTec's official support page:
-   - https://www.tempotec.net/products/tempotec-v3-blaze (or TempoTec's **Support / Firmware Download** section).
-2. Download the official stock firmware specifically for **TempoTec V3 Blaze** (base version **v1.3**, file `v3_analog_2025.upt`).
-3. Rename the downloaded file to `v3_analog_2025.upt.stock` to distinguish it from build output.
-4. *(Recommended)* Verify its SHA-256 matches V3 Blaze v1.3:
+1. Visit [TempoTec's firmware download page](https://www.tempotec.net/pages/firmware-download) and download **"TempoTec V3 Blaze Firmware V1.2"** (NOT the regular `V3 V1.0`).
+2. Copy the **v1.2** `v3_analog_2025.upt` to the root of your microSD card and install it via **Settings → System → Update firmware → From SD card** *(skip this step if your device is already on official stock v1.2)*.
+3. Connect the V3 Blaze (running official v1.2) to Wi-Fi, then open **Settings → System → Update firmware → OTA Update**.
+4. Wait for TempoTec's official OTA server to download the **official v1.3** firmware package (`v3_analog_2025.upt`) onto your microSD card.
+5. **Back up the downloaded v1.3 file immediately:** copy that `v3_analog_2025.upt` (**v1.3**) from the microSD card to your PC/backup storage (pause or cancel before reboot, or copy it off the card right after download before it gets cleared), and rename your backup copy to `v3_analog_2025.upt.stock` for building or offline Tidal/Qobuz key extraction.
+6. *(Recommended)* Verify its SHA-256 matches V3 Blaze v1.3:
    ```bash
    sha256sum v3_analog_2025.upt.stock
    # Expected: 5aa1bf262e9241737086076eef0f238e54e75ae226fa0c845d126de11ac01e95
    ```
-5. **Tidal / Qobuz:** The packer disables stock key extraction by default (`SONIX_EMBED_STOCK_KEYS=0`) to keep public builds clean. If you build locally for personal use and want to handle your own keys, configure `streaming-keys.ini` or explicitly pass `SONIX_EMBED_STOCK_KEYS=1` when running the packer locally.
+7. **Tidal / Qobuz:** The packer disables stock key extraction by default (`SONIX_EMBED_STOCK_KEYS=0`) to keep public builds clean. If you build locally for personal use and want to handle your own keys, configure `streaming-keys.ini` or explicitly pass `SONIX_EMBED_STOCK_KEYS=1` when running the packer locally.
 
 ---
 
 <a id="en-install"></a>
 
 ### 📦 Installation, OTA Updates & Stock Restore
+
+#### Coming from another custom firmware
+> Flashing a `.upt` image only overwrites the **main kernel (`xImage`) and `rootfs`**. The internal user data partition (`/data`, holding old Wi-Fi/BT configs or mod scripts) and `.local/` on the microSD card persist across flashes and can cause conflicts. Returning to clean official **v1.3** (or resetting `/data`) before flashing V3 Blade Nii is recommended.
 
 #### Option 1: Flash from GitHub Releases
 1. Open **[GitHub Releases](https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases)**.
@@ -593,8 +619,10 @@ For copyright reasons, this repository **does not distribute any stock `.upt` fi
 - Connect to Wi-Fi → open **Settings → System Update → OTA Update (V3 Blade Nii)**.
 - The device checks the latest GitHub Release, downloads `v3_analog_2025.upt`, verifies SHA-256, and reboots into Recovery.
 
-#### Restoring Stock Firmware
-- Rename your stock backup back to `v3_analog_2025.upt`, copy it to the root of the microSD card, and run System Update via Recovery.
+#### Going back to stock and recovery
+- **Back to stock:** put the official firmware in the card root as `v3_analog_2025.upt` and install it from **Settings → System → Update firmware → From SD card**. The official v1.2 is on [TempoTec's firmware page](https://www.tempotec.net/pages/firmware-download) (**"TempoTec V3 Blaze Firmware V1.2"**, not the `V3 V1.0`); v1.3 comes over the air from there.
+- **If the player does not boot:** with the player off, hold **Power + Previous track** past the TempoTec logo until the updater appears.
+- **Important:** any valid `v3_analog_2025.upt` in the card root is **flashed automatically without asking**, so check which file is there first. The image **only writes the main kernel and rootfs**; the **bootloader and recovery system are never touched**.
 
 ---
 
@@ -616,9 +644,15 @@ chmod +x build-ubuntu.sh sonix-packer/*.sh
 ```bash
 ./build-ubuntu.sh --stock /path/to/v3_analog_2025.upt.stock
 ```
-Output files in `dist/`:
+This builds **firmware only** (external microSD plugins are not built by default). Output files in `dist/`:
 - `v3_analog_2025.upt`
 - `v3_analog_2025_md5.txt`
+
+To build the external microSD plugins pack separately (optional, after the toolchain exists):
+```bash
+./build-ubuntu.sh --plugins
+```
+Output: `dist/V3_Blade_Nii_Plugins_Pack.zip`
 
 > Disable the `gt9xx_touch.ko` multi-touch patch to keep the stock single-touch driver:
 > ```bash
@@ -657,10 +691,12 @@ Output files in `dist/`:
 3. Open `http://<V3-IP>:7800` (on iPhone Safari, tap *Share → Add to Home Screen* for PWA mode).
 4. Web UI defaults to **Read-Only**. To control DAC/MSEB/EQ/PEQ, manage files, or toggle plugins, enable **Allow Web Control** on V3 and enter the 6-character PIN.
 
-#### 2. YouTube Music Login & Playback
-1. Sign in at `https://music.youtube.com` on a desktop browser and export `cookies.txt` (Netscape format) or copy the `Cookie:` header string.
-2. Open **SonixLink Web UI → YouTube Music**, paste the cookie data, and save it.
-3. On V3, tap **Verify session** to confirm device date/time and cookie validity. Use the **Cancel** button if a track takes too long to load.
+#### 2. YouTube Music Login & Playback (Long-Lived Session)
+1. Open an **Incognito / Private window** on your desktop (avoid exporting from your daily browser, which rotates `__Secure-1PSIDTS` every 10–20 minutes and invalidates V3's copy).
+2. Sign in at `https://music.youtube.com`, switch to `https://www.youtube.com/robots.txt`, and export `cookies.txt` (Netscape format) for `youtube.com` using **Get cookies.txt LOCALLY** (or copy the `Cookie:` header).
+3. Open **SonixLink Web UI → YouTube Music**, upload `cookies.txt` or paste the cookie data, and save it.
+4. **Close the Incognito window immediately (do NOT click Sign out)**. V3 Blade Nii deduplicates imported cookies and automatically saves rotated `Set-Cookie` updates from Google.
+5. On V3, tap **Verify session** to confirm device date/time and cookie validity. Use the **Cancel** button if a track takes too long to load.
 
 #### 3. Tidal & Qobuz Setup (Extract Keys from `v3_analog_2025.upt.stock`)
 For copyright reasons, V3 Blade Nii **does not ship proprietary HiBy keys** and **does not download stock firmware from the internet**. Extract them offline directly on the player from your own stock firmware file:
@@ -703,6 +739,38 @@ For copyright reasons, V3 Blade Nii **does not ship proprietary HiBy keys** and 
 - **Fonts**: defaults to **Google Noto Sans** (with CJK/KR/TH/AR fallback); copy `.ttf`/`.otf` fonts into `/Fonts/` or upload via SonixLink Web UI.
 - **PEQ & Themes**: copy APO `.txt` files into `/PEQ/` and custom themes/icons into `/Themes/`.
 
+#### 7. Installing & Developing External microSD Plugins (`/Plugins/`)
+Load native **external `.so` plugins directly from microSD** without rebuilding firmware, neatly separated into **Built-in** and **External (SD)** tabs under **Settings → Plugins** (and **More → SD Plugins**):
+- **Full SDK Guide & AI Prompt Template:** [`sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md`](sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md)
+- **Pure C ABI v1 Header:** [`sdk/sonix-plugin-sdk/include/sonix_plugin_api.h`](sdk/sonix-plugin-sdk/include/sonix_plugin_api.h)
+- **Real-world example plugins included:**
+  - **Vietnamese Lunar Calendar** *(detached into an external plugin with its own Home Screen toggle and 1-hour refresh)*: [`sdk/sonix-plugin-sdk/examples/lunar-calendar/`](sdk/sonix-plugin-sdk/examples/lunar-calendar/)
+  - **SD Photo Gallery** *(scans & opens JPEG/PNG photos across your microSD card; replaces video plugin)*: [`sdk/sonix-plugin-sdk/examples/photo-gallery/`](sdk/sonix-plugin-sdk/examples/photo-gallery/)
+  - **Hello Plugin (minimal template)**: [`sdk/sonix-plugin-sdk/examples/hello-plugin/`](sdk/sonix-plugin-sdk/examples/hello-plugin/)
+- **How to install:** unzip **`V3_Blade_Nii_Plugins_Pack.zip`** (built separately via `./build-ubuntu.sh --plugins` or downloaded from Releases) or copy `plugin.ini` + `plugin.so` into `/Plugins/<plugin_id>/` on your microSD card, then open **Settings → Plugins → External (SD) → Rescan**, toggle ON, and tap **Open**. Plugins default to **Lazy mode** (`0 KB RAM` until opened); toggle **Autostart at boot** per plugin on V3 if you want it running right after boot (device setting overrides `plugin.ini`). Running plugins also appear in **Control Centre** for quick confirmed stop.
+- **Security note:** external plugins execute native code in-process without sandboxing. Only install plugins from sources you trust and keep a backup of your SD card.
+
+---
+
+### 🌡️ Thermal, Battery & Multi-Feature Resource Guide
+
+The TempoTec V3 Blaze packs **Dual AKM AK4493SEQ** DACs inside a compact chassis powered by a single-core **Ingenic X1600E (64 MB RAM)**. During screen-off local playback, all UI and 30 FPS disc-spin timers automatically pause (`0% CPU`); however, certain hardware and software combinations **inherently generate more heat and use more RAM/battery** when stacked together:
+
+| Feature / Combination | Heat / Drain | Why It Happens & Recommendation |
+| :--- | :---: | :--- |
+| **Dual AK4493SEQ + 4.4mm Balanced + High Gain** | 🟠 Moderate (35–42 °C) | High-output analog amplification naturally warms the body when driving demanding IEMs/headphones or playing **DSD256/512 & 352.8–384 kHz PCM**. |
+| **Charging while listening / USB DAC charging ON** | 🔴 High | PMIC charging heat stacks directly on top of DAC/amp heat. Toggle **USB DAC Charge-Off** (bolt icon on the DAC page) or set a **Charge Limit** in Power settings. |
+| **Wi-Fi + SonixLink Web UI / Transfer / AirPlay / DLNA / Streaming** *(YouTube Music, Tidal, Qobuz, SoundCloud)* | 🔴 High | Keeps the Broadcom SDIO Wi-Fi chip and background servers continuously active. Disable unused servers when listening offline. |
+| **Bluetooth LDAC (660/990 kbps) / BT Receiver + Wi-Fi together** | 🔴 High | Shares the 2.4 GHz radio chip, raising both chassis temperature and interference risk. Turn off Wi-Fi while using Bluetooth audio. |
+| **Heavy DSP Stacking** *(PEQ + MSEB + 10-band EQ + Soundfield + Crossfeed)* | 🟠 Moderate–High | Runs multiple software DSP stages per audio buffer on the single-core MIPS32 CPU (heavier on Hi-Res PCM). Enable only what you need. |
+| **Screen-on Visuals & Emulators** *(30 FPS spinning art, VU Meter / Spectrum screensaver, GBA/GB/J2ME, MPEG-1 Video)* | 🟠 Moderate–High | Software rendering, emulators, and high backlight draw extra CPU & power. Turning the screen off pauses all UI/animation timers immediately. |
+| **External microSD Plugins (`/Plugins/`) set to `Autostart`** | 🟡 Varies | Resident `.so` plugins consume part of the **64 MB RAM** and may run background ticks. Keep default **`Lazy` (on-demand)** mode unless you need a home-screen widget (e.g. Lunar Calendar). |
+| **Developer Mode (`Write log to microSD`)** | 🟡 Light (SD wear) | **OFF by default** for regular users to avoid continuous SD writes. Enable only while debugging (auto-rotates daily and prunes after 2 days). |
+
+**Quick tips to keep your V3 Blaze cool:**
+- Swipe up to **Control Centre → Background / Heat sources** to see active warm services/plugins and tap to turn them off instantly.
+- Open **Settings → Operating Mode** and switch to **Pure Offline Music** (disables Wi-Fi, background servers, games & plugins while keeping Bluetooth & EQ) or **Ultra Power Saver** for the coolest, longest listening sessions.
+
 ---
 
 <a id="en-sd"></a>
@@ -712,6 +780,8 @@ For copyright reasons, V3 Blade Nii **does not ship proprietary HiBy keys** and 
 ```text
 /
 ├── Music/              # Music library (FLAC, DSD, MP3, WAV, OPUS, WV, M4A...)
+├── Videos/             # MPEG-1 video files (.mpg, .mpeg, .mpe, .mpv, .m1v)
+├── Plugins/            # External native plugins (/Plugins/<id>/plugin.ini + plugin.so)
 ├── radio.txt           # Custom Radio stations (name + stream URL)
 ├── bg/                 # Custom wallpapers (.jpg, .png — 320×480 recommended)
 ├── Fonts/              # Custom fonts (.ttf, .otf — defaults in dist/SD_Card_Fonts/)

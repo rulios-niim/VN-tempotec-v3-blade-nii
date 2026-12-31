@@ -25,4 +25,7 @@ bool main_menu_browse(void);
 void main_menu_set_books(bool enabled);
 void main_menu_set_browse(bool enabled);
 
+// Refreshes main-menu tile visibility and labels for the active operating mode.
+void main_menu_refresh_opmode(void);
+
 #endif

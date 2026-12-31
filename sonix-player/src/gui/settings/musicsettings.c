@@ -24,6 +24,8 @@
 #include "src/gui/settings/lastfmsettings.h"
 #include "src/gui/settings/tilelayout.h"
 #include "src/gui/settings/listenbrainzsettings.h"
+#include "src/gui/library/albumgrid.h"
+#include "src/gui/library/browser.h"
 #include "src/gui/library/medialist.h"
 #include "src/gui/library/music.h"
 #include "src/gui/shell/settingsrow.h"
@@ -1354,6 +1356,8 @@ static lv_obj_t *album_view_switch;
 static lv_obj_t *album_grid_switch;
 static lv_obj_t *browse_covers_switch;
 static lv_obj_t *browse_grid_switch;
+static lv_obj_t *grid_cols_pills;
+static lv_obj_t *grid_cols_pill[3];
 static lv_obj_t *quality_badges_switch;
 static lv_obj_t *allow_delete_switch;
 static lv_obj_t *go_to_current_switch;
@@ -1608,9 +1612,41 @@ static void browse_covers_cb(lv_event_t *e) {
 	config_save();
 }
 
+static void grid_cols_refresh(void) {
+	if (!grid_cols_pills) {
+		return;
+	}
+	int cols = (int)config_get_int("library", "grid_columns", 2);
+	if (cols < 2 || cols > 4) {
+		cols = 2;
+	}
+	for (int i = 0; i < 3; i++) {
+		if (grid_cols_pill[i]) {
+			settingsrow_pill_active(grid_cols_pill[i], cols == (i + 2));
+		}
+	}
+}
+
+static void grid_cols_pick_cb(lv_event_t *e) {
+	if (player_sheet_drag_active() || switcher_back_drag_active()) {
+		return;
+	}
+	int cols = (int)(intptr_t)lv_event_get_user_data(e);
+	if (cols < 2 || cols > 4) {
+		cols = 2;
+	}
+	config_set_int("library", "grid_columns", cols);
+	config_save();
+	albumgrid_set_columns_override(cols);
+	medialist_reload_grid();
+	browser_refresh();
+	grid_cols_refresh();
+}
+
 static void browse_grid_cb(lv_event_t *e) {
 	config_set_bool("library", "browse_grid", lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
 	config_save();
+	browser_refresh();
 }
 
 // Which of Browse and Playlists the Music page puts on its sixth tile. Kept
@@ -2405,6 +2441,15 @@ static void build_library_page(gui_config_t *cfg) {
 	settingsrow_toggle(container, "musicsettings_browse_grid", &browse_grid_switch, browse_grid_cb);
 	option_note(container, "musicsettings_browse_grid_note");
 	if (config_get_bool("library", "browse_grid", false)) lv_obj_add_state(browse_grid_switch, LV_STATE_CHECKED);
+
+	grid_cols_pills = NULL;
+	settingsrow_pills(container, "musicsettings_grid_columns", &grid_cols_pills);
+	grid_cols_pill[0] = settingsrow_pill(grid_cols_pills, "musicsettings_grid_2", 2, grid_cols_pick_cb);
+	grid_cols_pill[1] = settingsrow_pill(grid_cols_pills, "musicsettings_grid_3", 3, grid_cols_pick_cb);
+	grid_cols_pill[2] = settingsrow_pill(grid_cols_pills, "musicsettings_grid_4", 4, grid_cols_pick_cb);
+	option_note(container, "musicsettings_grid_columns_note");
+	grid_cols_refresh();
+	theme_register_refresh(grid_cols_refresh);
 
 	// Who a row is by, under its title, on the lists picked here.
 	settingsrow_toggle_pills(container, "musicsettings_show_artist", artist_toggle_cb, &artist_switch, &artist_pills);

@@ -29,7 +29,6 @@
 #include "src/system/device/clock.h"
 #include "src/system/device/power.h"
 #include "src/system/playback/device_state.h"
-#include "src/system/tools/lunar.h"
 
 lv_obj_t *homescreen_screen;
 lv_obj_t *homescreen_settings_screen;
@@ -105,7 +104,9 @@ static int hs_clock_align = HS_HALIGN_CENTER;
 static int hs_clock_size = HS_SIZE_MEDIUM;
 static int hs_clock_bg = HS_CBG_GLASS;
 static bool hs_show_seconds = false;
-static bool hs_show_lunar = false;
+static char hs_plugin_subline_owner[48];
+static char hs_plugin_subline_text[128];
+static uint32_t hs_plugin_subline_rgb;
 static char hs_custom_text[128];
 static bool hs_mini_player_on = true;
 static int hs_player_swipe_dir = HS_PLAYER_SWIPE_DOWN;
@@ -196,7 +197,6 @@ static lv_obj_t *set_clock_size_pills[HS_SIZE_COUNT];
 static lv_obj_t *set_clock_bg_card;
 static lv_obj_t *set_clock_bg_pills[HS_CBG_COUNT];
 static lv_obj_t *set_seconds_row, *set_seconds_sw;
-static lv_obj_t *set_lunar_row, *set_lunar_sw;
 static lv_obj_t *set_custom_row, *set_custom_val;
 static lv_obj_t *hs_text_modal;
 static lv_obj_t *hs_text_ta;
@@ -262,7 +262,6 @@ static void hs_load_config(void) {
 	hs_clock_size = clamp_int((int)config_get_int("homescreen", "clock_size", HS_SIZE_MEDIUM), 0, HS_SIZE_COUNT - 1);
 	hs_clock_bg = clamp_int((int)config_get_int("homescreen", "clock_bg", HS_CBG_GLASS), 0, HS_CBG_COUNT - 1);
 	hs_show_seconds = config_get_bool("homescreen", "show_seconds", false);
-	hs_show_lunar = config_get_bool("homescreen", "show_lunar", false);
 	const char *ct = config_get("homescreen", "custom_text", "");
 	snprintf(hs_custom_text, sizeof(hs_custom_text), "%s", ct ? ct : "");
 	hs_mini_player_on = config_get_bool("homescreen", "mini_player", true);
@@ -280,7 +279,6 @@ static void hs_save_config(void) {
 	config_set_int("homescreen", "clock_size", hs_clock_size);
 	config_set_int("homescreen", "clock_bg", hs_clock_bg);
 	config_set_bool("homescreen", "show_seconds", hs_show_seconds);
-	config_set_bool("homescreen", "show_lunar", hs_show_lunar);
 	config_set("homescreen", "custom_text", hs_custom_text);
 	config_set_bool("homescreen", "mini_player", hs_mini_player_on);
 	config_set_int("homescreen", "player_swipe_dir", hs_player_swipe_dir);
@@ -593,23 +591,8 @@ static void hs_update_clock(bool force) {
 	char date_buf[48];
 	format_date_str(&local, date_buf, sizeof(date_buf));
 
-	bool lunar_on = hs_show_lunar && addons_enabled("lunar");
-	char lunar_buf[96] = "";
-	bool lunar_is_tet = false;
-	if (lunar_on) {
-		lunar_date_t ld;
-		lunar_from_solar(local.tm_mday, local.tm_mon + 1, local.tm_year + 1900, &ld);
-		char short_ln[64];
-		lunar_format_short(local.tm_mday, local.tm_mon + 1, local.tm_year + 1900, short_ln, sizeof(short_ln));
-		const char *hol_key = NULL;
-		lunar_holiday_kind_t hk = lunar_holiday_key(local.tm_mday, local.tm_mon + 1, &ld, &hol_key);
-		lunar_is_tet = (hk == LUNAR_HOL_TET);
-		if (hk != LUNAR_HOL_NONE && hol_key) {
-			snprintf(lunar_buf, sizeof(lunar_buf), "%s \xC2\xB7 %s", short_ln, tr(hol_key));
-		} else {
-			snprintf(lunar_buf, sizeof(lunar_buf), "%s", short_ln);
-		}
-	}
+	bool subline_on = hs_plugin_subline_text[0] != '\0';
+	lv_color_t subline_col = hs_plugin_subline_rgb ? lv_color_hex(hs_plugin_subline_rgb) : lv_color_make(200, 220, 255);
 
 	int disp_h = local.tm_hour;
 	if (!clock_use_24h()) {
@@ -628,24 +611,22 @@ static void hs_update_clock(bool force) {
 	if (hs_clock_a_time) lv_label_set_text(hs_clock_a_time, hm);
 	if (hs_clock_a_date) lv_label_set_text(hs_clock_a_date, date_buf);
 	if (hs_clock_a_lunar) {
-		lv_label_set_text(hs_clock_a_lunar, lunar_buf);
-		lv_obj_set_style_text_color(hs_clock_a_lunar,
-									lunar_is_tet ? lv_color_hex(0xFFD700) : lv_color_make(200, 220, 255), 0);
-		lv_obj_set_hidden(hs_clock_a_lunar, !lunar_on);
+		lv_label_set_text(hs_clock_a_lunar, hs_plugin_subline_text);
+		lv_obj_set_style_text_color(hs_clock_a_lunar, subline_col, 0);
+		lv_obj_set_hidden(hs_clock_a_lunar, !subline_on);
 	}
 	if (hs_clock_b_hour) lv_label_set_text(hs_clock_b_hour, hh);
 	if (hs_clock_b_min) lv_label_set_text(hs_clock_b_min, mm);
 	if (hs_clock_b_date) lv_label_set_text(hs_clock_b_date, date_buf);
 	if (hs_clock_b_lunar) {
-		lv_label_set_text(hs_clock_b_lunar, lunar_buf);
-		lv_obj_set_style_text_color(hs_clock_b_lunar,
-									lunar_is_tet ? lv_color_hex(0xFFD700) : lv_color_make(200, 220, 255), 0);
-		lv_obj_set_hidden(hs_clock_b_lunar, !lunar_on);
+		lv_label_set_text(hs_clock_b_lunar, hs_plugin_subline_text);
+		lv_obj_set_style_text_color(hs_clock_b_lunar, subline_col, 0);
+		lv_obj_set_hidden(hs_clock_b_lunar, !subline_on);
 	}
 	if (hs_clock_c_label) {
-		char combo[160];
-		if (lunar_on && lunar_buf[0]) {
-			snprintf(combo, sizeof(combo), "%s \xC2\xB7 %s\n%s", hm, date_buf, lunar_buf);
+		char combo[192];
+		if (subline_on) {
+			snprintf(combo, sizeof(combo), "%s \xC2\xB7 %s\n%s", hm, date_buf, hs_plugin_subline_text);
 		} else {
 			snprintf(combo, sizeof(combo), "%s \xC2\xB7 %s", hm, date_buf);
 		}
@@ -1545,11 +1526,6 @@ static void hs_refresh_settings_summary(void) {
 		else lv_obj_remove_state(set_seconds_sw, LV_STATE_CHECKED);
 	}
 	if (set_seconds_row) lv_obj_set_hidden(set_seconds_row, !hs_enabled || !hs_clock_widget);
-	if (set_lunar_sw) {
-		if (hs_show_lunar && addons_enabled("lunar")) lv_obj_add_state(set_lunar_sw, LV_STATE_CHECKED);
-		else lv_obj_remove_state(set_lunar_sw, LV_STATE_CHECKED);
-	}
-	if (set_lunar_row) lv_obj_set_hidden(set_lunar_row, !hs_enabled || !hs_clock_widget);
 	if (set_custom_val) {
 		lv_label_set_text(set_custom_val, hs_custom_text[0] ? hs_custom_text : tr("homescreen_custom_text_empty"));
 	}
@@ -1681,18 +1657,20 @@ static void set_seconds_cb(lv_event_t *e) {
 	hs_refresh_settings_summary();
 }
 
-static void set_lunar_cb(lv_event_t *e) {
-	bool want = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
-	if (want && !addons_enabled("lunar")) {
-		lv_obj_remove_state(lv_event_get_target(e), LV_STATE_CHECKED);
-		toast_plain("homescreen_lunar_requires_plugin");
-		return;
+void homescreen_set_plugin_subline(const char *plugin_id, const char *text, uint32_t rgb_hex) {
+	if (text && text[0]) {
+		snprintf(hs_plugin_subline_owner, sizeof(hs_plugin_subline_owner), "%s", plugin_id ? plugin_id : "");
+		snprintf(hs_plugin_subline_text, sizeof(hs_plugin_subline_text), "%s", text);
+		hs_plugin_subline_rgb = rgb_hex;
+	} else {
+		if (!plugin_id || !hs_plugin_subline_owner[0] || strcmp(plugin_id, hs_plugin_subline_owner) == 0) {
+			hs_plugin_subline_owner[0] = '\0';
+			hs_plugin_subline_text[0] = '\0';
+			hs_plugin_subline_rgb = 0;
+		}
 	}
-	hs_show_lunar = want;
-	hs_save_config();
 	hs_update_clock(true);
 	hs_apply_clock_layout();
-	hs_refresh_settings_summary();
 }
 
 static void hs_text_close(void) {
@@ -1950,7 +1928,7 @@ static void build_home_screen(gui_config_t *cfg) {
 	lv_obj_set_clickable(hs_clock_a_date, false);
 
 	hs_clock_a_lunar = lv_label_create(hs_clock_a_box);
-	lv_obj_set_style_text_font(hs_clock_a_lunar, &font_clock_date, 0);
+	lv_obj_set_style_text_font(hs_clock_a_lunar, &font_ui_14, 0);
 	lv_obj_set_style_text_color(hs_clock_a_lunar, lv_color_make(200, 220, 255), 0);
 	lv_obj_set_clickable(hs_clock_a_lunar, false);
 	lv_obj_set_hidden(hs_clock_a_lunar, true);
@@ -1987,7 +1965,7 @@ static void build_home_screen(gui_config_t *cfg) {
 	lv_obj_set_clickable(hs_clock_b_date, false);
 
 	hs_clock_b_lunar = lv_label_create(hs_clock_b_box);
-	lv_obj_set_style_text_font(hs_clock_b_lunar, &font_clock_date, 0);
+	lv_obj_set_style_text_font(hs_clock_b_lunar, &font_ui_14, 0);
 	lv_obj_set_style_text_color(hs_clock_b_lunar, lv_color_make(200, 220, 255), 0);
 	lv_obj_set_clickable(hs_clock_b_lunar, false);
 	lv_obj_set_hidden(hs_clock_b_lunar, true);
@@ -2238,7 +2216,6 @@ static void build_settings_screen(gui_config_t *cfg) {
 	set_clock_align_pills[HS_HALIGN_RIGHT] = settingsrow_pill(align_row, "homescreen_align_right", HS_HALIGN_RIGHT, set_clock_align_cb);
 
 	set_seconds_row = settingsrow_toggle(container, "homescreen_show_seconds", &set_seconds_sw, set_seconds_cb);
-	set_lunar_row = settingsrow_toggle(container, "homescreen_show_lunar", &set_lunar_sw, set_lunar_cb);
 	set_custom_row = settingsrow_add(container, "homescreen_custom_text", &set_custom_val, set_custom_open_cb, NULL);
 
 	lv_obj_t *sz_row = NULL;
