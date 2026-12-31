@@ -1,8 +1,10 @@
 #include "config.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 // A player's settings are a handful of short strings, so a fixed table keeps
@@ -247,10 +249,32 @@ int config_store_move_section(config_store_t *from, config_store_t *to, const ch
 	return moved;
 }
 
+static void ensure_parent_dir(const char *path) {
+	if (!path || !path[0]) return;
+	char dir[560];
+	snprintf(dir, sizeof(dir), "%s", path);
+	char *slash = strrchr(dir, '/');
+	if (!slash || slash == dir) return;
+	*slash = '\0';
+	for (char *p = dir + 1; *p; p++) {
+		if (*p == '/') {
+			*p = '\0';
+			(void)mkdir(dir, 0755);
+			*p = '/';
+		}
+	}
+	if (mkdir(dir, 0755) != 0 && errno != EEXIST) {
+		// Directory creation may fail on missing/read-only SD; caller falls back to RAM.
+	}
+}
+
 bool config_store_save(config_store_t *store) {
 	if (!store || !store->path[0] || !store->dirty) {
 		return true;
 	}
+
+	// Ensure parent directory exists on a freshly formatted or blank SD card.
+	ensure_parent_dir(store->path);
 
 	// Write beside the real file and rename over it. Rename is atomic, so a power
 	// cut leaves either the old settings or the new ones, never half a file,

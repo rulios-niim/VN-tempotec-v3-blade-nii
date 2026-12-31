@@ -1603,7 +1603,7 @@ const EMU_I18N = {
 		mob_showcase: "Ảnh",
 		mob_guide: "H.dẫn",
 		mob_donate: "Ủng hộ",
-		showcase_hero_title: "✦ Trải nghiệm thực tế V3 Blade Nii 2.4.2",
+		showcase_hero_title: "✦ Trải nghiệm thực tế V3 Blade Nii 2.5.0",
 		showcase_hero_html: `<p class="showcase-hero-prose">Khám phá <strong>11 ảnh chụp màn hình thật 320×480</strong> trên <strong>TempoTec V3 Blaze</strong> — từ giao diện phát nhạc Aura xoay đĩa mượt mà, EQ 10 dải có Preset nhanh, USB DAC kép AK4493SEQ, kho Streaming trực tuyến đến giả lập GBA, Java J2ME &amp; thú cưng ảo Kanna. <strong>Bấm vào bất kỳ ảnh nào để phóng to!</strong></p>`,
 		showcase_cat_all: "Tất cả (11)",
 		showcase_cat_audio: "Âm thanh & Giao diện",
@@ -1673,14 +1673,15 @@ const EMU_I18N = {
 					<h3 class="feature-group-title">🎨 Giao diện, Đồng bộ Player &amp; Trung tâm điều khiển</h3>
 					<ul class="credits-list">
 						<li><strong>13 Player Themes:</strong> Standard, Waveform, Studio, Immersive, Poster, Album Art Max, Vinyl (đĩa xoay 30 FPS), Sticker, Aura (Sáng/Tối), Halo, CD Wave, Gallery, Punch — tự đồng bộ sang <strong>mini-player Trang chủ</strong> &amp; <strong>Màn hình chờ</strong>.</li>
-						<li><strong>Cá nhân hóa sâu:</strong> 6 theme hệ thống (gồm OLED &amp; Transparent), 13 ngôn ngữ (VI/EN…), <strong>Color Picker</strong> màu nhấn, ảnh bìa dự phòng, font chữ tách ra thẻ nhớ (mặc định <code>Nunito-Regular</code>) &amp; xoay màn hình <code>0°/90°/180°/270°</code>.</li>
+						<li><strong>Cá nhân hóa sâu:</strong> 6 theme hệ thống (gồm OLED &amp; Transparent), 13 ngôn ngữ (VI/EN…), <strong>Color Picker</strong> màu nhấn, <strong>7 ảnh nền có sẵn + bộ sưu tập vuốt xem trước</strong>, font mặc định <strong>Google Noto Sans + fallback Trung/Nhật/Hàn/Thái/Ả Rập</strong>, căn lề/giây/Âm lịch/chữ ký màn hình chính &amp; xoay màn hình <code>0°/90°/180°/270°</code>.</li>
+						<li><strong>Âm lịch Việt Nam (Plugin):</strong> lịch âm theo thuật toán Hồ Ngọc Đức (UTC+7), Can Chi, nổi bật Tết Nguyên Đán (Giao thừa &rarr; Mùng 3 nền đỏ chữ vàng) &amp; các ngày lễ Việt Nam, hiển thị trên màn hình chính.</li>
 						<li><strong>Trung tâm điều khiển 3 nút/trang:</strong> tên nút dài tự cuộn ngang; thẻ theo dõi <strong>RAM</strong>, <strong>microSD</strong>, <strong>nguồn phát</strong> &amp; các tiến trình <strong>chạy ngầm/nóng máy</strong> (Wi-Fi, BT, SonixLink, Truyền tệp, AirPlay, DLNA, Bộ thu BT, High Gain) để tắt nhanh 1 chạm.</li>
 					</ul>
 				</div>
 				<div class="feature-group">
 					<h3 class="feature-group-title">📱 SonixLink qua Web UI (Điều khiển từ xa <code>:7800</code>)</h3>
 					<ul class="credits-list">
-						<li><strong>Quản trị toàn diện trên điện thoại/PC:</strong> điều khiển phát nhạc, chỉnh DAC/MSEB/EQ/PEQ, quản lý tệp microSD (tải lên/xóa), bật tắt plugin &amp; xem log trực tiếp.</li>
+						<li><strong>Quản trị toàn diện trên điện thoại/PC:</strong> đồng bộ đủ 13 theme Player + ảnh bìa bài hát, chỉnh DAC/MSEB/EQ/PEQ, quản lý <strong>Phông chữ &amp; Ảnh nền</strong>, <strong>lọc tệp &amp; lối tắt thư mục</strong> (Nhạc/Games/Fonts/bg/Pets/Ebook), màn hình chính, plugin &amp; xem log trực tiếp.</li>
 						<li><strong>Tối ưu iPhone (Safari PWA):</strong> hiển thị địa chỉ IP &amp; mã QR ngay trên máy V3, thêm vào màn hình chính dùng như app gốc mà không cần app rời.</li>
 						<li><strong>An toàn trên Wi-Fi công cộng:</strong> mặc định khóa ở chế độ <strong>Chỉ xem</strong>, muốn thay đổi phải bật <em>Cho phép điều khiển qua Web</em> trên V3 và nhập mã 6 ký tự ngẫu nhiên (tự khóa 60s nếu sai 5 lần).</li>
 					</ul>
@@ -1805,8 +1806,8 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 			</ol>
 			<h3 class="guide-subhead">8. Thêm ảnh nền, Phông chữ, PEQ &amp; Theme</h3>
 			<ul class="guide-steps">
-				<li><strong>Ảnh nền:</strong> chép ảnh <code>.jpg/.png</code> (chuẩn <code>320×480</code>) vào <code>/bg/</code> rồi chọn trong <em>Cài đặt → Giao diện</em> (có xem trước ảnh).</li>
-				<li><strong>Phông chữ:</strong> chép <code>.ttf/.otf</code> vào <code>/Fonts/</code> rồi bấm <em>Quét lại phông chữ</em> (mặc định là <code>Nunito-Regular</code>).</li>
+				<li><strong>Ảnh nền:</strong> sẵn 7 ảnh nền <code>320×480</code> tự chép vào <code>/bg/</code> (xóa thoải mái), vuốt trái/phải xem trước trong <em>Cài đặt → Ảnh nền</em> hoặc tải lên qua SonixLink Web UI.</li>
+				<li><strong>Phông chữ:</strong> mặc định <strong>Google Noto Sans</strong> (kèm fallback CJK/Hàn/Thái/Ả Rập); chép <code>.ttf/.otf</code> vào <code>/Fonts/</code> hoặc tải lên qua SonixLink Web UI.</li>
 				<li><strong>PEQ &amp; Theme:</strong> chép file AutoEq/APO <code>.txt</code> vào <code>/PEQ/</code>, bộ theme/icon vào <code>/Themes/</code>.</li>
 			</ul>`,
 		guide_sd_title: "Cấu trúc thư mục thẻ nhớ microSD",
@@ -1815,7 +1816,7 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 ├── Music/              # Thư viện nhạc (FLAC, DSD, MP3, WAV, OPUS, M4A...)
 ├── radio.txt           # Danh sách đài Radio tùy chỉnh (tên + URL stream)
 ├── bg/                 # Ảnh nền tùy chỉnh (.jpg, .png — chuẩn 320×480)
-├── Fonts/              # Phông chữ (.ttf, .otf — mặc định Nunito-Regular)
+├── Fonts/              # Phông chữ (.ttf, .otf — mặc định Google Noto Sans + CJK)
 ├── Pets/
 │   ├── &lt;ten_pet&gt;/      # pet.ini (mode=hd|pixel) + frame PNG RGBA (idle/walk/happy/sleep)
 │   └── bg/             # Nền phòng Pet tĩnh (.png/.jpg) hoặc thư mục ảnh động (+ bg.ini)
@@ -2046,7 +2047,7 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 		mob_showcase: "Gallery",
 		mob_guide: "Guide",
 		mob_donate: "Donate",
-		showcase_hero_title: "✦ V3 Blade Nii 2.4.2 in Action",
+		showcase_hero_title: "✦ V3 Blade Nii 2.5.0 in Action",
 		showcase_hero_html: `<p class="showcase-hero-prose">Explore <strong>11 real 320×480 screenshots</strong> captured on <strong>TempoTec V3 Blaze</strong> — featuring the Aura spinning-disc player, 10-band EQ with 1-tap presets, Dual AK4493SEQ USB DAC mode, online streaming hub, GBA &amp; Java J2ME emulators, mini-games, and virtual pet Kanna. <strong>Click any screenshot to zoom in!</strong></p>`,
 		showcase_cat_all: "All (11)",
 		showcase_cat_audio: "Audio & UI",
@@ -2116,14 +2117,15 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 					<h3 class="feature-group-title">🎨 Interface, Synced Player &amp; Control Centre</h3>
 					<ul class="credits-list">
 						<li><strong>13 Player Themes:</strong> Standard, Waveform, Studio, Immersive, Poster, Album Art Max, Vinyl (30 FPS spin), Sticker, Aura (Light/Dark), Halo, CD Wave, Gallery, Punch — synced to the <strong>Home mini-player</strong> &amp; <strong>Lock Screen</strong>.</li>
-						<li><strong>Customization:</strong> 6 system themes (incl. OLED &amp; Transparent), 13 languages, accent <strong>Color Picker</strong>, fallback cover art, SD fonts (default <code>Nunito-Regular</code>) &amp; <code>0°/90°/180°/270°</code> rotation.</li>
+						<li><strong>Customization:</strong> 6 system themes (incl. OLED &amp; Transparent), 13 languages, accent <strong>Color Picker</strong>, <strong>7 built-in wallpapers + swipe preview gallery</strong>, default <strong>Google Noto Sans + CJK/KR/TH/AR fallback</strong>, Home Screen align/seconds/lunar/signature &amp; <code>0°/90°/180°/270°</code> rotation.</li>
+						<li><strong>Vietnamese Lunar Calendar (Plugin):</strong> Ho Ngoc Duc UTC+7 lunar calculation, Can Chi, red/gold Tet highlight (Eve &rarr; Day 3) &amp; holidays, integrated with the Home Screen.</li>
 						<li><strong>3-Button Control Centre:</strong> auto-scrolling labels underneath; monitors <strong>RAM</strong>, <strong>microSD</strong>, <strong>active source</strong> &amp; running <strong>background heat sources</strong> (Wi-Fi, BT, SonixLink, Transfer, AirPlay, DLNA, BT RX, High Gain) for 1-tap toggle off.</li>
 					</ul>
 				</div>
 				<div class="feature-group">
 					<h3 class="feature-group-title">📱 SonixLink Web UI (Remote Control Hub <code>:7800</code>)</h3>
 					<ul class="credits-list">
-						<li><strong>Full browser control:</strong> playback, DAC/MSEB/EQ/PEQ tuning, microSD file manager (upload/delete), plugin toggles &amp; live logs from your phone or PC.</li>
+						<li><strong>Full browser control:</strong> synced 13 Player Themes + album cover art, DAC/MSEB/EQ/PEQ tuning, <strong>Font &amp; Wallpaper Managers</strong>, <strong>file filters &amp; quick folder shortcuts</strong>, Home Screen settings, plugin toggles &amp; live logs.</li>
 						<li><strong>iPhone Safari PWA ready:</strong> displays IP address &amp; QR code directly on V3; add to Home Screen for an app-like experience without extra installs.</li>
 						<li><strong>Public Wi-Fi protection:</strong> defaults to <strong>Read-Only</strong> mode; requires enabling <em>Allow Web Control</em> on V3 plus a random 6-char pairing PIN (60s lockout after 5 wrong tries).</li>
 					</ul>
@@ -2248,8 +2250,8 @@ scale=2          # optional pixel scale multiplier (1–6)</pre>
 			</ol>
 			<h3 class="guide-subhead">8. Wallpapers, Fonts, PEQ &amp; Themes</h3>
 			<ul class="guide-steps">
-				<li><strong>Wallpapers:</strong> copy <code>320×480</code> <code>.jpg/.png</code> images into <code>/bg/</code> and pick them with live previews in <em>Settings → Appearance</em>.</li>
-				<li><strong>Fonts:</strong> copy <code>.ttf/.otf</code> fonts into <code>/Fonts/</code> and tap <em>Rescan</em> (default is <code>Nunito-Regular</code>).</li>
+				<li><strong>Wallpapers:</strong> 7 built-in <code>320×480</code> wallpapers auto-seeded to <code>/bg/</code> (deletable), swipe preview gallery on device, or upload via SonixLink Web UI.</li>
+				<li><strong>Fonts:</strong> defaults to <strong>Google Noto Sans</strong> (with CJK/KR/TH/AR fallback); copy <code>.ttf/.otf</code> to <code>/Fonts/</code> or upload via SonixLink Web UI.</li>
 				<li><strong>PEQ &amp; Themes:</strong> copy AutoEq/APO <code>.txt</code> files into <code>/PEQ/</code> and custom themes/icons into <code>/Themes/</code>.</li>
 			</ul>`,
 		guide_sd_title: "microSD Card Folder Layout",
@@ -2258,7 +2260,7 @@ scale=2          # optional pixel scale multiplier (1–6)</pre>
 ├── Music/              # Audio library (FLAC, DSD, MP3, WAV, OPUS, M4A...)
 ├── radio.txt           # Custom Radio stream list (name + stream URL)
 ├── bg/                 # Custom wallpapers (.jpg, .png — 320×480 recommended)
-├── Fonts/              # Custom fonts (.ttf, .otf — default Nunito-Regular)
+├── Fonts/              # Custom fonts (.ttf, .otf — default Google Noto Sans + CJK)
 ├── Pets/
 │   ├── &lt;pet_name&gt;/     # pet.ini (mode=hd|pixel) + RGBA PNG frames (idle/walk/happy/sleep)
 │   └── bg/             # Static pet room (.png/.jpg) or animated frame folder (+ bg.ini)
@@ -2471,7 +2473,7 @@ const SHOWCASE_ITEMS = [
 		src: "showcase/showcase-about.png",
 		cat: "personal",
 		badge: { vi: "Hệ thống", en: "System Info" },
-		title: { vi: "Thông tin V3 Blade Nii 2.4.2", en: "V3 Blade Nii 2.4.2 System Info" },
+		title: { vi: "Thông tin V3 Blade Nii 2.5.0", en: "V3 Blade Nii 2.5.0 System Info" },
 		desc: {
 			vi: "Logo thương hiệu nổi bật, nhận diện chuẩn phần cứng TempoTec V3 Blaze & Dual AKM AK4493SEQ, theo dõi dung lượng thẻ nhớ trực quan và hỗ trợ cập nhật OTA qua Wi-Fi.",
 			en: "Signature branding banner, accurate TempoTec V3 Blaze & Dual AKM AK4493SEQ detection, live microSD usage bar, and built-in Wi-Fi OTA update support.",

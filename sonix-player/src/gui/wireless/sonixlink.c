@@ -17,7 +17,9 @@
 #include "lvgl/lvgl.h"
 
 #include "src/gui/fonts/fonts.h"
+#include "src/gui/shell/glassbg.h"
 #include "src/gui/shell/gui.h"
+#include "src/gui/shell/homescreen.h"
 #include "src/gui/shell/icons.h"
 #include "src/gui/library/medialist.h"
 #include "src/gui/library/playlistpage.h"
@@ -781,6 +783,24 @@ static void apply_command(const sonixlink_command_t *cmd) {
 			config_set_bool("library", "browse_covers", val != 0);
 		} else if (strcmp(key, "browse_grid") == 0) {
 			config_set_bool("library", "browse_grid", val != 0);
+		} else if (strcmp(key, "ui_font") == 0) {
+			fonts_rescan_card();
+			if (cmd->path[0] && fonts_set_face(cmd->path)) {
+				config_set("ui", "font", cmd->path);
+			}
+		} else if (strcmp(key, "clock_font") == 0) {
+			fonts_rescan_card();
+			if (fonts_set_section_face(FONT_SECTION_CLOCK, cmd->path)) {
+				config_set("ui", "clock_font", cmd->path);
+			}
+		} else if (strcmp(key, "wallpaper") == 0) {
+			if (!cmd->path[0]) {
+				glassbg_reset();
+			} else {
+				(void)glassbg_apply_rel_path(cmd->path);
+			}
+		} else if (strcmp(key, "homescreen_reload") == 0) {
+			homescreen_reload_settings();
 		}
 		config_save();
 		break;
@@ -1235,11 +1255,21 @@ static void bluetooth_row_cb(lv_event_t *e) {
 	switch_screen(btsettings_screen);
 }
 
+static void restore_webui_cb(lv_event_t *e) {
+	(void)e;
+	if (sonixlink_restore_web_ui()) {
+		toast_success("sonixlink_webui_restored");
+	} else {
+		toast_plain("sonixlink_webui_rom_only");
+	}
+}
+
 // ---------------------------------------------------------------------------
 
 void sonixlink_page_init(gui_config_t *cfg) {
 	sd_root = cfg->sd_root_path;
 	sonixlink_set_card_root(sd_root);
+	sonixlink_set_backlight_range(power_get_min_brightness(), power_get_max_brightness());
 
 	const bool compact = cfg->screen_width < 360;
 
@@ -1247,6 +1277,7 @@ void sonixlink_page_init(gui_config_t *cfg) {
 
 	settingsrow_toggle(container, "sonixlink", &toggle, toggle_changed_cb);
 	settingsrow_toggle(container, "sonixlink_allow_web_control", &allow_control_toggle, allow_control_changed_cb);
+	settingsrow_add(container, "sonixlink_restore_webui", NULL, restore_webui_cb, NULL);
 	if (allow_control_toggle) {
 		if (sonixlink_get_allow_control()) lv_obj_add_state(allow_control_toggle, LV_STATE_CHECKED);
 		else lv_obj_remove_state(allow_control_toggle, LV_STATE_CHECKED);

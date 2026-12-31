@@ -8,6 +8,7 @@
 #include "src/gui/audio/metronomepage.h"
 #include "src/gui/tools/ambientpage.h"
 #include "src/gui/tools/pomodoro.h"
+#include "src/gui/tools/lunarpage.h"
 #include "src/gui/board_profile.h"
 #include "src/gui/calculator/calculator.h"
 #include "src/gui/ebook/ebookpage.h"
@@ -121,6 +122,9 @@ static bool more_tokyo_icon(const char *label, const lv_image_dsc_t **icon, them
 	} else if (strcmp(label, "pomodoro") == 0) {
 		*icon = &icon_calculator;
 		*tone = THEME_SEMANTIC_RED;
+	} else if (strcmp(label, "lunar_calendar") == 0) {
+		*icon = &icon_notes;
+		*tone = THEME_SEMANTIC_RED;
 	} else if (strcmp(label, "pet") == 0) {
 		*icon = &icon_pet;
 		*tone = THEME_SEMANTIC_PURPLE;
@@ -210,6 +214,7 @@ static const grid_entry_t MORE_ENTRIES[] = {
 	{"metronome", &icon_menu_dac, &metronomepage_screen, NULL},
 	{"ambient", &icon_menu_dac, &ambientpage_screen, NULL},
 	{"pomodoro", &icon_menu_calculator, &pomodoro_screen, NULL},
+	{"lunar_calendar", &icon_menu_notes, &lunarpage_screen, NULL},
 	// An action: the artwork is read from the resource tree on the way in.
 	{"flappy_bird", &icon_menu_flappy_bird, NULL, flappybird_open},
 	// The three games take the same route as Flappy Bird: an action rather than
@@ -273,6 +278,7 @@ static const char *more_addon_of(const char *label) {
 	if (strcmp(label, "metronome") == 0) return "metronome";
 	if (strcmp(label, "ambient") == 0) return "ambient";
 	if (strcmp(label, "pomodoro") == 0) return "pomodoro";
+	if (strcmp(label, "lunar_calendar") == 0) return "lunar";
 	if (strcmp(label, "pet") == 0) return "pet";
 	return NULL;
 }

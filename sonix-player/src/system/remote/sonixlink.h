@@ -243,6 +243,16 @@ void sonixlink_set_db_path(const char *path);
 // The card's root: the only tree /api/browse may list. Called once at startup.
 void sonixlink_set_card_root(const char *path);
 
+// Backlight range used to compute accurate brightness_pct in /api/settings.
+void sonixlink_set_backlight_range(long min_val, long max_val);
+
+// Force-restores the built-in ROM WebUI files to <SD>/SonixLink/ (returns true
+// if index.html was written to the SD card).
+bool sonixlink_restore_web_ui(void);
+
+// Returns true when WebUI is currently served from a valid copy on the SD card.
+bool sonixlink_webui_is_sd(void);
+
 // Where the thumbnail cache lives -- the same file the player fills while its
 // own lists are drawn (see src/gui/cover.c). It is sent to the phone as it
 // stands: the pictures are already decoded and scaled, and the key is worked

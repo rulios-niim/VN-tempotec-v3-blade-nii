@@ -2,12 +2,12 @@
 
 <img src="docs/assets/v3-blade-nii-logo.png" alt="V3 Blade Nii" width="420" />
 
-# V3 Blade Nii 2.4.2
+# V3 Blade Nii 2.5.0
 
 **Custom Open-Source Firmware dành riêng cho TempoTec V3 Blaze**  
 *(3.2" `320×480` LCD · Dual AK4493SEQ · Ingenic X1600E MIPS32r2 · 64 MB RAM)*
 
-[![Version](https://img.shields.io/badge/version-2.4.2-ffb000?style=flat-square)](https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases)
+[![Version](https://img.shields.io/badge/version-2.5.0-ffb000?style=flat-square)](https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases)
 [![Device](https://img.shields.io/badge/ONLY%20FOR-TempoTec%20V3%20Blaze-ef4444?style=flat-square)](https://www.tempotec.net/products/tempotec-v3-blaze)
 [![UI](https://img.shields.io/badge/UI-LVGL%209.6-3584e4?style=flat-square)](https://lvgl.io/)
 [![License](https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square)](LICENSE)
@@ -20,7 +20,7 @@
 
 ---
 
-> **English below:** **V3 Blade Nii 2.4.2** is a personal GPL-3.0 firmware fork of [Sonix Player](https://github.com/Jepl4r/sonix-player) built, tested, and verified **EXCLUSIVELY for the TempoTec V3 Blaze (`V3_ANALOG_2025`, `320×480`, Dual AK4493SEQ)**. **Do not flash onto TempoTec V1, standard V3, or any other model.** No stock firmware `.upt` or proprietary Tidal/Qobuz keys are distributed in this repo. Always keep a full stock backup before flashing. **[Read the full English README below ↓](#english-version)**
+> **English below:** **V3 Blade Nii 2.5.0** is a personal GPL-3.0 firmware fork of [Sonix Player](https://github.com/Jepl4r/sonix-player) built, tested, and verified **EXCLUSIVELY for the TempoTec V3 Blaze (`V3_ANALOG_2025`, `320×480`, Dual AK4493SEQ)**. **Do not flash onto TempoTec V1, standard V3, or any other model.** No stock firmware `.upt` or proprietary Tidal/Qobuz keys are distributed in this repo. Always keep a full stock backup before flashing. **[Read the full English README below ↓](#english-version)**
 
 ---
 
@@ -41,7 +41,7 @@
 
 ## 📸 Hình ảnh thực tế (Showcase)
 
-*Toàn bộ **11 ảnh chụp màn hình 320×480** trực tiếp trên **TempoTec V3 Blaze** chạy **V3 Blade Nii 2.4.2** — khai thác trọn vẹn màn hình 3.2" và cụm DAC kép AK4493SEQ, kết hợp giải trí đa năng từ nhạc trực tuyến đến game cổ điển & thú cưng ảo.*
+*Toàn bộ **11 ảnh chụp màn hình 320×480** trực tiếp trên **TempoTec V3 Blaze** chạy **V3 Blade Nii 2.5.0** — khai thác trọn vẹn màn hình 3.2" và cụm DAC kép AK4493SEQ, kết hợp giải trí đa năng từ nhạc trực tuyến đến game cổ điển & thú cưng ảo.*
 
 ### 🎧 Trình phát nhạc, Giao diện & Âm thanh Hi-Res
 
@@ -86,7 +86,7 @@
     </td>
     <td align="center" width="33%">
       <img src="tools/v1-emulator/public/showcase/showcase-about.png" width="210" alt="System Info V3 Blade Nii" /><br />
-      <strong>Thông tin V3 Blade Nii 2.4.2</strong><br />
+      <strong>Thông tin V3 Blade Nii 2.5.0</strong><br />
       <sub>Logo thương hiệu nổi bật, nhận diện chuẩn TempoTec V3 Blaze · Dual AKM AK4493SEQ, thanh dung lượng microSD &amp; cập nhật OTA.</sub>
     </td>
   </tr>
@@ -151,14 +151,21 @@
 - **Trung tâm điều khiển thiết kế lại cho màn 3.2"**:
   - **3 nút mỗi trang** (6 trang, tối đa 18 slot) kèm **tên nút bên dưới tự động cuộn ngang lặp lại** nếu dài.
   - **Thẻ Hệ thống, Nguồn phát & Chạy ngầm / Nguồn nhiệt** (thay cho mini-player cũ): theo dõi **RAM**, **bộ nhớ microSD**, **nguồn nhạc đang phát**, và danh sách các tiến trình đang chạy ngầm (**Wi-Fi, Bluetooth, SonixLink, Truyền tệp, AirPlay, DLNA, Bộ thu BT, High Gain**) — chạm để tắt nhanh ngay tại chỗ hoặc nhấn giữ để mở trang cài đặt.
-- **Tùy biến một tay & màn hình khóa**: cấu hình hướng vuốt mở Player/Điều khiển (mặc định vuốt trên xuống mở EQ chi tiết), xoay màn hình `0° / 90° / 180° / 270°`, Analog VU Meter / Spectrum Visualizer, ảnh bìa dự phòng.
-- **Phông chữ tách ra thẻ nhớ**: mặc định `Nunito-Regular`, hỗ trợ quét thêm phông chữ từ `/Fonts/`.
+- **Tùy biến một tay & màn hình chính / khóa**: cấu hình hướng vuốt mở Player/Điều khiển (mặc định vuốt trên xuống mở EQ chi tiết), xoay màn hình `0° / 90° / 180° / 270°`, căn lề đồng hồ (Trái/Giữa/Phải), hiển thị giây (`HH:MM:SS`), hiển thị **Âm lịch Việt Nam**, thêm **dòng chữ ký / thông tin cá nhân**, Analog VU Meter / Spectrum Visualizer, ảnh bìa dự phòng.
+- **Bộ 7 ảnh nền mặc định & Bộ sưu tập vuốt xem trước**: 7 ảnh nền `320×480` đóng gói sẵn, tự chép 1 lần vào `/bg/` trên thẻ nhớ (xóa thoải mái), giao diện chọn ảnh nền dạng vuốt trái/phải xem trước mượt mà kèm áp dụng, cắt ảnh và xóa.
+- **Plugin Âm lịch Việt Nam (Ho Ngoc Duc UTC+7)**: lịch âm tháng/ngày đầy đủ, Can Chi năm/tháng/ngày, nổi bật **Giao thừa → Mùng 3 Tết** nền đỏ chữ vàng cùng các ngày lễ Việt Nam, hỗ trợ đa ngôn ngữ và đồng bộ ra màn hình chính.
+- **Phông chữ mặc định Google Noto Sans + Pixel (VT323) & Viết tay tích hợp sẵn trong ROM**: tự động fallback Trung (MiSans CJK), Nhật, Hàn, Thái, Ả Rập dù chọn giao diện Tiếng Việt hay ngôn ngữ khác; phông đồng hồ Pixel và Viết tay hoạt động cả khi thẻ nhớ trống/không gắn thẻ.
 
 ### 🌐 Streaming & SonixLink Web Control Hub
 - **Dịch vụ trực tuyến** (theo thứ tự): **SoundCloud**, **YouTube Music**, **Qobuz**, **Tidal**, **Jellyfin**, **Subsonic / Navidrome**, **Podcasts**, **Radio**.
 - **YouTube Music**: nạp cookie nhanh qua trình duyệt máy tính (`cookies.txt` hoặc chuỗi `Cookie:`), kiểm tra phiên thực tế, nút Hủy khi tải lâu, hỗ trợ client `ANDROID_VR` & tùy chọn LAN Relay có mật khẩu bảo vệ.
 - **SonixLink Web UI** (`http://<IP-V3>:7800`, lưu tại `/SonixLink/` trên thẻ nhớ):
   - Hiển thị IP & mã QR ngay trên V3, tương thích Safari iPhone (*Add to Home Screen*).
+  - **Giao diện Đang phát đồng bộ 13 Player Themes & Ảnh bìa bài hát**: tự lấy ảnh bìa nhúng (`/api/art` với nền mờ ambient) và đồng bộ trực tiếp cả 13 kiểu giao diện trình phát (gồm Vinyl/CD/Aura xoay đĩa, Aura Sáng/Tối).
+  - **Quản lý Phông chữ, Ảnh nền & Màn hình chính**: tải lên `.ttf/.otf` và chọn phông giao diện / đồng hồ trực tiếp, xem lưới thumbnail ảnh nền `/bg/` (tải lên/áp dụng/xóa), chỉnh căn lề đồng hồ, hiển thị giây, Âm lịch & dòng chữ ký cá nhân.
+  - **Responsive Desktop/Mobile, đa ngôn ngữ & đồng bộ phông máy**: tự đổi giao diện thanh bên (PC) / thanh dưới (điện thoại), hỗ trợ VI/EN tự đồng bộ từ thiết bị và nạp trực tiếp phông chữ đang dùng (`/api/font/active`).
+  - **Bảo vệ trong Firmware ROM + khôi phục 1 chạm**: nếu lỡ xóa `/SonixLink/` hoặc xóa trắng thẻ nhớ, máy vẫn tự phục vụ WebUI từ ROM và có nút **Khôi phục WebUI từ FW** ngay trên máy & trên WebUI.
+  - **Bộ lọc Thư viện & Lối tắt thư mục nhanh**: lọc theo *Nhạc & Sách* (mặc định), *Chỉ âm thanh*, *Chỉ ảnh*, *Sách / Ebook*, *Phông chữ*, *Khác / Game*, *Tất cả*, kèm nút nhảy nhanh tới `Music`, `Games`, `Games/GBA`, `Fonts`, `bg`, `Pets`, `Ebook` (hỗ trợ tải tệp tới `8 MB`).
   - Điều khiển trực tiếp **DAC Gain, bộ lọc số (Digital Filter), bù âm lượng DSD (DSD Gain)**, **xoay màn hình, vị trí đồng hồ, % pin, màn hình chờ** đồng bộ tức thì lên V3, quản lý **MSEB / EQ 10 dải / DSP**, Plugin, tệp, nhật ký và **trích xuất khóa Tidal/Qobuz ngoại tuyến 1 chạm** từ thẻ microSD.
   - **Bảo mật nhiều lớp cho Wi-Fi công cộng**: công tắc **Cho phép điều khiển qua Web** (mặc định TẮT — chỉ xem), mã ghép nối 6 ký tự ngẫu nhiên mỗi lần bật, tự khóa 60 giây nếu sai 5 lần (`429`).
 
@@ -312,8 +319,8 @@ Vì lý do bản quyền, V3 Blade Nii **không phát tán khóa độc quyền*
 - **Radio tùy chỉnh**: tạo file `/radio.txt` trên gốc thẻ nhớ (mỗi dòng gồm tên đài & URL stream).
 - **Sách nói (Audiobooks)**: chép thư mục sách nói (MP3/M4B/M4A…) vào thẻ nhớ rồi vào *Sách nói → Quét thư viện*.
 - **EPUB**: chép `.epub` vào `/Books/`.
-- **Ảnh nền**: chép ảnh `320×480` vào `/bg/` (có xem trước ảnh trong *Cài đặt → Giao diện*).
-- **Phông chữ**: chép `.ttf`/`.otf` vào `/Fonts/` rồi bấm *Quét lại phông chữ* (mặc định `Nunito-Regular`).
+- **Ảnh nền**: sẵn 7 ảnh nền `320×480` tự chép vào `/bg/` (xóa thoải mái), vuốt trái/phải xem trước trong *Cài đặt → Ảnh nền* hoặc tải lên qua SonixLink Web UI.
+- **Phông chữ**: mặc định **Google Noto Sans** (kèm fallback Trung/Nhật/Hàn/Thái/Ả Rập); chép `.ttf`/`.otf` vào `/Fonts/` hoặc tải lên qua SonixLink Web UI.
 - **PEQ & Theme**: chép file APO `.txt` vào `/PEQ/` và theme/icon vào `/Themes/`.
 
 ---
@@ -377,7 +384,7 @@ Phát hành theo giấy phép **[GPL-3.0](LICENSE)** giống như dự án gốc
 
 ## 🌐 English Version
 
-> **V3 Blade Nii 2.4.2** — Custom Open-Source Firmware exclusively for **TempoTec V3 Blaze**  
+> **V3 Blade Nii 2.5.0** — Custom Open-Source Firmware exclusively for **TempoTec V3 Blaze**  
 > *(3.2" `320×480` LCD · Dual AK4493SEQ · Ingenic X1600E MIPS32r2 · 64 MB RAM)*
 
 [Warnings & Disclaimer](#en-warnings) · [Showcase](#en-showcase) · [Features](#en-features) · [Stock Firmware](#en-stock) · [Install & OTA](#en-install) · [Build on Ubuntu](#en-build) · [Usage Guides](#en-guides) · [microSD Layout](#en-sd) · [Credits & License](#en-credits)
@@ -405,7 +412,7 @@ Phát hành theo giấy phép **[GPL-3.0](LICENSE)** giống như dự án gốc
 
 ### 📸 Real Device Showcase
 
-*All **11 real 320×480 screenshots** captured directly on **TempoTec V3 Blaze** running **V3 Blade Nii 2.4.2** — unlocking the full potential of the 3.2" display and Dual AK4493SEQ DAC, paired with streaming, retro emulators, and virtual pets.*
+*All **11 real 320×480 screenshots** captured directly on **TempoTec V3 Blaze** running **V3 Blade Nii 2.5.0** — unlocking the full potential of the 3.2" display and Dual AK4493SEQ DAC, paired with streaming, retro emulators, and virtual pets.*
 
 #### 🎧 Player Themes, Lock Screen & Hi-Res Audio
 
@@ -450,7 +457,7 @@ Phát hành theo giấy phép **[GPL-3.0](LICENSE)** giống như dự án gốc
     </td>
     <td align="center" width="33%">
       <img src="tools/v1-emulator/public/showcase/showcase-about.png" width="210" alt="System Info V3 Blade Nii" /><br />
-      <strong>V3 Blade Nii 2.4.2 About Page</strong><br />
+      <strong>V3 Blade Nii 2.5.0 About Page</strong><br />
       <sub>Bold branding banner, accurate TempoTec V3 Blaze &amp; Dual AKM AK4493SEQ info, microSD usage bar &amp; Wi-Fi OTA updates.</sub>
     </td>
   </tr>
@@ -517,14 +524,20 @@ Phát hành theo giấy phép **[GPL-3.0](LICENSE)** giống như dự án gốc
 - **Redesigned Control Centre for 3.2" Display**:
   - **3 buttons per page** (6 pages, up to 18 slots) with **auto-scrolling looping labels** underneath long names.
   - **System, Active Source & Background / Heat Card** (replaces old mini-player): live **RAM**, **microSD storage**, **active playback source**, and running background services (**Wi-Fi, Bluetooth, SonixLink, File Transfer, AirPlay, DLNA, BT Receiver, High Gain**) — tap to turn off immediately or long-press to open its settings page.
-- **One-hand & Lock Screen customization**: configurable swipe gestures (defaults to swipe-down for detailed EQ), `0° / 90° / 180° / 270°` screen rotation, Analog VU Meter / Spectrum Visualizer, fallback cover art.
-- **External microSD fonts**: defaults to `Nunito-Regular`, with rescan support for custom fonts in `/Fonts/`.
+- **One-hand, Home Screen & Lock Screen customization**: configurable swipe gestures (defaults to swipe-down for detailed EQ), `0° / 90° / 180° / 270°` screen rotation, clock alignment (Left/Center/Right), seconds display (`HH:MM:SS`), **Vietnamese Lunar date**, **custom signature / owner note**, Analog VU Meter / Spectrum Visualizer, fallback cover art.
+- **7 Built-in Wallpapers & Swipe Preview Gallery**: 7 crisp `320×480` wallpapers auto-seeded once to microSD `/bg/` (user-deletable), paired with a swipeable preview gallery supporting Apply, Crop & Delete.
+- **Vietnamese Lunar Calendar Plugin (Ho Ngoc Duc UTC+7)**: full lunar grid with Can Chi, red/gold highlight for Tet (Eve → Day 3) and Vietnamese holidays, fully localized across all 13 languages and synced to the Home Screen.
+- **Built-in Google Noto Sans + Pixel (VT323) & Handwritten Clock Fonts**: unconditional multi-script fallback (MiSans CJK, Korean, Thai, Arabic) for track titles regardless of UI language, plus built-in Pixel & Handwritten clock fonts that work even on a blank or missing microSD card.
 
 #### 🌐 Streaming & SonixLink Web Control Hub
 - **8 Online Services** (in order): **SoundCloud**, **YouTube Music**, **Qobuz**, **Tidal**, **Jellyfin**, **Subsonic / Navidrome**, **Podcasts**, **Radio**.
 - **YouTube Music**: quick desktop cookie import (`cookies.txt` or `Cookie:` header), live session verification, Cancel button for slow loads, `ANDROID_VR` client support & optional password-protected LAN Relay.
 - **SonixLink Web UI** (`http://<V3-IP>:7800`, stored in `/SonixLink/` on microSD):
   - Displays IP address & QR code on the V3, optimized for iPhone Safari (*Add to Home Screen* PWA).
+  - **Now Playing Cover Art & Live 13 Player Theme Sync**: loads embedded album art (`/api/art` with blurred ambient background) and mirrors all 13 Player layouts (including spinning Vinyl/CD/Aura & Aura Light/Dark).
+  - **Font, Wallpaper & Home Screen Managers**: upload `.ttf/.otf` fonts & switch UI/clock font live, visual `/bg/` wallpaper thumbnail grid (upload/apply/delete), and Home Screen align/seconds/lunar/signature controls.
+  - **Responsive Desktop/Mobile, Multi-Language & ROM-Protected**: sidebar layout on desktop, bottom bar on phone, VI/EN auto-sync + device active font (`/api/font/active`), automatic ROM fallback when `/SonixLink/` or the SD card is wiped, and one-tap **Restore WebUI from FW**.
+  - **Library Category Filters & Quick-Jump Shortcuts**: filter by *Media* (default), *Audio*, *Images*, *Books*, *Fonts*, *Other / Games*, *All*, plus 1-tap shortcuts to `Music`, `Games`, `Games/GBA`, `Fonts`, `bg`, `Pets`, `Ebook` (`8 MB` upload limit).
   - Live controls for **DAC Gain, Digital Filter, DSD Gain**, **screen rotation, clock position, battery %, screensaver** applied instantly on the V3, plus **MSEB / 10-band EQ / DSP**, plugins, files, logs, and **one-click offline Tidal/Qobuz key extraction** from microSD.
   - **Multi-layer public Wi-Fi security**: **Allow Web Control** toggle (defaults OFF — read-only mode), random 6-character pairing PIN regenerated every launch, automatic 60-second lockout after 5 wrong attempts (`429`).
 
@@ -686,8 +699,8 @@ For copyright reasons, V3 Blade Nii **does not ship proprietary HiBy keys** and 
 - **Custom Radio**: create `/radio.txt` at the root of your microSD card (station name & stream URL per line).
 - **Audiobooks**: copy audiobook folders (MP3/M4B/M4A...) onto the card and open *Audiobooks → Scan library*.
 - **EPUB**: copy `.epub` files into `/Books/`.
-- **Wallpapers**: copy `320×480` images into `/bg/` (previewable in *Settings → Appearance*).
-- **Fonts**: copy `.ttf`/`.otf` fonts into `/Fonts/` and tap *Rescan fonts* (default is `Nunito-Regular`).
+- **Wallpapers**: 7 built-in `320×480` wallpapers auto-seeded to `/bg/` (user-deletable); swipe left/right to preview on device or upload via SonixLink Web UI.
+- **Fonts**: defaults to **Google Noto Sans** (with CJK/KR/TH/AR fallback); copy `.ttf`/`.otf` fonts into `/Fonts/` or upload via SonixLink Web UI.
 - **PEQ & Themes**: copy APO `.txt` files into `/PEQ/` and custom themes/icons into `/Themes/`.
 
 ---

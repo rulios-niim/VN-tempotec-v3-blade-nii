@@ -31,4 +31,7 @@ void homescreen_notify_player_layout(void);
 // Drop borrowed cover image pointer before player.c frees it.
 void homescreen_notify_cover_release(void);
 
+// Reload Home Screen config from disk and repaint live (called by SonixLink).
+void homescreen_reload_settings(void);
+
 #endif /* HOMESCREEN_H */

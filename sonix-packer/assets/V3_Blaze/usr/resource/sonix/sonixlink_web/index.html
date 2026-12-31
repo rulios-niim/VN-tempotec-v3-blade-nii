@@ -21,115 +21,138 @@
       <span id="dev-name">V3 Blade Nii</span>
     </div>
     <div class="top-meta">
-      <button class="top-chip auth-chip viewonly" id="btn-auth-pill" type="button" title="Trạng thái bảo mật Web UI">Chỉ xem</button>
+      <button class="top-chip" id="btn-lang-pill" type="button" title="Language / Ngôn ngữ">VI</button>
+      <button class="top-chip auth-chip viewonly" id="btn-auth-pill" type="button" data-i18n="auth_viewonly" data-i18n-title="auth_pill_title" title="Trạng thái bảo mật Web UI">Chỉ xem</button>
       <button class="top-chip" id="btn-jump-yt" type="button">YT Music</button>
       <span id="battery-txt">--%</span>
     </div>
   </header>
 
-  <div class="banner hidden" id="offline-banner">Đang kết nối lại tới V3 Blade Nii...</div>
-  <div class="viewonly-banner hidden" id="viewonly-banner">Chế độ chỉ xem — Điều khiển từ xa đang tắt trên V3 Blade Nii (bật trong SonixLink trên máy nếu cần).</div>
+  <div class="banner hidden" id="offline-banner" data-i18n="offline_banner">Đang kết nối lại tới V3 Blade Nii...</div>
+  <div class="viewonly-banner hidden" id="viewonly-banner" data-i18n="viewonly_banner">Chế độ chỉ xem — Điều khiển từ xa đang tắt trên V3 Blade Nii (bật trong SonixLink trên máy nếu cần).</div>
 
   <main class="views">
-    <!-- TAB 1: ĐANG PHÁT -->
+    <!-- TAB 1: NOW PLAYING -->
     <section class="view active" id="view-now">
       <div class="now-shell">
-        <div class="art-wrap">
-          <div class="art-frame">
-            <img id="cover-img" alt="Ảnh bìa" class="hidden">
-            <div id="cover-fallback" class="cover-fallback">
-              <svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.4">
-                <path d="M9 18V5l12-2v13"/>
-                <circle cx="6" cy="18" r="3"/>
-                <circle cx="18" cy="16" r="3"/>
-              </svg>
+        <div class="now-left">
+          <div class="art-wrap">
+            <div class="art-frame">
+              <img id="cover-img" alt="Cover" class="hidden">
+              <div id="cover-fallback" class="cover-fallback">
+                <svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M9 18V5l12-2v13"/>
+                  <circle cx="6" cy="18" r="3"/>
+                  <circle cx="18" cy="16" r="3"/>
+                </svg>
+              </div>
+            </div>
+            <div class="format-pill" id="format-pill" data-i18n="fmt_idle">CHỜ</div>
+          </div>
+        </div>
+
+        <div class="now-right">
+          <div class="track-meta">
+            <div class="track-title" id="track-title" data-i18n="no_track_title">Chưa phát nhạc</div>
+            <div class="track-artist" id="track-artist" data-i18n="no_track_artist">Chọn bài trên V3 Blade Nii hoặc tab Thư viện</div>
+            <div class="track-album" id="track-album"></div>
+          </div>
+
+          <div class="seek-box mut-ctrl">
+            <input type="range" id="seek-slider" min="0" max="100" value="0" step="1" aria-label="Seek">
+            <div class="clocks">
+              <span id="pos-txt">0:00</span>
+              <span id="queue-pos-txt"></span>
+              <span id="dur-txt">0:00</span>
             </div>
           </div>
-          <div class="format-pill" id="format-pill">CHỜ</div>
-        </div>
 
-        <div class="track-meta">
-          <div class="track-title" id="track-title">Chưa phát nhạc</div>
-          <div class="track-artist" id="track-artist">Chọn bài trên V3 Blade Nii hoặc tab Thư viện</div>
-          <div class="track-album" id="track-album"></div>
-        </div>
-
-        <div class="seek-box mut-ctrl">
-          <input type="range" id="seek-slider" min="0" max="100" value="0" step="1" aria-label="Tua nhạc">
-          <div class="clocks">
-            <span id="pos-txt">0:00</span>
-            <span id="queue-pos-txt"></span>
-            <span id="dur-txt">0:00</span>
+          <div class="transport mut-ctrl">
+            <button class="icon-btn" id="btn-mode" data-i18n-title="play_mode" title="Chế độ phát">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btn-prev" data-i18n-title="prev_track" title="Bài trước">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+                <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+              </svg>
+            </button>
+            <button class="play-btn" id="btn-play" data-i18n-title="play_pause" title="Phát / Tạm dừng">
+              <svg id="play-svg" viewBox="0 0 24 24" width="32" height="32" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btn-next" data-i18n-title="next_track" title="Bài tiếp">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+                <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btn-fav" data-i18n-title="favourite" title="Yêu thích">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+            </button>
           </div>
-        </div>
 
-        <div class="transport mut-ctrl">
-          <button class="icon-btn" id="btn-mode" aria-label="Chế độ phát" title="Chế độ phát">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
-              <polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
-            </svg>
-          </button>
-          <button class="icon-btn" id="btn-prev" aria-label="Bài trước">
-            <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
-              <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
-            </svg>
-          </button>
-          <button class="play-btn" id="btn-play" aria-label="Phát hoặc tạm dừng">
-            <svg id="play-svg" viewBox="0 0 24 24" width="32" height="32" fill="currentColor">
-              <path d="M8 5v14l11-7z"/>
-            </svg>
-          </button>
-          <button class="icon-btn" id="btn-next" aria-label="Bài tiếp">
-            <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
-              <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
-            </svg>
-          </button>
-          <button class="icon-btn" id="btn-fav" aria-label="Yêu thích">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-            </svg>
-          </button>
-        </div>
+          <div class="vol-box mut-ctrl">
+            <button class="vol-step" id="btn-vol-down" type="button" aria-label="Volume down">-</button>
+            <input type="range" id="vol-slider" min="0" max="100" value="50" aria-label="Volume">
+            <button class="vol-step" id="btn-vol-up" type="button" aria-label="Volume up">+</button>
+            <span class="vol-val" id="vol-txt">50</span>
+          </div>
 
-        <div class="vol-box mut-ctrl">
-          <button class="vol-step" id="btn-vol-down" aria-label="Giảm âm lượng">-</button>
-          <input type="range" id="vol-slider" min="0" max="100" value="50" aria-label="Âm lượng">
-          <button class="vol-step" id="btn-vol-up" aria-label="Tăng âm lượng">+</button>
-          <span class="vol-val" id="vol-txt">50</span>
-        </div>
-
-        <div class="mode-grid center mut-ctrl" id="mode-grid">
-          <button class="mode-pill" data-mode="normal">Tuần tự</button>
-          <button class="mode-pill" data-mode="repeat_all">Lặp tất cả</button>
-          <button class="mode-pill" data-mode="repeat_one">Lặp 1 bài</button>
-          <button class="mode-pill" data-mode="shuffle">Ngẫu nhiên</button>
-          <button class="mode-pill" data-mode="shuffle_repeat">Vô tận</button>
+          <div class="mode-grid center mut-ctrl" id="mode-grid">
+            <button class="mode-pill" data-mode="normal" data-i18n="mode_normal">Tuần tự</button>
+            <button class="mode-pill" data-mode="repeat_all" data-i18n="mode_repeat_all">Lặp tất cả</button>
+            <button class="mode-pill" data-mode="repeat_one" data-i18n="mode_repeat_one">Lặp 1 bài</button>
+            <button class="mode-pill" data-mode="shuffle" data-i18n="mode_shuffle">Ngẫu nhiên</button>
+            <button class="mode-pill" data-mode="shuffle_repeat" data-i18n="mode_shuffle_repeat">Vô tận</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: THƯ VIỆN & TỆP -->
+    <!-- TAB 2: LIBRARY & FILES -->
     <section class="view" id="view-lib">
       <div class="panel-shell">
         <div class="subtabs scroll-x">
-          <button class="subtab active" data-ltab="files">Tệp</button>
-          <button class="subtab" data-ltab="queue">Hàng đợi</button>
-          <button class="subtab" data-ltab="history">Lịch sử</button>
-          <button class="subtab" data-ltab="favs">Yêu thích</button>
-          <button class="subtab" data-ltab="playlists">Playlist</button>
+          <button class="subtab active" data-ltab="files" data-i18n="ltab_files">Tệp</button>
+          <button class="subtab" data-ltab="queue" data-i18n="ltab_queue">Hàng đợi</button>
+          <button class="subtab" data-ltab="history" data-i18n="ltab_history">Lịch sử</button>
+          <button class="subtab" data-ltab="favs" data-i18n="ltab_favs">Yêu thích</button>
+          <button class="subtab" data-ltab="playlists" data-i18n="ltab_playlists">Playlist</button>
         </div>
 
         <div id="pane-files">
-          <div class="toolbar">
-            <input type="search" class="field" id="file-search" placeholder="Tìm nhanh trong thư mục...">
-            <label class="mini-btn accent-lite mut-ctrl" for="file-upload" title="Tải tệp lên thẻ nhớ (tối đa 4MB)">+ Tải lên</label>
+          <div class="quick-dirs scroll-x" id="quick-dirs">
+            <button class="mini-btn" type="button" data-qdir="Music" data-i18n="qdir_music">🎵 Nhạc</button>
+            <button class="mini-btn" type="button" data-qdir="Games">🎮 Games</button>
+            <button class="mini-btn" type="button" data-qdir="Games/GBA">🕹 GBA</button>
+            <button class="mini-btn" type="button" data-qdir="Fonts" data-i18n="qdir_fonts">🔤 Phông chữ</button>
+            <button class="mini-btn" type="button" data-qdir="bg" data-i18n="qdir_bg">🖼 Ảnh nền</button>
+            <button class="mini-btn" type="button" data-qdir="Pets" data-i18n="qdir_pets">🐾 Thú cưng</button>
+            <button class="mini-btn" type="button" data-qdir="Ebook" data-i18n="qdir_ebook">📚 Sách</button>
+          </div>
+          <div class="filter-pills scroll-x" id="file-filters">
+            <button class="filter-pill active" type="button" data-filter="media" data-i18n="flt_media">Nhạc &amp; Sách</button>
+            <button class="filter-pill" type="button" data-filter="audio" data-i18n="flt_audio">Chỉ âm thanh</button>
+            <button class="filter-pill" type="button" data-filter="image" data-i18n="flt_image">Chỉ ảnh</button>
+            <button class="filter-pill" type="button" data-filter="book" data-i18n="flt_book">Sách / Ebook</button>
+            <button class="filter-pill" type="button" data-filter="font" data-i18n="flt_font">Phông chữ</button>
+            <button class="filter-pill" type="button" data-filter="other" data-i18n="flt_other">Khác / Game</button>
+            <button class="filter-pill" type="button" data-filter="all" data-i18n="flt_all">Tất cả</button>
+          </div>
+          <div class="toolbar wrap">
+            <input type="search" class="field" id="file-search" data-i18n-placeholder="file_search_ph" placeholder="Tìm nhanh trong thư mục...">
+            <label class="mini-btn accent-lite mut-ctrl" for="file-upload" data-i18n="btn_upload" data-i18n-title="upload_hint" title="Tải tệp lên thẻ nhớ (tối đa 8MB)">+ Tải lên</label>
             <input type="file" id="file-upload" hidden>
-            <button class="mini-btn mut-ctrl" id="btn-mkdir" type="button">+ Thư mục</button>
-            <button class="mini-btn" id="btn-file-refresh" type="button" title="Làm mới">↻</button>
+            <button class="mini-btn mut-ctrl" id="btn-mkdir" type="button" data-i18n="btn_mkdir">+ Thư mục</button>
+            <button class="mini-btn" id="btn-file-refresh" type="button" data-i18n-title="refresh" title="Làm mới">↻</button>
           </div>
           <div class="crumb" id="folder-crumb">
-            <button class="mini-btn hidden" id="btn-folder-up" type="button">&larr; Lên</button>
+            <button class="mini-btn hidden" id="btn-folder-up" type="button" data-i18n="btn_up">&larr; Lên</button>
             <span id="folder-path">/</span>
           </div>
           <div class="list-wrap" id="lib-folders"></div>
@@ -142,30 +165,30 @@
       </div>
     </section>
 
-    <!-- TAB 3: ÂM THANH (KHÓA BẢO MẬT) -->
+    <!-- TAB 3: AUDIO (LOCKED) -->
     <section class="view is-locked" id="view-audio">
       <div class="panel-shell">
         <div class="lock-gate" data-lock-gate="audio"></div>
-        <div class="sensitive-body">
+        <div class="sensitive-body cards-grid">
           <div class="card">
             <div class="card-head">
-              <h3>DAC &amp; Phần cứng (V3 Blaze)</h3>
+              <h3 data-i18n="aud_dac_title">DAC &amp; Phần cứng (V3 Blaze)</h3>
               <span class="chip-muted" id="dac-jack-badge">Dual AK4493SEQ</span>
             </div>
             <div class="form-grid">
               <div class="field-group">
-                <label class="field-label" for="aud-gain">Mức khuếch đại (Gain)</label>
+                <label class="field-label" for="aud-gain" data-i18n="aud_gain_lbl">Mức khuếch đại (Gain)</label>
                 <select class="field" id="aud-gain"></select>
               </div>
               <div class="field-group">
-                <label class="field-label" for="aud-filter">Bộ lọc số (Digital Filter)</label>
+                <label class="field-label" for="aud-filter" data-i18n="aud_filter_lbl">Bộ lọc số (Digital Filter)</label>
                 <select class="field" id="aud-filter"></select>
               </div>
             </div>
             <div class="field-group" style="margin-top:10px">
-              <label class="field-label" for="aud-dsdgain">Bù âm lượng DSD (DSD Gain)</label>
+              <label class="field-label" for="aud-dsdgain" data-i18n="aud_dsd_lbl">Bù âm lượng DSD (DSD Gain)</label>
               <select class="field" id="aud-dsdgain">
-                <option value="0">0 dB (Tắt)</option>
+                <option value="0">0 dB</option>
                 <option value="1">+1 dB</option>
                 <option value="2">+2 dB</option>
                 <option value="3">+3 dB</option>
@@ -175,12 +198,31 @@
               </select>
             </div>
             <div class="toggle-list" style="margin-top:8px">
-              <label class="toggle-row" id="row-aud-nos"><span>Chế độ NOS (Không lấy mẫu dư)</span><input type="checkbox" class="sw" id="aud-nos"></label>
-              <label class="toggle-row" id="row-aud-dre"><span>DRE (Mở rộng dải động)</span><input type="checkbox" class="sw" id="aud-dre"></label>
-              <label class="toggle-row"><span>Ngõ ra Line-Out (cố định mức)</span><input type="checkbox" class="sw" id="aud-lineout"></label>
-              <label class="toggle-row"><span>Giới hạn âm lượng bảo vệ tai</span><input type="checkbox" class="sw" id="aud-vollimit"></label>
-              <label class="toggle-row"><span>Phát liền mạch (Gapless)</span><input type="checkbox" class="sw" id="aud-gapless"></label>
-              <label class="toggle-row"><span>Tự đổi EQ theo cổng ra (Auto-EQ)</span><input type="checkbox" class="sw" id="aud-autoeq"></label>
+              <label class="toggle-row" id="row-aud-nos"><span data-i18n="aud_nos">Chế độ NOS (Không lấy mẫu dư)</span><input type="checkbox" class="sw" id="aud-nos"></label>
+              <label class="toggle-row" id="row-aud-dre"><span data-i18n="aud_dre">DRE (Mở rộng dải động)</span><input type="checkbox" class="sw" id="aud-dre"></label>
+              <label class="toggle-row"><span data-i18n="aud_lineout">Ngõ ra Line-Out (cố định mức)</span><input type="checkbox" class="sw" id="aud-lineout"></label>
+              <label class="toggle-row"><span data-i18n="aud_vollimit">Giới hạn âm lượng bảo vệ tai</span><input type="checkbox" class="sw" id="aud-vollimit"></label>
+              <label class="toggle-row"><span data-i18n="aud_gapless">Phát liền mạch (Gapless)</span><input type="checkbox" class="sw" id="aud-gapless"></label>
+              <label class="toggle-row"><span data-i18n="aud_autoeq">Tự đổi EQ theo cổng ra (Auto-EQ)</span><input type="checkbox" class="sw" id="aud-autoeq"></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 data-i18n="aud_dsp_title">DSP (Không gian âm thanh)</h3>
+            <div class="toggle-list">
+              <div class="dsp-item">
+                <label class="toggle-row"><span data-i18n="aud_sf">Soundfield (Độ rộng sân khấu)</span><input type="checkbox" class="sw" id="aud-sf-en"></label>
+                <div class="slider-row"><span data-i18n="aud_width">Độ rộng</span><input type="range" id="aud-sf-val" min="0" max="200" step="5"><strong id="aud-sf-txt">1.50x</strong></div>
+              </div>
+              <div class="dsp-item">
+                <label class="toggle-row"><span data-i18n="aud_cf">Crossfeed (Giả lập loa ngoài)</span><input type="checkbox" class="sw" id="aud-cf-en"></label>
+                <div class="slider-row"><span data-i18n="aud_level">Mức độ</span><input type="range" id="aud-cf-val" min="10" max="100" step="5"><strong id="aud-cf-txt">60%</strong></div>
+              </div>
+              <div class="dsp-item">
+                <label class="toggle-row"><span data-i18n="aud_bal">Cân bằng kênh L / R (Balance)</span><input type="checkbox" class="sw" id="aud-bal-en"></label>
+                <div class="slider-row"><span data-i18n="aud_lr">Trái / Phải</span><input type="range" id="aud-bal-val" min="-200" max="200" step="5"><strong id="aud-bal-txt">0.0 dB</strong></div>
+              </div>
+              <label class="toggle-row"><span data-i18n="aud_mono">Âm thanh đơn kênh (Mono)</span><input type="checkbox" class="sw" id="aud-mono-en"></label>
             </div>
           </div>
 
@@ -188,8 +230,8 @@
             <div class="card-head">
               <h3>MSEB (MageSound 8-Ball)</h3>
               <div class="head-actions">
-                <button class="mini-btn" id="btn-mseb-reset" type="button">Đặt lại</button>
-                <input type="checkbox" class="sw" id="aud-mseb-en" aria-label="Bật MSEB">
+                <button class="mini-btn" id="btn-mseb-reset" type="button" data-i18n="btn_reset">Đặt lại</button>
+                <input type="checkbox" class="sw" id="aud-mseb-en" aria-label="MSEB">
               </div>
             </div>
             <div class="slider-stack" id="mseb-sliders"></div>
@@ -197,395 +239,413 @@
 
           <div class="card">
             <div class="card-head">
-              <h3>Equalizer 10 dải</h3>
+              <h3 data-i18n="aud_eq_title">Equalizer 10 dải</h3>
               <div class="head-actions">
-                <button class="mini-btn" id="btn-eq-reset" type="button">Đặt lại</button>
-                <input type="checkbox" class="sw" id="aud-eq-en" aria-label="Bật EQ">
+                <button class="mini-btn" id="btn-eq-reset" type="button" data-i18n="btn_reset">Đặt lại</button>
+                <input type="checkbox" class="sw" id="aud-eq-en" aria-label="EQ">
               </div>
             </div>
             <div class="toolbar">
               <select class="field" id="aud-eq-preset"></select>
-              <button class="mini-btn accent-lite" id="btn-eq-preset" type="button">Áp dụng</button>
+              <button class="mini-btn accent-lite" id="btn-eq-preset" type="button" data-i18n="btn_apply">Áp dụng</button>
             </div>
-            <label class="toggle-row compact"><span>Tự động cân mức (Auto-Level)</span><input type="checkbox" class="sw" id="aud-eq-auto"></label>
+            <label class="toggle-row compact"><span data-i18n="aud_eq_auto">Tự động cân mức (Auto-Level)</span><input type="checkbox" class="sw" id="aud-eq-auto"></label>
             <div class="slider-stack" id="eq-sliders"></div>
-          </div>
-
-          <div class="card">
-            <h3>DSP (Không gian âm thanh)</h3>
-            <div class="toggle-list">
-              <div class="dsp-item">
-                <label class="toggle-row"><span>Soundfield (Độ rộng sân khấu)</span><input type="checkbox" class="sw" id="aud-sf-en"></label>
-                <div class="slider-row"><span>Độ rộng</span><input type="range" id="aud-sf-val" min="0" max="200" step="5"><strong id="aud-sf-txt">1.50x</strong></div>
-              </div>
-              <div class="dsp-item">
-                <label class="toggle-row"><span>Crossfeed (Giả lập loa ngoài)</span><input type="checkbox" class="sw" id="aud-cf-en"></label>
-                <div class="slider-row"><span>Mức độ</span><input type="range" id="aud-cf-val" min="10" max="100" step="5"><strong id="aud-cf-txt">60%</strong></div>
-              </div>
-              <div class="dsp-item">
-                <label class="toggle-row"><span>Cân bằng kênh L / R (Balance)</span><input type="checkbox" class="sw" id="aud-bal-en"></label>
-                <div class="slider-row"><span>Trái / Phải</span><input type="range" id="aud-bal-val" min="-200" max="200" step="5"><strong id="aud-bal-txt">0.0 dB</strong></div>
-              </div>
-              <label class="toggle-row"><span>Âm thanh đơn kênh (Mono)</span><input type="checkbox" class="sw" id="aud-mono-en"></label>
-            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 4: CÀI ĐẶT & ĐIỀU KHIỂN (KHÓA BẢO MẬT) -->
+    <!-- TAB 4: SETTINGS & CONTROL (LOCKED) -->
     <section class="view is-locked" id="view-ctrl">
       <div class="panel-shell">
         <div class="lock-gate" data-lock-gate="ctrl"></div>
-        <div class="sensitive-body">
-          <div class="card">
-            <h3>Hiển thị &amp; Giao diện</h3>
+        <div class="sensitive-body cards-grid">
+          <div class="card card-span-2">
+            <h3 data-i18n="set_disp_title">Hiển thị &amp; Giao diện</h3>
             <div class="slider-row">
-              <span>Độ sáng</span>
+              <span data-i18n="set_bright">Độ sáng</span>
               <input type="range" id="set-brightness" min="0" max="100" step="1">
               <strong id="set-brightness-txt">--%</strong>
             </div>
             <div class="form-grid" style="margin-top:10px">
               <div class="field-group">
-                <label class="field-label" for="set-screenoff">Tự tắt màn hình</label>
+                <label class="field-label" for="set-screenoff" data-i18n="set_screenoff">Tự tắt màn hình</label>
                 <select class="field" id="set-screenoff">
-                  <option value="0">Không bao giờ</option>
-                  <option value="15">15 giây</option>
-                  <option value="30">30 giây</option>
-                  <option value="60">1 phút</option>
-                  <option value="120">2 phút</option>
-                  <option value="300">5 phút</option>
-                  <option value="600">10 phút</option>
+                  <option value="0" data-i18n="opt_never">Không bao giờ</option>
+                  <option value="15">15s</option>
+                  <option value="30">30s</option>
+                  <option value="60">1m</option>
+                  <option value="120">2m</option>
+                  <option value="300">5m</option>
+                  <option value="600">10m</option>
                 </select>
               </div>
               <div class="field-group">
-                <label class="field-label" for="set-autooff">Tự tắt nguồn khi nghỉ</label>
+                <label class="field-label" for="set-autooff" data-i18n="set_autooff">Tự tắt nguồn khi nghỉ</label>
                 <select class="field" id="set-autooff">
-                  <option value="0">Tắt</option>
-                  <option value="5">5 phút</option>
-                  <option value="10">10 phút</option>
-                  <option value="15">15 phút</option>
-                  <option value="30">30 phút</option>
-                  <option value="60">60 phút</option>
+                  <option value="0" data-i18n="opt_off">Tắt</option>
+                  <option value="5">5m</option>
+                  <option value="10">10m</option>
+                  <option value="15">15m</option>
+                  <option value="30">30m</option>
+                  <option value="60">60m</option>
                 </select>
               </div>
               <div class="field-group">
-                <label class="field-label" for="set-theme">Giao diện hệ thống (Theme)</label>
+                <label class="field-label" for="set-theme" data-i18n="set_theme">Giao diện hệ thống (Theme)</label>
                 <select class="field" id="set-theme">
-                  <option value="0">Tối (Dark)</option>
-                  <option value="1">Sáng (Light)</option>
+                  <option value="0">Dark</option>
+                  <option value="1">Light</option>
                   <option value="2">Tokyo Night</option>
-                  <option value="3">Hổ phách trên nền đen (Amber)</option>
-                  <option value="4">OLED Đen tuyệt đối</option>
-                  <option value="5">Trong suốt (Transparent)</option>
+                  <option value="3">Amber on Black</option>
+                  <option value="4">OLED True Black</option>
+                  <option value="5">Transparent</option>
                 </select>
               </div>
               <div class="field-group">
-                <label class="field-label" for="set-layout">Giao diện Player (13 kiểu)</label>
+                <label class="field-label" for="set-layout" data-i18n="set_layout">Giao diện Player (13 kiểu)</label>
                 <select class="field" id="set-layout">
-                  <option value="0">Tiêu chuẩn (Standard)</option>
-                  <option value="1">Sóng nhạc (Waveform)</option>
-                  <option value="2">Studio</option>
-                  <option value="3">Tràn viền (Immersive)</option>
-                  <option value="4">Poster</option>
-                  <option value="5">Album Art Max</option>
-                  <option value="6">Đĩa than (Vinyl)</option>
-                  <option value="7">Nhãn dán (Sticker)</option>
-                  <option value="8">Aura</option>
-                  <option value="9">Halo</option>
-                  <option value="10">CD Wave</option>
-                  <option value="11">Triển lãm (Gallery)</option>
-                  <option value="12">Punch</option>
+                  <option value="0">0 · Standard</option>
+                  <option value="1">1 · Waveform</option>
+                  <option value="2">2 · Studio</option>
+                  <option value="3">3 · Immersive</option>
+                  <option value="4">4 · Poster</option>
+                  <option value="5">5 · Album Art Max</option>
+                  <option value="6">6 · Vinyl</option>
+                  <option value="7">7 · Sticker</option>
+                  <option value="8">8 · Aura</option>
+                  <option value="9">9 · Halo</option>
+                  <option value="10">10 · CD Wave</option>
+                  <option value="11">11 · Gallery</option>
+                  <option value="12">12 · Punch</option>
                 </select>
               </div>
               <div class="field-group">
-                <label class="field-label" for="set-lang">Ngôn ngữ giao diện</label>
+                <label class="field-label" for="set-lang" data-i18n="set_lang">Ngôn ngữ giao diện</label>
                 <select class="field" id="set-lang"></select>
               </div>
               <div class="field-group">
-                <label class="field-label" for="set-rotation">Xoay màn hình</label>
+                <label class="field-label" for="set-rotation" data-i18n="set_rot">Xoay màn hình</label>
                 <select class="field" id="set-rotation">
-                  <option value="0">0&deg; (Mặc định)</option>
-                  <option value="90">90&deg; (Ngang phải)</option>
-                  <option value="180">180&deg; (Lật ngược)</option>
-                  <option value="270">270&deg; (Ngang trái)</option>
+                  <option value="0">0&deg;</option>
+                  <option value="90">90&deg;</option>
+                  <option value="180">180&deg;</option>
+                  <option value="270">270&deg;</option>
                 </select>
               </div>
               <div class="field-group">
-                <label class="field-label" for="set-top-swipe">Thao tác vuốt từ trên xuống</label>
+                <label class="field-label" for="set-top-swipe" data-i18n="set_topswipe">Thao tác vuốt từ trên xuống</label>
                 <select class="field" id="set-top-swipe">
-                  <option value="0">Mở EQ chi tiết (Mặc định)</option>
-                  <option value="1">Mở Cover Flow</option>
-                  <option value="2">Mở Trung tâm điều khiển</option>
-                  <option value="3">Tắt</option>
+                  <option value="0" data-i18n="swipe_eq">EQ chi tiết</option>
+                  <option value="1">Cover Flow</option>
+                  <option value="2" data-i18n="swipe_cc">Trung tâm điều khiển</option>
+                  <option value="3" data-i18n="opt_off">Tắt</option>
                 </select>
               </div>
               <div class="field-group">
-                <label class="field-label" for="set-clock-pos">Vị trí đồng hồ thanh trạng thái</label>
+                <label class="field-label" for="set-clock-pos" data-i18n="set_clockpos">Vị trí đồng hồ thanh trạng thái</label>
                 <select class="field" id="set-clock-pos">
-                  <option value="0">Bên trái</option>
-                  <option value="1">Chính giữa</option>
-                  <option value="2">Bên phải</option>
+                  <option value="0" data-i18n="align_left">Bên trái</option>
+                  <option value="1" data-i18n="align_center">Chính giữa</option>
+                  <option value="2" data-i18n="align_right">Bên phải</option>
                 </select>
               </div>
               <div class="field-group">
-                <label class="field-label" for="set-replaygain">Chuẩn hóa âm lượng (ReplayGain)</label>
+                <label class="field-label" for="set-replaygain" data-i18n="set_rg">Chuẩn hóa âm lượng (ReplayGain)</label>
                 <select class="field" id="set-replaygain">
-                  <option value="0">Tắt</option>
-                  <option value="1">Theo bài (Track)</option>
-                  <option value="2">Theo album (Album)</option>
-                  <option value="3">Theo bài khi trộn (Shuffle)</option>
+                  <option value="0" data-i18n="opt_off">Tắt</option>
+                  <option value="1" data-i18n="rg_track">Theo bài (Track)</option>
+                  <option value="2" data-i18n="rg_album">Theo album (Album)</option>
+                  <option value="3" data-i18n="rg_shuffle">Theo bài khi trộn</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-usb-mode" data-i18n="set_usb">Chế độ USB (Type-C)</label>
+                <select class="field" id="set-usb-mode">
+                  <option value="storage" data-i18n="usb_storage">Bộ nhớ USB (Mass Storage)</option>
+                  <option value="dac">USB DAC</option>
+                  <option value="charge" data-i18n="usb_charge">Chỉ sạc</option>
                 </select>
               </div>
             </div>
 
-            <div class="toggle-list" style="margin-top:8px">
-              <label class="toggle-row"><span>Chế độ Aura Sáng (Light Mode)</span><input type="checkbox" class="sw" id="set-aura-light"></label>
-              <label class="toggle-row" id="row-dtap"><span>Chạm 2 lần để sáng màn hình</span><input type="checkbox" class="sw" id="set-dtap"></label>
-              <label class="toggle-row"><span>Hiện % pin trên thanh trạng thái</span><input type="checkbox" class="sw" id="set-bat-pct"></label>
-              <label class="toggle-row"><span>Bật màn hình chờ / khóa (Screensaver)</span><input type="checkbox" class="sw" id="set-screensaver"></label>
-              <label class="toggle-row"><span>Chuyển bài mượt (Crossfade)</span><input type="checkbox" class="sw" id="set-fade"></label>
-              <label class="toggle-row"><span>Bật lặp đoạn A-B</span><input type="checkbox" class="sw" id="set-ab-loop"></label>
-              <label class="toggle-row"><span>Nhớ bài đang phát khi khởi động</span><input type="checkbox" class="sw" id="set-rem-track"></label>
-              <label class="toggle-row"><span>Nhớ mức âm lượng khi tắt máy</span><input type="checkbox" class="sw" id="set-rem-vol"></label>
-              <label class="toggle-row"><span>Mở thẳng Player khi khởi động</span><input type="checkbox" class="sw" id="set-np-boot"></label>
-              <label class="toggle-row"><span>Hiện ảnh bìa trong Thư viện</span><input type="checkbox" class="sw" id="set-lib-covers"></label>
-              <label class="toggle-row"><span>Dạng lưới trong Thư viện (Grid)</span><input type="checkbox" class="sw" id="set-lib-grid"></label>
-            </div>
-
-            <div class="field-group" style="margin-top:10px">
-              <label class="field-label" for="set-usb-mode">Chế độ USB (khi cắm cáp Type-C)</label>
-              <select class="field" id="set-usb-mode">
-                <option value="storage">Bộ nhớ USB (Mass Storage)</option>
-                <option value="dac">USB DAC (Card âm thanh rời)</option>
-                <option value="charge">Chỉ sạc (Charge Only)</option>
-              </select>
+            <div class="toggle-list two-col-toggles" style="margin-top:8px">
+              <label class="toggle-row"><span data-i18n="tog_aura_light">Chế độ Aura Sáng (Light)</span><input type="checkbox" class="sw" id="set-aura-light"></label>
+              <label class="toggle-row" id="row-dtap"><span data-i18n="tog_dtap">Chạm 2 lần sáng màn hình</span><input type="checkbox" class="sw" id="set-dtap"></label>
+              <label class="toggle-row"><span data-i18n="tog_bat_pct">Hiện % pin trên thanh trạng thái</span><input type="checkbox" class="sw" id="set-bat-pct"></label>
+              <label class="toggle-row"><span data-i18n="tog_screensaver">Màn hình chờ / khóa (Screensaver)</span><input type="checkbox" class="sw" id="set-screensaver"></label>
+              <label class="toggle-row"><span data-i18n="tog_fade">Chuyển bài mượt (Crossfade)</span><input type="checkbox" class="sw" id="set-fade"></label>
+              <label class="toggle-row"><span data-i18n="tog_ab">Lặp đoạn A-B</span><input type="checkbox" class="sw" id="set-ab-loop"></label>
+              <label class="toggle-row"><span data-i18n="tog_rem_track">Nhớ bài khi khởi động</span><input type="checkbox" class="sw" id="set-rem-track"></label>
+              <label class="toggle-row"><span data-i18n="tog_rem_vol">Nhớ âm lượng khi tắt máy</span><input type="checkbox" class="sw" id="set-rem-vol"></label>
+              <label class="toggle-row"><span data-i18n="tog_np_boot">Mở thẳng Player khi boot</span><input type="checkbox" class="sw" id="set-np-boot"></label>
+              <label class="toggle-row"><span data-i18n="tog_lib_covers">Ảnh bìa trong Thư viện</span><input type="checkbox" class="sw" id="set-lib-covers"></label>
+              <label class="toggle-row"><span data-i18n="tog_lib_grid">Dạng lưới trong Thư viện</span><input type="checkbox" class="sw" id="set-lib-grid"></label>
             </div>
 
             <div class="accent-bar">
-              <span class="field-label" style="margin:0">Màu nhấn (Accent)</span>
+              <span class="field-label" style="margin:0" data-i18n="set_accent">Màu nhấn (Accent)</span>
               <div class="swatches" id="accent-swatches">
-                <button type="button" class="swatch" data-hex="#3584e4" style="background:#3584e4" title="Xanh dương"></button>
-                <button type="button" class="swatch" data-hex="#22c55e" style="background:#22c55e" title="Xanh lá"></button>
-                <button type="button" class="swatch" data-hex="#f59e0b" style="background:#f59e0b" title="Hổ phách"></button>
-                <button type="button" class="swatch" data-hex="#ec4899" style="background:#ec4899" title="Hồng"></button>
-                <button type="button" class="swatch" data-hex="#a855f7" style="background:#a855f7" title="Tím"></button>
-                <button type="button" class="swatch" data-hex="#06b6d4" style="background:#06b6d4" title="Xanh lơ"></button>
+                <button type="button" class="swatch" data-hex="#3584e4" style="background:#3584e4" title="Blue"></button>
+                <button type="button" class="swatch" data-hex="#22c55e" style="background:#22c55e" title="Green"></button>
+                <button type="button" class="swatch" data-hex="#f59e0b" style="background:#f59e0b" title="Amber"></button>
+                <button type="button" class="swatch" data-hex="#ec4899" style="background:#ec4899" title="Pink"></button>
+                <button type="button" class="swatch" data-hex="#a855f7" style="background:#a855f7" title="Purple"></button>
+                <button type="button" class="swatch" data-hex="#06b6d4" style="background:#06b6d4" title="Cyan"></button>
               </div>
               <div class="accent-custom">
                 <input type="color" id="set-accent" value="#3584e4">
-                <button type="button" class="mini-btn accent-lite" id="btn-accent-apply">Đổi màu</button>
+                <button type="button" class="mini-btn accent-lite" id="btn-accent-apply" data-i18n="btn_apply_color">Đổi màu</button>
               </div>
             </div>
           </div>
 
+          <div class="card" id="fonts-card">
+            <div class="card-head">
+              <h3 data-i18n="font_mgr_title">Phông chữ (Font Manager)</h3>
+              <button class="mini-btn" id="btn-fonts-refresh" type="button">↻</button>
+            </div>
+            <p class="hint" style="margin-top:0" data-i18n="font_mgr_desc">Có sẵn Google Noto Sans (fallback Trung, Nhật, Hàn, Thái, Ả Rập, Việt), Pixel (VT323) và Viết tay trong firmware. Hoạt động cả khi không có thẻ nhớ.</p>
+            <div class="form-grid">
+              <div class="field-group">
+                <label class="field-label" for="font-ui-sel" data-i18n="font_ui_lbl">Phông giao diện chính</label>
+                <select class="field" id="font-ui-sel"></select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="font-clock-sel" data-i18n="font_clk_lbl">Phông đồng hồ màn hình chính</label>
+                <select class="field" id="font-clock-sel"></select>
+              </div>
+            </div>
+            <div class="yt-actions" style="margin-top:10px;align-items:center">
+              <label class="action-btn" for="font-upload-inp" style="cursor:pointer;text-align:center" data-i18n="font_upload_btn">Tải lên phông (.ttf / .otf)</label>
+              <input type="file" id="font-upload-inp" accept=".ttf,.otf,.ttc" hidden>
+              <label class="mini-check"><input type="checkbox" id="font-apply-now" checked> <span data-i18n="chk_apply_now">Áp dụng ngay</span></label>
+            </div>
+            <div class="yt-msg hidden" id="font-msg"></div>
+          </div>
+
+          <div class="card" id="hs-card">
+            <h3 data-i18n="hs_title">Màn hình chính / Khóa</h3>
+            <div class="form-grid">
+              <div class="field-group">
+                <label class="field-label" for="hs-align" data-i18n="hs_align_lbl">Căn lề đồng hồ</label>
+                <select class="field" id="hs-align">
+                  <option value="0" data-i18n="align_left">Lề trái</option>
+                  <option value="1" data-i18n="align_center">Căn giữa</option>
+                  <option value="2" data-i18n="align_right">Lề phải</option>
+                </select>
+              </div>
+            </div>
+            <div class="toggle-list" style="margin-top:8px">
+              <label class="toggle-row"><span data-i18n="hs_sec">Hiển thị giây (HH:MM:SS)</span><input type="checkbox" class="sw" id="hs-seconds"></label>
+              <label class="toggle-row"><span><span data-i18n="hs_lunar">Hiển thị ngày Âm lịch Việt Nam</span> <small id="hs-lunar-note" style="color:var(--dim)"></small></span><input type="checkbox" class="sw" id="hs-lunar"></label>
+            </div>
+            <div class="field-group" style="margin-top:10px">
+              <label class="field-label" for="hs-custom-text" data-i18n="hs_sig_lbl">Chữ ký / thông tin cá nhân</label>
+              <div style="display:flex;gap:8px;align-items:center">
+                <input type="text" class="field" id="hs-custom-text" maxlength="120" data-i18n-placeholder="hs_sig_ph" placeholder="Ví dụ: Liên hệ 09xx... nếu nhặt được" style="flex:1">
+                <button class="mini-btn accent-lite" id="btn-hs-text-save" type="button" data-i18n="btn_save">Lưu</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-span-2" id="wp-card">
+            <div class="card-head">
+              <h3 data-i18n="wp_title">Ảnh nền (Wallpaper Manager)</h3>
+              <div class="head-actions">
+                <button class="mini-btn" id="btn-wp-reset" type="button" data-i18n="btn_default">Mặc định</button>
+                <button class="mini-btn" id="btn-wp-refresh" type="button">↻</button>
+              </div>
+            </div>
+            <div class="yt-actions" style="margin-top:0;margin-bottom:10px;align-items:center">
+              <label class="action-btn" for="wp-upload-inp" style="cursor:pointer;text-align:center" data-i18n="wp_upload_btn">Tải ảnh nền (.jpg / .png)</label>
+              <input type="file" id="wp-upload-inp" accept=".jpg,.jpeg,.png" hidden>
+              <label class="mini-check"><input type="checkbox" id="wp-apply-now" checked> <span data-i18n="chk_apply_now">Áp dụng ngay</span></label>
+            </div>
+            <div class="wp-grid" id="wp-grid"><div class="empty small">...</div></div>
+            <div class="yt-msg hidden" id="wp-msg"></div>
+          </div>
+
           <div class="card">
-            <h3>Đèn LED trạng thái (V3 Blaze)</h3>
+            <h3 data-i18n="led_title">Đèn LED trạng thái (V3 Blaze)</h3>
             <div class="toggle-list">
-              <label class="toggle-row"><span>Bật đèn LED báo tần số mẫu</span><input type="checkbox" class="sw" id="led-en"></label>
-              <label class="toggle-row"><span>Chế độ tàng hình (Tắt cả khi sạc)</span><input type="checkbox" class="sw" id="led-stealth"></label>
-              <label class="toggle-row"><span>Tắt LED khi màn hình nghỉ</span><input type="checkbox" class="sw" id="led-idleoff"></label>
+              <label class="toggle-row"><span data-i18n="led_en">Bật đèn LED báo tần số mẫu</span><input type="checkbox" class="sw" id="led-en"></label>
+              <label class="toggle-row"><span data-i18n="led_stealth">Chế độ tàng hình (Tắt cả khi sạc)</span><input type="checkbox" class="sw" id="led-stealth"></label>
+              <label class="toggle-row"><span data-i18n="led_idle">Tắt LED khi màn hình nghỉ</span><input type="checkbox" class="sw" id="led-idleoff"></label>
             </div>
             <div class="slider-row" style="margin-top:8px">
-              <span>Độ sáng LED</span>
+              <span data-i18n="led_bright">Độ sáng LED</span>
               <input type="range" id="led-bright" min="1" max="5" step="1">
               <strong id="led-bright-txt">3/5</strong>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <h3>Plugins &amp; Tính năng</h3>
-              <span class="chip-muted">Đổi xong cần khởi động lại</span>
+          <div class="card" id="stockkeys-card">
+            <div class="yt-head">
+              <h3 data-i18n="sk_title">Tidal &amp; Qobuz (Khóa FW gốc)</h3>
+              <span class="yt-badge" id="sk-sd-badge">...</span>
             </div>
-            <div id="addons-list" class="addons-wrap"><div class="empty small">Đang tải danh sách plugin...</div></div>
+            <p class="hint" style="margin-top:0" data-i18n="sk_desc">Chép tệp v3_analog_2025.upt.stock vào gốc thẻ microSD (hoặc /stock/) rồi bấm trích xuất ngoại tuyến.</p>
+            <div class="kv"><span>Tidal</span><strong id="sk-tidal-badge">--</strong></div>
+            <div class="kv"><span>Qobuz</span><strong id="sk-qobuz-badge">--</strong></div>
+            <div class="yt-actions">
+              <button class="action-btn" id="btn-sk-extract" type="button" data-i18n="sk_extract_btn">Trích xuất từ microSD</button>
+              <button class="btn-soft" id="btn-sk-refresh" type="button" data-i18n="btn_recheck">Kiểm tra lại</button>
+            </div>
+            <div class="yt-msg hidden" id="sk-msg"></div>
           </div>
 
-          <!-- YouTube Music Card -->
-          <div class="card" id="yt-card">
+          <div class="card card-span-2">
+            <div class="card-head">
+              <h3 data-i18n="addons_title">Plugins &amp; Tính năng</h3>
+              <span class="chip-muted" data-i18n="addons_restart">Đổi xong cần khởi động lại</span>
+            </div>
+            <div id="addons-list" class="addons-wrap"><div class="empty small">...</div></div>
+          </div>
+
+          <div class="card card-span-2" id="yt-card">
             <div class="yt-head">
               <h3>YouTube Music</h3>
-              <span class="yt-badge" id="yt-badge">Đang kiểm tra…</span>
+              <span class="yt-badge" id="yt-badge">...</span>
             </div>
-            <p class="hint" style="margin-top:0">
-              Dùng máy tính cùng mạng Wi-Fi với V3 Blade Nii để nạp cookie đăng nhập YouTube Music nhanh (không cần rút thẻ nhớ). Phiên được lưu nội bộ (quyền <code>0600</code>) và dùng ngay.
-            </p>
+            <p class="hint" style="margin-top:0" data-i18n="yt_desc">Dùng máy tính cùng mạng Wi-Fi với V3 Blade Nii để nạp cookie đăng nhập YouTube Music nhanh.</p>
 
             <div class="yt-row">
-              <label class="yt-file-btn" for="yt-file">Chọn file cookies.txt</label>
+              <label class="yt-file-btn" for="yt-file" data-i18n="yt_pick_file">Chọn file cookies.txt</label>
               <input type="file" id="yt-file" accept=".txt,text/plain" hidden>
               <span class="yt-filename" id="yt-filename">Chưa chọn file</span>
             </div>
 
-            <label class="yt-label" for="yt-cookie">Hoặc dán chuỗi Cookie / nội dung Netscape cookies.txt</label>
-            <textarea class="yt-textarea" id="yt-cookie" rows="4" placeholder="SAPISID=...; __Secure-3PAPISID=...; ... (hoặc dán toàn bộ file cookies.txt)"></textarea>
+            <label class="yt-label" for="yt-cookie" data-i18n="yt_paste_lbl">Hoặc dán chuỗi Cookie / nội dung Netscape cookies.txt</label>
+            <textarea class="yt-textarea" id="yt-cookie" rows="4" placeholder="SAPISID=...; __Secure-3PAPISID=..."></textarea>
 
             <div class="yt-actions">
-              <button class="action-btn" id="btn-yt-save" type="button">Lưu &amp; Kích hoạt phiên</button>
-              <button class="btn-soft hidden" id="btn-yt-verify" type="button">Kiểm tra phiên</button>
-              <button class="danger-btn hidden" id="btn-yt-logout" type="button">Đăng xuất</button>
+              <button class="action-btn" id="btn-yt-save" type="button" data-i18n="yt_save_btn">Lưu &amp; Kích hoạt phiên</button>
+              <button class="btn-soft hidden" id="btn-yt-verify" type="button" data-i18n="yt_verify_btn">Kiểm tra phiên</button>
+              <button class="danger-btn hidden" id="btn-yt-logout" type="button" data-i18n="yt_logout_btn">Đăng xuất</button>
             </div>
             <div class="yt-msg hidden" id="yt-msg"></div>
 
             <details class="yt-guide">
-              <summary>Hướng dẫn lấy Cookie trên máy tính (Chi tiết)</summary>
+              <summary data-i18n="yt_guide_sum">Hướng dẫn lấy Cookie trên máy tính</summary>
               <div class="yt-guide-body">
-                <strong>Cách 1 (Khuyên dùng — 30 giây, dùng tiện ích trình duyệt)</strong>
                 <ol>
-                  <li>Mở <code>https://music.youtube.com</code> trên Chrome / Edge / Cốc Cốc / Firefox và đăng nhập tài khoản Google của bạn.</li>
-                  <li>Cài tiện ích miễn phí <strong>Get cookies.txt LOCALLY</strong> (hoặc <strong>Cookie-Editor</strong>).</li>
-                  <li>Ở tab <code>music.youtube.com</code>, bấm biểu tượng tiện ích &rarr; chọn <strong>Export</strong> (<em>Netscape / cookies.txt</em> hoặc <em>Header String</em>).</li>
-                  <li>Quay lại trang này &rarr; bấm <strong>Chọn file cookies.txt</strong> (hoặc dán vào ô phía trên) &rarr; bấm <strong>Lưu &amp; Kích hoạt phiên</strong>.</li>
+                  <li>Open <code>https://music.youtube.com</code> and sign in.</li>
+                  <li>Install <strong>Get cookies.txt LOCALLY</strong> or <strong>Cookie-Editor</strong> and export cookies for <code>music.youtube.com</code>.</li>
+                  <li>Select <code>cookies.txt</code> or paste the <code>Cookie:</code> header above and click Save.</li>
                 </ol>
-
-                <strong>Cách 2 (Không cần cài tiện ích — dùng F12 DevTools)</strong>
-                <ol>
-                  <li>Mở <code>https://music.youtube.com</code> đã đăng nhập &rarr; nhấn phím <strong>F12</strong> &rarr; chọn tab <strong>Network (Mạng)</strong>.</li>
-                  <li>Gõ <code>browse</code> vào ô Filter (hoặc bấm vào 1 mục bất kỳ trên trang).</li>
-                  <li>Bấm vào dòng request <code>browse</code> &rarr; cuộn xuống mục <strong>Request Headers</strong> &rarr; sao chép toàn bộ giá trị sau chữ <code>Cookie:</code>.</li>
-                  <li>Dán vào ô ở trên rồi bấm <strong>Lưu &amp; Kích hoạt phiên</strong>.</li>
-                </ol>
-
-                <p class="yt-note">
-                  <strong>Lưu ý bảo mật:</strong> Cookie chỉ gửi trực tiếp trong mạng Wi-Fi nội bộ tới máy nghe nhạc V3 Blade Nii của bạn, tuyệt đối không gửi qua máy chủ khác. Nếu muốn đăng xuất chỉ cần bấm nút <strong>Đăng xuất</strong> ở trên.
-                </p>
               </div>
             </details>
 
             <details class="yt-guide">
-              <summary>Tùy chọn nâng cao: Nguồn phát &amp; LAN Relay</summary>
+              <summary data-i18n="yt_adv_sum">Tùy chọn nâng cao: Nguồn phát &amp; LAN Relay</summary>
               <div class="yt-guide-body">
-                <label class="yt-label" for="yt-source">Nguồn phát ưu tiên</label>
+                <label class="yt-label" for="yt-source" data-i18n="yt_src_lbl">Nguồn phát ưu tiên</label>
                 <select class="yt-select" id="yt-source">
-                  <option value="auto">Tự động (Auto — khuyên dùng)</option>
-                  <option value="direct">Trực tiếp từ V3 Blade Nii</option>
-                  <option value="relay">Qua LAN Relay (Ubuntu Server)</option>
+                  <option value="auto">Auto</option>
+                  <option value="direct">Direct (V3 Blade Nii)</option>
+                  <option value="relay">LAN Relay</option>
                 </select>
-
-                <label class="yt-label" for="yt-relay">Địa chỉ LAN / WAN Relay (để trống để tắt)</label>
+                <label class="yt-label" for="yt-relay">Relay URL</label>
                 <input class="yt-input" id="yt-relay" type="url" placeholder="http://192.168.1.100:8010">
-
-                <label class="yt-label" for="yt-relay-token">Mật khẩu / Token bảo vệ Relay <span id="yt-relay-token-state" class="yt-badge" style="margin-left:6px;font-size:11px;padding:1px 7px;">Chưa đặt</span></label>
+                <label class="yt-label" for="yt-relay-token">Relay Token <span id="yt-relay-token-state" class="yt-badge" style="margin-left:6px;font-size:11px;padding:1px 7px;">--</span></label>
                 <div style="display:flex;gap:8px;align-items:center;">
-                  <input class="yt-input" id="yt-relay-token" type="password" autocomplete="off" placeholder="Nhập token (để trống để giữ nguyên)" style="flex:1;margin-bottom:0;">
-                  <button class="action-btn ghost" id="yt-relay-token-clear" type="button" style="white-space:nowrap;">Xoá token</button>
+                  <input class="yt-input" id="yt-relay-token" type="password" autocomplete="off" placeholder="Token" style="flex:1;margin-bottom:0;">
+                  <button class="action-btn ghost" id="yt-relay-token-clear" type="button" style="white-space:nowrap;" data-i18n="btn_clear">Xoá</button>
                 </div>
-                <p class="yt-note" style="margin-top:6px;">
-                  Chạy trên VPS/PC: <code>python3 ytmusic-relay.py --token MY_SECRET --cookies cookies.txt 8010</code>
-                </p>
-
-                <label class="yt-label" for="yt-apikey">InnerTube API Key (để trống để giữ nguyên)</label>
+                <label class="yt-label" for="yt-apikey">InnerTube API Key</label>
                 <input class="yt-input" id="yt-apikey" type="password" autocomplete="off" placeholder="AIza...">
-
                 <div class="yt-actions">
-                  <button class="action-btn" id="btn-yt-cfg" type="button">Lưu cấu hình nâng cao</button>
+                  <button class="action-btn" id="btn-yt-cfg" type="button" data-i18n="btn_save">Lưu</button>
                 </div>
                 <div class="yt-msg hidden" id="yt-cfg-msg"></div>
               </div>
             </details>
           </div>
-
-          <!-- Tidal & Qobuz Stock Keys Card -->
-          <div class="card" id="stockkeys-card">
-            <div class="yt-head">
-              <h3>Tidal &amp; Qobuz (Khóa từ Firmware gốc)</h3>
-              <span class="yt-badge" id="sk-sd-badge">Đang kiểm tra…</span>
-            </div>
-            <p class="hint" style="margin-top:0">
-              V3 Blade Nii không kèm sẵn khóa độc quyền Tidal/Qobuz. Chép tệp firmware gốc <code>v3_analog_2025.upt.stock</code> vào <strong>thư mục gốc thẻ nhớ microSD</strong> (hoặc <code>/stock/</code>), sau đó bấm nút bên dưới để trích xuất ngoại tuyến trực tiếp trên máy (không cần tải từ internet).
-            </p>
-            <div class="kv"><span>Khóa Tidal</span><strong id="sk-tidal-badge">--</strong></div>
-            <div class="kv"><span>Khóa Qobuz</span><strong id="sk-qobuz-badge">--</strong></div>
-            <div class="yt-actions">
-              <button class="action-btn" id="btn-sk-extract" type="button">Trích xuất khóa từ thẻ microSD</button>
-              <button class="btn-soft" id="btn-sk-refresh" type="button">Kiểm tra lại</button>
-            </div>
-            <div class="yt-msg hidden" id="sk-msg"></div>
-          </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 5: HỆ THỐNG & NHẬT KÝ (KHÓA BẢO MẬT) -->
+    <!-- TAB 5: SYSTEM & LOGS (LOCKED) -->
     <section class="view is-locked" id="view-sys">
       <div class="panel-shell">
         <div class="lock-gate" data-lock-gate="sys"></div>
-        <div class="sensitive-body">
+        <div class="sensitive-body cards-grid">
           <div class="card">
-            <h3>Sức khỏe thiết bị</h3>
-            <div class="kv"><span>Phiên bản</span><strong id="info-os">V3 Blade Nii 2.4.2</strong></div>
-            <div class="kv"><span>Phần cứng</span><strong id="info-model">TempoTec V3 Blaze</strong></div>
-            <div class="kv"><span>Bài hát đã quét</span><strong id="info-tracks">0</strong></div>
-            <div class="kv"><span>Pin</span><strong id="info-bat">--%</strong></div>
-            <div class="kv"><span>Chế độ phát</span><strong id="info-mode">Tuần tự</strong></div>
-            <div class="kv"><span>Thời gian hoạt động</span><strong id="info-uptime">--</strong></div>
-            <div class="kv"><span>Thẻ nhớ microSD</span><strong id="info-sd">--</strong></div>
+            <h3 data-i18n="sys_health_title">Sức khỏe thiết bị</h3>
+            <div class="kv"><span data-i18n="sys_ver">Phiên bản</span><strong id="info-os">V3 Blade Nii 2.5.0</strong></div>
+            <div class="kv"><span data-i18n="sys_hw">Phần cứng</span><strong id="info-model">TempoTec V3 Blaze</strong></div>
+            <div class="kv"><span data-i18n="sys_tracks">Bài hát đã quét</span><strong id="info-tracks">0</strong></div>
+            <div class="kv"><span data-i18n="sys_bat">Pin</span><strong id="info-bat">--%</strong></div>
+            <div class="kv"><span data-i18n="sys_mode">Chế độ phát</span><strong id="info-mode">Normal</strong></div>
+            <div class="kv"><span data-i18n="sys_uptime">Thời gian hoạt động</span><strong id="info-uptime">--</strong></div>
+            <div class="kv"><span data-i18n="sys_sd">Thẻ nhớ microSD</span><strong id="info-sd">--</strong></div>
+            <div class="kv"><span data-i18n="sys_webui_src">Nguồn giao diện WebUI</span><strong id="info-webui-src">Firmware ROM</strong></div>
             <div class="ram-block">
-              <div class="kv" style="border:0;padding-bottom:4px"><span>RAM khả dụng</span><strong id="info-ram">-- / -- MB</strong></div>
+              <div class="kv" style="border:0;padding-bottom:4px"><span data-i18n="sys_ram">RAM khả dụng</span><strong id="info-ram">-- / -- MB</strong></div>
               <div class="ram-bar"><div class="ram-fill" id="ram-fill"></div></div>
             </div>
           </div>
 
           <div class="card">
-            <h3>Thao tác nhanh</h3>
+            <h3 data-i18n="sys_actions_title">Thao tác nhanh</h3>
             <div class="action-grid">
-              <button class="btn-soft" id="btn-screen-toggle" type="button">Bật/Tắt màn hình</button>
-              <button class="btn-soft" id="btn-screenshot" type="button">Chụp màn hình</button>
-              <button class="btn-soft" id="btn-rescan" type="button">Quét lại thẻ nhớ</button>
+              <button class="btn-soft" id="btn-screen-toggle" type="button" data-i18n="btn_screen_toggle">Bật/Tắt màn hình</button>
+              <button class="btn-soft" id="btn-screenshot" type="button" data-i18n="btn_screenshot">Chụp màn hình</button>
+              <button class="btn-soft" id="btn-rescan" type="button" data-i18n="btn_rescan">Quét lại thẻ nhớ</button>
+              <button class="btn-soft" id="btn-restore-webui" type="button" data-i18n="btn_restore_webui">Khôi phục WebUI từ FW</button>
             </div>
-            <label class="toggle-row compact"><span>Cho phép phím tắt chụp màn hình</span><input type="checkbox" class="sw" id="set-shot-en"></label>
+            <label class="toggle-row compact"><span data-i18n="tog_shot">Cho phép phím tắt chụp màn hình</span><input type="checkbox" class="sw" id="set-shot-en"></label>
             <div class="action-grid danger-row">
-              <button class="danger-btn" id="btn-reboot" type="button">Khởi động lại V3</button>
-              <button class="danger-btn" id="btn-poweroff" type="button">Tắt nguồn</button>
+              <button class="danger-btn" id="btn-reboot" type="button" data-i18n="btn_reboot">Khởi động lại V3</button>
+              <button class="danger-btn" id="btn-poweroff" type="button" data-i18n="btn_poweroff">Tắt nguồn</button>
             </div>
-            <p class="hint">
-              Mẹo iPhone: Mở bằng Safari &rarr; <strong>Chia sẻ &rarr; Thêm vào màn hình chính</strong> để dùng như ứng dụng riêng.<br>
-              Giao diện web này lưu tại <code>/SonixLink/</code> trên thẻ nhớ microSD.
-            </p>
+            <p class="hint" data-i18n="sys_hint">Giao diện WebUI luôn có bản gốc bảo vệ trong Firmware ROM. Nếu lỡ xóa /SonixLink/ trên thẻ nhớ, máy vẫn tự phục vụ từ ROM hoặc bấm "Khôi phục WebUI từ FW".</p>
           </div>
 
-          <div class="card">
+          <div class="card card-span-2">
             <div class="card-head">
-              <h3>Nhật ký hệ thống trực tiếp</h3>
-              <span class="chip-muted" id="log-path-txt">Bộ nhớ RAM</span>
+              <h3 data-i18n="log_title">Nhật ký hệ thống trực tiếp</h3>
+              <span class="chip-muted" id="log-path-txt">RAM Buffer</span>
             </div>
             <div class="toolbar wrap">
-              <input type="search" class="field" id="log-filter" placeholder="Lọc log (vd: error, ytmusic, audio)...">
+              <input type="search" class="field" id="log-filter" data-i18n-placeholder="log_filter_ph" placeholder="Lọc log (vd: error, ytmusic, audio)...">
               <button class="mini-btn" id="btn-log-refresh" type="button">↻</button>
-              <button class="mini-btn" id="btn-log-copy" type="button">Sao chép</button>
-              <a class="mini-btn accent-lite" id="btn-log-dl" href="/api/logs/download" download="sonix-v3-log.txt">Tải .txt</a>
+              <button class="mini-btn" id="btn-log-copy" type="button" data-i18n="btn_copy">Sao chép</button>
+              <a class="mini-btn accent-lite" id="btn-log-dl" href="/api/logs/download" download="sonix-v3-log.txt" data-i18n="btn_dl_log">Tải .txt</a>
             </div>
             <div class="log-toggles">
-              <label class="mini-check"><input type="checkbox" id="log-auto" checked> Tự cập nhật (2s)</label>
-              <label class="mini-check"><input type="checkbox" id="log-tosd"> Ghi log ra microSD</label>
+              <label class="mini-check"><input type="checkbox" id="log-auto" checked> <span data-i18n="log_auto">Tự cập nhật (2s)</span></label>
+              <label class="mini-check"><input type="checkbox" id="log-tosd"> <span data-i18n="log_tosd">Ghi log ra microSD</span></label>
             </div>
-            <pre class="log-view" id="log-view">Đang tải nhật ký...</pre>
+            <pre class="log-view" id="log-view">...</pre>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <nav class="tabbar">
+  <nav class="tabbar" id="tabbar">
     <button class="tab active" data-view="view-now">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
-      <span>Đang phát</span>
+      <span data-i18n="tab_now">Đang phát</span>
     </button>
     <button class="tab" data-view="view-lib">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-      <span>Thư viện</span>
+      <span data-i18n="tab_lib">Thư viện</span>
     </button>
     <button class="tab" data-view="view-audio">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-      <span>Âm thanh</span>
+      <span data-i18n="tab_audio">Âm thanh</span>
     </button>
     <button class="tab" data-view="view-ctrl">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <span>Cài đặt</span>
+      <span data-i18n="tab_ctrl">Cài đặt</span>
     </button>
     <button class="tab" data-view="view-sys">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-      <span>Hệ thống</span>
+      <span data-i18n="tab_sys">Hệ thống</span>
     </button>
   </nav>
 
@@ -593,8 +653,8 @@
   <div class="modal hidden" id="preview-modal">
     <div class="modal-card">
       <div class="modal-head">
-        <strong id="preview-title">Xem trước</strong>
-        <button class="mini-btn" id="btn-preview-close" type="button">Đóng</button>
+        <strong id="preview-title">Preview</strong>
+        <button class="mini-btn" id="btn-preview-close" type="button" data-i18n="btn_close">Đóng</button>
       </div>
       <div class="modal-body" id="preview-body"></div>
     </div>
@@ -604,17 +664,15 @@
   <div class="modal hidden" id="auth-modal">
     <div class="modal-card auth-card">
       <div class="modal-head">
-        <strong>Xác thực điều khiển V3 Blade Nii</strong>
-        <button class="mini-btn" id="btn-auth-cancel" type="button">Đóng</button>
+        <strong data-i18n="auth_modal_title">Xác thực điều khiển V3 Blade Nii</strong>
+        <button class="mini-btn" id="btn-auth-cancel" type="button" data-i18n="btn_close">Đóng</button>
       </div>
       <div class="modal-body">
-        <p class="hint" style="margin-top:0">
-          Nhập mã 6 ký tự đang hiển thị trên màn hình <strong>SonixLink</strong> của V3 Blade Nii (hoặc quét lại mã QR) để mở khóa các mục nhạy cảm (âm thanh, cài đặt, plugin, tệp, nhật ký, YouTube Music).
-        </p>
+        <p class="hint" style="margin-top:0" data-i18n="auth_modal_desc">Nhập mã 6 ký tự đang hiển thị trên màn hình SonixLink của V3 Blade Nii (hoặc quét lại mã QR) để mở khóa các mục nhạy cảm.</p>
         <input type="text" class="auth-input" id="auth-code-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A2B3C4">
         <div class="yt-msg err hidden" id="auth-err"></div>
         <div class="yt-actions">
-          <button class="action-btn" id="btn-auth-submit" type="button">Mở khóa</button>
+          <button class="action-btn" id="btn-auth-submit" type="button" data-i18n="btn_unlock">Mở khóa</button>
         </div>
       </div>
     </div>

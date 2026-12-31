@@ -92,6 +92,7 @@
 #include "src/gui/audio/metronomepage.h"
 #include "src/gui/tools/ambientpage.h"
 #include "src/gui/tools/pomodoro.h"
+#include "src/gui/tools/lunarpage.h"
 #include "src/system/bluetooth/btreceiver.h"
 #include "src/system/audio/usbdac.h"
 #include "src/system/net/wifitransfer.h"
@@ -792,6 +793,7 @@ void gui_init(gui_config_t *cfg) {
 	metronomepage_screen = lv_obj_create(NULL);
 	ambientpage_screen = lv_obj_create(NULL);
 	pomodoro_screen = lv_obj_create(NULL);
+	lunarpage_screen = lv_obj_create(NULL);
 	eqoutputpage_screen = lv_obj_create(NULL);
 	petpage_screen = lv_obj_create(NULL);
 	notes_screen = lv_obj_create(NULL);
@@ -899,6 +901,9 @@ void gui_init(gui_config_t *cfg) {
 	}
 	if (addons_enabled("pomodoro")) {
 		pomodoro_init(cfg);
+	}
+	if (addons_enabled("lunar")) {
+		lunarpage_init(cfg);
 	}
 	// Also before morepage: its tile opens the pet. The page itself is built
 	// on the first visit, so a player who never looks at it pays nothing.
@@ -1013,7 +1018,7 @@ void gui_init(gui_config_t *cfg) {
 		radiopage_screen,  radiolist_screen, radiosearch_screen,
 		dlna_screen,	   sonixlink_screen,	 
 		morepage_screen,	  gearboypage_screen,	gbapage_screen,		j2mepage_screen,
-		metronomepage_screen, ambientpage_screen,	pomodoro_screen,	eqoutputpage_screen,
+		metronomepage_screen, ambientpage_screen,	pomodoro_screen,	lunarpage_screen,	eqoutputpage_screen,
 		petpage_screen,
 	};
 	for (size_t i = 0; i < sizeof(back_swipe_screens) / sizeof(back_swipe_screens[0]); i++) {

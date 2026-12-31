@@ -123,6 +123,11 @@ void glassbg_install_cropped(uint8_t *px, int panel_w, int panel_h, const char *
 // repaint. Interface thread.
 void glassbg_reset(void);
 
+// Decode and apply a relative card path (e.g. "bg/01_Milky_Way.jpg") at full
+// cover crop, saving it to config and repainting. Empty path resets to default.
+// Returns true on success. Interface thread.
+bool glassbg_apply_rel_path(const char *rel_path);
+
 // Read the chosen picture if one is pending (startup, or a card change).
 // Interface thread.
 void glassbg_sync(void);

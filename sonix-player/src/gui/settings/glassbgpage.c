@@ -12,7 +12,9 @@
 #include "src/gui/board_profile.h"
 #include "src/gui/fonts/fonts.h"
 #include "src/gui/settings/appearance.h"
+#include "src/gui/shell/confirm.h"
 #include "src/gui/shell/glassbg.h"
+#include "src/gui/shell/glasswallpaper.h"
 #include "src/gui/shell/icons.h"
 #include "src/gui/shell/settingsrow.h"
 #include "src/gui/shell/switcher.h"
@@ -64,7 +66,40 @@ typedef struct {
 static int panel_w = 320, panel_h = 480;
 
 // Full-card image browser state
+static lv_obj_t *wp_container;
+static lv_obj_t *wp_mode_btn;
+static lv_obj_t *wp_mode_lbl;
+static bool wp_gallery_mode = true;
+
+// Swipe-Preview Gallery widgets & state
+#define WP_GAL_MAX 128
+static lv_obj_t *gal_root;
+static lv_obj_t *gal_card;
+static lv_obj_t *gal_img;
+static lv_obj_t *gal_prev_btn;
+static lv_obj_t *gal_next_btn;
+static lv_obj_t *gal_meta_lbl;
+static lv_obj_t *gal_hint_lbl;
+static lv_obj_t *gal_apply_btn;
+static lv_obj_t *gal_apply_lbl;
+static lv_obj_t *gal_crop_btn;
+static lv_obj_t *gal_crop_lbl;
+static lv_obj_t *gal_del_btn;
+static lv_obj_t *gal_del_lbl;
+static lv_obj_t *gal_active_badge;
+static int gal_prev_w = 180, gal_prev_h = 270;
+static char gal_rels[WP_GAL_MAX][GLASSBG_PATH_MAX];
+static char gal_names[WP_GAL_MAX][GLASSBG_NAME_MAX + 1];
+static int gal_count;
+static int gal_index;
+static uint8_t *gal_px;
+static lv_image_dsc_t gal_dsc;
+static uint32_t gal_gen;
+static bool gal_swipe_tracking;
+static lv_point_t gal_swipe_start;
+
 static lv_obj_t *wp_list;
+static lv_obj_t *wp_browse_box;
 static lv_obj_t *wp_path_label;
 static lv_obj_t *wp_empty_label;
 static lv_obj_t *wp_default_mark;
@@ -711,6 +746,260 @@ static void wp_root_cb(lv_event_t *e) {
 	wp_rebuild_list();
 }
 
+// ---------------------------------------------------------------------------
+// Swipe-Preview Gallery (default mode inside glassbgpage_screen)
+// ---------------------------------------------------------------------------
+
+typedef struct {
+	uint32_t gen;
+	uint8_t *px;
+	int w;
+	int h;
+	char full_path[1024];
+	bool is_default;
+} gal_job_t;
+
+static void gal_refresh_meta(void) {
+	if (!gal_meta_lbl) return;
+	if (gal_count <= 0) {
+		lv_label_set_text(gal_meta_lbl, tr("glassbg_default"));
+		return;
+	}
+	if (gal_index < 0) gal_index = 0;
+	if (gal_index >= gal_count) gal_index = gal_count - 1;
+
+	const char *cur = glassbg_current_path();
+	const char *rel = gal_rels[gal_index];
+	bool is_active = (!rel[0] && (!cur || !cur[0])) || (rel[0] && cur && strcmp(cur, rel) == 0);
+
+	char buf[320];
+	snprintf(buf, sizeof(buf), "%d / %d \xC2\xB7 %s", gal_index + 1, gal_count,
+			 gal_index == 0 ? tr("glassbg_default") : gal_names[gal_index]);
+	lv_label_set_text(gal_meta_lbl, buf);
+	if (gal_active_badge) lv_obj_set_hidden(gal_active_badge, !is_active);
+	if (gal_del_btn) lv_obj_set_hidden(gal_del_btn, gal_index == 0);
+	if (gal_hint_lbl) lv_label_set_text(gal_hint_lbl, tr("glassbg_swipe_hint"));
+	if (gal_apply_lbl) lv_label_set_text(gal_apply_lbl, tr("glassbg_apply"));
+	if (gal_crop_lbl) lv_label_set_text(gal_crop_lbl, tr("glassbg_crop"));
+	if (gal_del_lbl) lv_label_set_text(gal_del_lbl, tr("delete"));
+	if (gal_apply_btn) lv_obj_set_style_bg_color(gal_apply_btn, theme()->accent, 0);
+	if (wp_mode_lbl) {
+		lv_label_set_text(wp_mode_lbl, tr(wp_gallery_mode ? "glassbg_browse_sd" : "glassbg_gallery"));
+	}
+}
+
+static void gal_decode_done_cb(void *arg) {
+	gal_job_t *j = (gal_job_t *)arg;
+	if (!j) return;
+	if (j->gen != gal_gen || !gal_img || !j->px) {
+		free(j->px);
+		free(j);
+		return;
+	}
+	free(gal_px);
+	gal_px = j->px;
+	memset(&gal_dsc, 0, sizeof(gal_dsc));
+	gal_dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
+	gal_dsc.header.cf = LV_COLOR_FORMAT_RGB565;
+	gal_dsc.header.w = (uint32_t)j->w;
+	gal_dsc.header.h = (uint32_t)j->h;
+	gal_dsc.header.stride = (uint32_t)(j->w * 2);
+	gal_dsc.data_size = (size_t)j->w * (size_t)j->h * 2;
+	gal_dsc.data = gal_px;
+	lv_image_set_src(gal_img, &gal_dsc);
+	lv_obj_invalidate(gal_img);
+	free(j);
+}
+
+static void *gal_decode_worker(void *arg) {
+	gal_job_t *j = (gal_job_t *)arg;
+	thread_be_background("glassbg gallery");
+	int sw = 0, sh = 0;
+	uint8_t *rgb = j->is_default
+					   ? glassbg_default_to_rgb(&sw, &sh)
+					   : glassbg_decode_rgb(j->full_path, j->w, j->h, &sw, &sh);
+	if (rgb && sw > 0 && sh > 0 && j->gen == gal_gen) {
+		uint8_t *px = malloc((size_t)j->w * (size_t)j->h * 2);
+		if (px) {
+			glassbg_render_rgb565(rgb, sw, sh, px, j->w, j->h, GLASSBG_FIT_COVER, 100, 0, 0, true);
+			j->px = px;
+		}
+	}
+	free(rgb);
+	if (!j->px || !gui_post(gal_decode_done_cb, j)) {
+		free(j->px);
+		free(j);
+	}
+	return NULL;
+}
+
+static void gal_load_current_preview(void) {
+	gal_refresh_meta();
+	if (!gal_img || gal_count <= 0) return;
+	gal_gen++;
+
+	gal_job_t *j = calloc(1, sizeof(*j));
+	if (!j) return;
+	j->gen = gal_gen;
+	j->w = gal_prev_w;
+	j->h = gal_prev_h;
+	if (gal_index == 0 || !gal_rels[gal_index][0]) {
+		j->is_default = true;
+	} else {
+		const char *root = glassbg_card_root();
+		if (!root[0]) {
+			free(j);
+			return;
+		}
+		snprintf(j->full_path, sizeof(j->full_path), "%s/%s", root, gal_rels[gal_index]);
+	}
+	pthread_t th;
+	if (pthread_create(&th, NULL, gal_decode_worker, j) == 0) {
+		pthread_detach(th);
+	} else {
+		free(j);
+	}
+}
+
+static void gal_scan_wallpapers(void) {
+	gal_count = 0;
+	gal_rels[0][0] = '\0';
+	snprintf(gal_names[0], sizeof(gal_names[0]), "%s", "Default");
+	gal_count = 1;
+
+	char names[WP_GAL_MAX - 1][GLASSBG_NAME_MAX + 1];
+	int n = glassbg_list(names, WP_GAL_MAX - 1);
+	for (int i = 0; i < n && gal_count < WP_GAL_MAX; i++) {
+		snprintf(gal_rels[gal_count], sizeof(gal_rels[0]), "bg/%s", names[i]);
+		snprintf(gal_names[gal_count], sizeof(gal_names[0]), "%s", names[i]);
+		gal_count++;
+	}
+
+	const char *cur = glassbg_current_path();
+	gal_index = 0;
+	if (cur && cur[0]) {
+		for (int i = 1; i < gal_count; i++) {
+			if (strcmp(gal_rels[i], cur) == 0) {
+				gal_index = i;
+				break;
+			}
+		}
+	}
+}
+
+static void gal_step(int delta) {
+	if (gal_count <= 1) return;
+	gal_index = (gal_index + delta + gal_count) % gal_count;
+	gal_load_current_preview();
+}
+
+static void gal_prev_cb(lv_event_t *e) {
+	(void)e;
+	if (switcher_back_drag_active()) return;
+	gal_step(-1);
+}
+
+static void gal_next_cb(lv_event_t *e) {
+	(void)e;
+	if (switcher_back_drag_active()) return;
+	gal_step(1);
+}
+
+static void gal_swipe_cb(lv_event_t *e) {
+	lv_event_code_t code = lv_event_get_code(e);
+	lv_indev_t *indev = lv_indev_active();
+	if (!indev) return;
+	if (code == LV_EVENT_PRESSED) {
+		lv_indev_get_point(indev, &gal_swipe_start);
+		gal_swipe_tracking = true;
+	} else if (code == LV_EVENT_RELEASED && gal_swipe_tracking) {
+		gal_swipe_tracking = false;
+		lv_point_t pt;
+		lv_indev_get_point(indev, &pt);
+		int dx = pt.x - gal_swipe_start.x;
+		int dy = pt.y - gal_swipe_start.y;
+		if (LV_ABS(dx) > 36 && LV_ABS(dx) > LV_ABS(dy)) {
+			gal_step(dx < 0 ? 1 : -1);
+		}
+	} else if (code == LV_EVENT_PRESS_LOST) {
+		gal_swipe_tracking = false;
+	}
+}
+
+static void gal_apply_cb(lv_event_t *e) {
+	(void)e;
+	if (switcher_back_drag_active() || gal_count <= 0) return;
+	if (gal_index == 0) {
+		glassbg_reset();
+		gal_refresh_meta();
+		toast_success("glassbg_applied");
+		return;
+	}
+	if (glassbg_apply_rel_path(gal_rels[gal_index])) {
+		gal_refresh_meta();
+		toast_success("glassbg_applied");
+	} else {
+		toast_error("glassbg_failed");
+	}
+}
+
+static void gal_crop_cb(lv_event_t *e) {
+	(void)e;
+	if (switcher_back_drag_active() || gal_count <= 0) return;
+	const char *rel = gal_index == 0 ? "" : gal_rels[gal_index];
+	crop_open_async(rel, gal_index != 0, glassbgpage_screen, glassbgpage_screen);
+}
+
+static void gal_delete_confirmed(void *user) {
+	(void)user;
+	if (gal_index <= 0 || gal_index >= gal_count) return;
+	const char *root = glassbg_card_root();
+	if (!root[0]) return;
+	char rel[GLASSBG_PATH_MAX];
+	snprintf(rel, sizeof(rel), "%s", gal_rels[gal_index]);
+	char full[1024];
+	snprintf(full, sizeof(full), "%s/%s", root, rel);
+	if (remove(full) == 0) {
+		const char *cur = glassbg_current_path();
+		if (cur && strcmp(cur, rel) == 0) {
+			glassbg_reset();
+		}
+		toast_success("glassbg_deleted");
+		gal_scan_wallpapers();
+		if (gal_index >= gal_count) gal_index = gal_count - 1;
+		gal_load_current_preview();
+	} else {
+		toast_error("glassbg_failed");
+	}
+}
+
+static void gal_delete_cb(lv_event_t *e) {
+	(void)e;
+	if (switcher_back_drag_active() || gal_index <= 0 || gal_index >= gal_count) return;
+	confirm_show(tr("delete"), tr("glassbg_delete_confirm"), tr("delete"), gal_delete_confirmed, NULL);
+}
+
+static void wp_sync_mode_ui(void) {
+	if (gal_root) lv_obj_set_hidden(gal_root, !wp_gallery_mode);
+	if (wp_browse_box) lv_obj_set_hidden(wp_browse_box, wp_gallery_mode);
+	if (wp_mode_lbl) {
+		lv_label_set_text(wp_mode_lbl, tr(wp_gallery_mode ? "glassbg_browse_sd" : "glassbg_gallery"));
+	}
+}
+
+static void wp_toggle_mode_cb(lv_event_t *e) {
+	(void)e;
+	if (switcher_back_drag_active()) return;
+	wp_gallery_mode = !wp_gallery_mode;
+	wp_sync_mode_ui();
+	if (wp_gallery_mode) {
+		gal_scan_wallpapers();
+		gal_load_current_preview();
+	} else {
+		wp_rebuild_list();
+	}
+}
+
 static void wp_screen_loaded_cb(lv_event_t *e) {
 	(void)e;
 	const char *root = glassbg_card_root();
@@ -744,7 +1033,13 @@ static void wp_screen_loaded_cb(lv_event_t *e) {
 			}
 		}
 	}
-	wp_rebuild_list();
+	wp_sync_mode_ui();
+	if (wp_gallery_mode) {
+		gal_scan_wallpapers();
+		gal_load_current_preview();
+	} else {
+		wp_rebuild_list();
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -875,10 +1170,159 @@ static void build_crop_screen(gui_config_t *cfg) {
 void glassbgpage_init(gui_config_t *cfg) {
 	panel_w = (int)cfg->screen_width;
 	panel_h = (int)cfg->screen_height;
+	gal_prev_w = bp_is_tempotec_v1() ? 130 : 184;
+	gal_prev_h = bp_is_tempotec_v1() ? 195 : 276;
 
 	lv_obj_t *container = settingsrow_page(glassbgpage_screen, cfg, "glassbg_title");
+	wp_container = container;
+	lv_obj_t *title = settingsrow_page_title(glassbgpage_screen);
+	if (title) settingsrow_title_corner_slots(title, cfg, 2);
 
-	lv_obj_t *def_row = settingsrow_action(container, "glassbg_default", wp_default_cb, NULL);
+	wp_mode_btn = lv_btn_create(glassbgpage_screen);
+	lv_obj_set_size(wp_mode_btn, LV_SIZE_CONTENT, 30);
+	lv_obj_set_style_radius(wp_mode_btn, LV_RADIUS_CIRCLE, 0);
+	lv_obj_set_style_pad_hor(wp_mode_btn, 10, 0);
+	lv_obj_set_style_bg_color(wp_mode_btn, theme()->panel, 0);
+	lv_obj_set_style_border_width(wp_mode_btn, 1, 0);
+	lv_obj_set_style_border_color(wp_mode_btn, theme()->accent, 0);
+	lv_obj_set_style_border_opa(wp_mode_btn, LV_OPA_50, 0);
+	lv_obj_set_style_shadow_width(wp_mode_btn, 0, 0);
+	lv_obj_align(wp_mode_btn, LV_ALIGN_TOP_RIGHT, -10, (int)cfg->top_bar_height + 6);
+	lv_obj_add_event_cb(wp_mode_btn, wp_toggle_mode_cb, LV_EVENT_CLICKED, NULL);
+	wp_mode_lbl = lv_label_create(wp_mode_btn);
+	lv_obj_set_style_text_font(wp_mode_lbl, &font_ui_14, 0);
+	lv_label_set_text(wp_mode_lbl, tr("glassbg_browse_sd"));
+	lv_obj_center(wp_mode_lbl);
+
+	// --- Swipe-Preview Gallery (default view) ---
+	gal_root = lv_obj_create(container);
+	lv_obj_remove_style_all(gal_root);
+	lv_obj_set_width(gal_root, lv_pct(100));
+	lv_obj_set_height(gal_root, LV_SIZE_CONTENT);
+	lv_obj_set_flex_flow(gal_root, LV_FLEX_FLOW_COLUMN);
+	lv_obj_set_flex_align(gal_root, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_set_style_pad_row(gal_root, 10, 0);
+	lv_obj_set_scrollable(gal_root, false);
+
+	lv_obj_t *stage = lv_obj_create(gal_root);
+	lv_obj_remove_style_all(stage);
+	lv_obj_set_width(stage, lv_pct(100));
+	lv_obj_set_height(stage, gal_prev_h + 12);
+	lv_obj_set_flex_flow(stage, LV_FLEX_FLOW_ROW);
+	lv_obj_set_flex_align(stage, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_set_scrollable(stage, false);
+
+	gal_prev_btn = lv_btn_create(stage);
+	lv_obj_set_size(gal_prev_btn, 36, 56);
+	lv_obj_set_style_radius(gal_prev_btn, 10, 0);
+	lv_obj_set_style_bg_color(gal_prev_btn, theme()->panel, 0);
+	lv_obj_set_style_shadow_width(gal_prev_btn, 0, 0);
+	lv_obj_set_style_border_width(gal_prev_btn, 0, 0);
+	lv_obj_add_event_cb(gal_prev_btn, gal_prev_cb, LV_EVENT_CLICKED, NULL);
+	lv_obj_t *pl = lv_label_create(gal_prev_btn);
+	lv_label_set_text(pl, "<");
+	lv_obj_set_style_text_font(pl, &font_ui_20_bold, 0);
+	lv_obj_center(pl);
+
+	gal_card = lv_obj_create(stage);
+	lv_obj_remove_style_all(gal_card);
+	lv_obj_set_size(gal_card, gal_prev_w, gal_prev_h);
+	lv_obj_set_style_radius(gal_card, 16, 0);
+	lv_obj_set_style_bg_color(gal_card, lv_color_make(18, 22, 32), 0);
+	lv_obj_set_style_bg_opa(gal_card, LV_OPA_COVER, 0);
+	lv_obj_set_style_border_width(gal_card, 2, 0);
+	lv_obj_set_style_border_color(gal_card, lv_color_white(), 0);
+	lv_obj_set_style_border_opa(gal_card, LV_OPA_20, 0);
+	lv_obj_set_style_clip_corner(gal_card, true, 0);
+	lv_obj_set_scrollable(gal_card, false);
+	lv_obj_set_clickable(gal_card, true);
+	lv_obj_add_event_cb(gal_card, gal_swipe_cb, LV_EVENT_PRESSED, NULL);
+	lv_obj_add_event_cb(gal_card, gal_swipe_cb, LV_EVENT_RELEASED, NULL);
+	lv_obj_add_event_cb(gal_card, gal_swipe_cb, LV_EVENT_PRESS_LOST, NULL);
+
+	gal_img = lv_image_create(gal_card);
+	lv_obj_set_size(gal_img, gal_prev_w, gal_prev_h);
+	lv_obj_center(gal_img);
+	lv_obj_set_clickable(gal_img, false);
+
+	gal_active_badge = lv_obj_create(gal_card);
+	lv_obj_remove_style_all(gal_active_badge);
+	lv_obj_set_size(gal_active_badge, 28, 28);
+	lv_obj_align(gal_active_badge, LV_ALIGN_TOP_RIGHT, -8, 8);
+	lv_obj_set_style_radius(gal_active_badge, LV_RADIUS_CIRCLE, 0);
+	lv_obj_set_style_bg_color(gal_active_badge, CHECK_GREEN, 0);
+	lv_obj_set_style_bg_opa(gal_active_badge, LV_OPA_COVER, 0);
+	lv_obj_set_clickable(gal_active_badge, false);
+	lv_obj_t *chk = lv_image_create(gal_active_badge);
+	lv_image_set_src(chk, &icon_check);
+	theme_icon_fit_scale(chk, &icon_check, 16);
+	lv_obj_set_style_image_recolor(chk, lv_color_white(), 0);
+	lv_obj_set_style_image_recolor_opa(chk, LV_OPA_COVER, 0);
+	lv_obj_center(chk);
+	lv_obj_set_hidden(gal_active_badge, true);
+
+	gal_next_btn = lv_btn_create(stage);
+	lv_obj_set_size(gal_next_btn, 36, 56);
+	lv_obj_set_style_radius(gal_next_btn, 10, 0);
+	lv_obj_set_style_bg_color(gal_next_btn, theme()->panel, 0);
+	lv_obj_set_style_shadow_width(gal_next_btn, 0, 0);
+	lv_obj_set_style_border_width(gal_next_btn, 0, 0);
+	lv_obj_add_event_cb(gal_next_btn, gal_next_cb, LV_EVENT_CLICKED, NULL);
+	lv_obj_t *nl = lv_label_create(gal_next_btn);
+	lv_label_set_text(nl, ">");
+	lv_obj_set_style_text_font(nl, &font_ui_20_bold, 0);
+	lv_obj_center(nl);
+
+	gal_meta_lbl = lv_label_create(gal_root);
+	lv_obj_set_width(gal_meta_lbl, lv_pct(100));
+	lv_label_set_long_mode(gal_meta_lbl, LV_LABEL_LONG_DOT);
+	lv_obj_set_style_text_align(gal_meta_lbl, LV_TEXT_ALIGN_CENTER, 0);
+	lv_obj_add_style(gal_meta_lbl, &theme_style_text, 0);
+	lv_obj_set_style_text_font(gal_meta_lbl, &font_ui_16, 0);
+	lv_label_set_text(gal_meta_lbl, tr("glassbg_default"));
+
+	gal_hint_lbl = lv_label_create(gal_root);
+	lv_obj_set_width(gal_hint_lbl, lv_pct(100));
+	lv_obj_set_style_text_align(gal_hint_lbl, LV_TEXT_ALIGN_CENTER, 0);
+	lv_obj_add_style(gal_hint_lbl, &theme_style_text_dim, 0);
+	lv_obj_set_style_text_font(gal_hint_lbl, &font_clock_date, 0);
+	lv_label_set_text(gal_hint_lbl, tr("glassbg_swipe_hint"));
+
+	lv_obj_t *acts = lv_obj_create(gal_root);
+	lv_obj_remove_style_all(acts);
+	lv_obj_set_width(acts, lv_pct(100));
+	lv_obj_set_height(acts, 40);
+	lv_obj_set_flex_flow(acts, LV_FLEX_FLOW_ROW);
+	lv_obj_set_flex_align(acts, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_set_style_pad_column(acts, 8, 0);
+	lv_obj_set_scrollable(acts, false);
+
+	gal_apply_btn = crop_make_btn(acts, tr("glassbg_apply"), theme()->accent, gal_apply_cb, NULL);
+	lv_obj_set_height(gal_apply_btn, 36);
+	lv_obj_set_flex_grow(gal_apply_btn, 2);
+	gal_apply_lbl = lv_obj_get_child(gal_apply_btn, 0);
+
+	gal_crop_btn = crop_make_btn(acts, tr("glassbg_crop"), lv_color_make(46, 52, 68), gal_crop_cb, NULL);
+	lv_obj_set_height(gal_crop_btn, 36);
+	lv_obj_set_flex_grow(gal_crop_btn, 1);
+	gal_crop_lbl = lv_obj_get_child(gal_crop_btn, 0);
+
+	gal_del_btn = crop_make_btn(acts, tr("delete"), lv_color_hex(0x991B1B), gal_delete_cb, NULL);
+	lv_obj_set_height(gal_del_btn, 36);
+	lv_obj_set_flex_grow(gal_del_btn, 1);
+	gal_del_lbl = lv_obj_get_child(gal_del_btn, 0);
+
+	// --- Secondary SD Browser view ---
+	wp_browse_box = lv_obj_create(container);
+	lv_obj_remove_style_all(wp_browse_box);
+	lv_obj_set_width(wp_browse_box, lv_pct(100));
+	lv_obj_set_height(wp_browse_box, LV_SIZE_CONTENT);
+	lv_obj_set_flex_flow(wp_browse_box, LV_FLEX_FLOW_COLUMN);
+	lv_obj_set_style_pad_row(wp_browse_box, 8, 0);
+	lv_obj_set_scrollable(wp_browse_box, false);
+	lv_obj_set_hidden(wp_browse_box, true);
+
+	lv_obj_t *def_row = settingsrow_action(wp_browse_box, "glassbg_default", wp_default_cb, NULL);
 	wp_default_mark = lv_image_create(def_row);
 	lv_image_set_src(wp_default_mark, &icon_check);
 	lv_obj_set_style_image_recolor(wp_default_mark, CHECK_GREEN, 0);
@@ -886,23 +1330,23 @@ void glassbgpage_init(gui_config_t *cfg) {
 	lv_obj_align(wp_default_mark, LV_ALIGN_RIGHT_MID, 0, 0);
 	lv_obj_set_hidden(wp_default_mark, true);
 
-	settingsrow_action(container, "homescreen_wp_browse_card", wp_root_cb, NULL);
+	settingsrow_action(wp_browse_box, "homescreen_wp_browse_card", wp_root_cb, NULL);
 
-	wp_path_label = lv_label_create(container);
+	wp_path_label = lv_label_create(wp_browse_box);
 	lv_obj_set_width(wp_path_label, lv_pct(100));
 	lv_label_set_long_mode(wp_path_label, LV_LABEL_LONG_DOT);
 	lv_obj_add_style(wp_path_label, &theme_style_text_dim, 0);
 	lv_obj_set_style_text_font(wp_path_label, &font_ui_14, 0);
 	lv_label_set_text(wp_path_label, "/");
 
-	wp_empty_label = lv_label_create(container);
+	wp_empty_label = lv_label_create(wp_browse_box);
 	lv_obj_set_width(wp_empty_label, lv_pct(100));
 	lv_label_set_long_mode(wp_empty_label, LV_LABEL_LONG_WRAP);
 	lv_obj_add_style(wp_empty_label, &theme_style_text_dim, 0);
 	lv_obj_set_style_text_font(wp_empty_label, &font_ui_14, 0);
 	lv_obj_set_hidden(wp_empty_label, true);
 
-	wp_list = lv_obj_create(container);
+	wp_list = lv_obj_create(wp_browse_box);
 	lv_obj_set_width(wp_list, lv_pct(100));
 	lv_obj_set_height(wp_list, LV_SIZE_CONTENT);
 	lv_obj_set_style_bg_opa(wp_list, 0, 0);

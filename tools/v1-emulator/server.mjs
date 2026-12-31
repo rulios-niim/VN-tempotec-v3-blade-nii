@@ -285,7 +285,7 @@ function seedRuntimeEnvironment() {
 			}
 		}
 	}
-	// Sync optional SD font pack (all extra fonts except built-in Nunito) into virtual SD/Fonts/
+	// Sync optional SD font pack (all extra fonts except built-in Noto Sans) into virtual SD/Fonts/
 	const sdPackCandidates = [
 		path.join(REPO_ROOT, "dist", "SD_Card_Fonts", "Fonts"),
 		path.join(ASSETS_DIR, "usr", "resource", "sonix", "fonts", "sd_pack"),

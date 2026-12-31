@@ -12,9 +12,11 @@
 #include "src/gui/shell/gui.h"
 #include "src/gui/shell/theme.h"
 #include "src/system/core/config.h"
+#include "src/system/core/respath.h"
 #include "src/system/image/jpeg_planes.h"
 #include "src/system/image/jpeg_scaled.h"
 #include "src/system/image/png_scaled.h"
+#include <unistd.h>
 
 #define DIR_NAME "bg"
 #define LEGACY_DIR_NAME "Wallpaper"
@@ -525,8 +527,122 @@ static void reload_posted(void *unused) {
 	theme_repaint();
 }
 
+static bool copy_bg_file(const char *src, const char *dst) {
+	FILE *in = fopen(src, "rb");
+	if (!in) return false;
+	FILE *out = fopen(dst, "wb");
+	if (!out) {
+		fclose(in);
+		return false;
+	}
+	char buf[4096];
+	size_t n;
+	bool ok = true;
+	while ((n = fread(buf, 1, sizeof(buf), in)) > 0) {
+		if (fwrite(buf, 1, n, out) != n) {
+			ok = false;
+			break;
+		}
+	}
+	if (ferror(in)) ok = false;
+	fclose(in);
+	if (fclose(out) != 0) ok = false;
+	if (!ok) remove(dst);
+	return ok;
+}
+
+// One-time seed of bundled default wallpapers onto <card>/bg/ so users can
+// preview, crop, or permanently delete any of them from SD.
+static void glassbg_seed_defaults(const char *root) {
+	if (!root || !root[0]) return;
+	char dst_dir[768], marker[832];
+	if (snprintf(dst_dir, sizeof(dst_dir), "%s/" DIR_NAME, root) >= (int)sizeof(dst_dir)) return;
+	mkdir(dst_dir, 0755);
+	if (snprintf(marker, sizeof(marker), "%s/.v3_default_bg_v1", dst_dir) >= (int)sizeof(marker)) return;
+	if (access(marker, F_OK) == 0) return;
+
+	static const char *const src_dirs[] = {
+		SONIX_RESOURCE_DIR "/wallpapers",
+		RESOURCE_DIR "/wallpapers",
+		"assets/wallpapers",
+		"../sonix-packer/assets/V3_Blaze/usr/resource/sonix/wallpapers",
+		NULL,
+	};
+	const char *src_dir = NULL;
+	for (int i = 0; src_dirs[i]; i++) {
+		DIR *test = opendir(src_dirs[i]);
+		if (test) {
+			closedir(test);
+			src_dir = src_dirs[i];
+			break;
+		}
+	}
+	if (!src_dir) return;
+
+	DIR *d = opendir(src_dir);
+	if (!d) return;
+	int copied = 0;
+	int seen = 0;
+	struct dirent *e;
+	while ((e = readdir(d)) != NULL) {
+		if (!picture_name(e->d_name)) continue;
+		seen++;
+		char sp[1024], dp[1024];
+		if (snprintf(sp, sizeof(sp), "%s/%s", src_dir, e->d_name) >= (int)sizeof(sp)) continue;
+		if (snprintf(dp, sizeof(dp), "%s/%s", dst_dir, e->d_name) >= (int)sizeof(dp)) continue;
+		if (access(dp, F_OK) == 0) continue;
+		if (copy_bg_file(sp, dp)) copied++;
+	}
+	closedir(d);
+
+	if (seen > 0 || copied > 0) {
+		FILE *mf = fopen(marker, "wb");
+		if (mf) {
+			fputs("ok\n", mf);
+			fclose(mf);
+		}
+	}
+}
+
+bool glassbg_apply_rel_path(const char *rel_path) {
+	if (!rel_path || !rel_path[0]) {
+		glassbg_reset();
+		return true;
+	}
+	if (!card_root[0]) {
+		return false;
+	}
+	char full[1024];
+	snprintf(full, sizeof(full), "%s/%s", card_root, rel_path);
+	struct stat st;
+	if (stat(full, &st) != 0 || !S_ISREG(st.st_mode)) {
+		if (!strchr(rel_path, '/')) {
+			snprintf(full, sizeof(full), "%s/" DIR_NAME "/%s", card_root, rel_path);
+			if (stat(full, &st) != 0 || !S_ISREG(st.st_mode)) {
+				return false;
+			}
+		} else {
+			return false;
+		}
+	}
+	lv_display_t *disp = lv_display_get_default();
+	int w = disp ? (int)lv_display_get_horizontal_resolution(disp) : bp_screen_w();
+	int h = disp ? (int)lv_display_get_vertical_resolution(disp) : bp_screen_h();
+	if (w <= 0) w = bp_screen_w();
+	if (h <= 0) h = bp_screen_h();
+	uint8_t *px = glassbg_decode_file(full, w, h);
+	if (!px) {
+		return false;
+	}
+	glassbg_install_cropped(px, w, h, rel_path, GLASSBG_FIT_COVER, 100, 0, 0);
+	return true;
+}
+
 void glassbg_set_root(const char *root) {
 	snprintf(card_root, sizeof(card_root), "%s", root ? root : "");
+	if (card_root[0]) {
+		glassbg_seed_defaults(card_root);
+	}
 	pending = true;
 	gui_post(reload_posted, NULL);
 }

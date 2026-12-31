@@ -795,15 +795,18 @@ static bool resolve_jad_to_jar(const char *path, char *out_jar, size_t out_sz) {
 }
 
 static void pick_font_path(const char *sd_root, char *out, size_t out_sz) {
-	char sd_font[320] = "";
+	char sd_noto[320] = "";
+	char sd_nunito[320] = "";
 	if (sd_root && sd_root[0]) {
-		snprintf(sd_font, sizeof(sd_font), "%s/Fonts/Nunito-Regular.ttf", sd_root);
+		snprintf(sd_noto, sizeof(sd_noto), "%s/Fonts/NotoSans-Regular.ttf", sd_root);
+		snprintf(sd_nunito, sizeof(sd_nunito), "%s/Fonts/Nunito-Regular.ttf", sd_root);
 	}
 	const char *cands[] = {
-		"/usr/resource/sonix/fonts/Nunito-Regular.ttf",
-		"assets/fonts/Nunito-Regular.ttf",
-		"../sonix-packer/assets/V3_Blaze/usr/resource/sonix/fonts/Nunito-Regular.ttf",
-		sd_font[0] ? sd_font : NULL,
+		"/usr/resource/sonix/fonts/NotoSans-Regular.ttf",
+		"assets/fonts/NotoSans-Regular.ttf",
+		"../sonix-packer/assets/V3_Blaze/usr/resource/sonix/fonts/NotoSans-Regular.ttf",
+		sd_noto[0] ? sd_noto : NULL,
+		sd_nunito[0] ? sd_nunito : NULL,
 		NULL,
 	};
 	for (int i = 0; cands[i]; i++) {

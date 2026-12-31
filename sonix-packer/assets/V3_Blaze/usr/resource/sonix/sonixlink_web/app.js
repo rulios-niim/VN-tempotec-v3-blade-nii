@@ -7,6 +7,7 @@
     devName: $("dev-name"),
     batTxt: $("battery-txt"),
     banner: $("offline-banner"),
+    viewNow: $("view-now"),
     coverImg: $("cover-img"),
     coverFallback: $("cover-fallback"),
     fmtPill: $("format-pill"),
@@ -29,6 +30,8 @@
     volTxt: $("vol-txt"),
     // Library & Files
     paneFiles: $("pane-files"),
+    quickDirs: $("quick-dirs"),
+    fileFilters: $("file-filters"),
     fileSearch: $("file-search"),
     fileUpload: $("file-upload"),
     btnMkdir: $("btn-mkdir"),
@@ -92,6 +95,27 @@
     ledBright: $("led-bright"),
     ledBrightTxt: $("led-bright-txt"),
     addonsList: $("addons-list"),
+    // Fonts Manager
+    fontUiSel: $("font-ui-sel"),
+    fontClockSel: $("font-clock-sel"),
+    fontUploadInp: $("font-upload-inp"),
+    fontApplyNow: $("font-apply-now"),
+    btnFontsRefresh: $("btn-fonts-refresh"),
+    fontMsg: $("font-msg"),
+    // Wallpaper Manager
+    wpGrid: $("wp-grid"),
+    wpUploadInp: $("wp-upload-inp"),
+    wpApplyNow: $("wp-apply-now"),
+    btnWpReset: $("btn-wp-reset"),
+    btnWpRefresh: $("btn-wp-refresh"),
+    wpMsg: $("wp-msg"),
+    // Home Screen settings
+    hsAlign: $("hs-align"),
+    hsSeconds: $("hs-seconds"),
+    hsLunar: $("hs-lunar"),
+    hsLunarNote: $("hs-lunar-note"),
+    hsCustomText: $("hs-custom-text"),
+    btnHsTextSave: $("btn-hs-text-save"),
     // YT Music
     btnJumpYt: $("btn-jump-yt"),
     ytCard: $("yt-card"),
@@ -141,11 +165,13 @@
     infoMode: $("info-mode"),
     infoUptime: $("info-uptime"),
     infoSd: $("info-sd"),
+    infoWebuiSrc: $("info-webui-src"),
     infoRam: $("info-ram"),
     ramFill: $("ram-fill"),
     btnScreenToggle: $("btn-screen-toggle"),
     btnScreenshot: $("btn-screenshot"),
     btnRescan: $("btn-rescan"),
+    btnRestoreWebui: $("btn-restore-webui"),
     setShotEn: $("set-shot-en"),
     btnReboot: $("btn-reboot"),
     btnPoweroff: $("btn-poweroff"),
@@ -161,6 +187,7 @@
     previewTitle: $("preview-title"),
     previewBody: $("preview-body"),
     btnPreviewClose: $("btn-preview-close"),
+    btnLangPill: $("btn-lang-pill"),
     btnAuthPill: $("btn-auth-pill"),
     authModal: $("auth-modal"),
     authCodeInput: $("auth-code-input"),
@@ -169,6 +196,234 @@
     btnAuthCancel: $("btn-auth-cancel"),
     toast: $("toast"),
   };
+
+  const I18N = {
+    vi: {
+      auth_viewonly: "Chỉ xem", auth_unlocked: "Đã mở khóa", auth_locked: "Đang khóa",
+      auth_pill_title: "Trạng thái bảo mật Web UI",
+      offline_banner: "Đang kết nối lại tới V3 Blade Nii...",
+      viewonly_banner: "Chế độ chỉ xem — Điều khiển từ xa đang tắt trên V3 Blade Nii (bật trong SonixLink trên máy nếu cần).",
+      fmt_idle: "CHỜ", fmt_playing: "ĐANG PHÁT", fmt_paused: "TẠM DỪNG",
+      no_track_title: "Chưa phát nhạc", no_track_artist: "Chọn bài trên V3 Blade Nii hoặc tab Thư viện",
+      play_mode: "Chế độ phát", prev_track: "Bài trước", play_pause: "Phát / Tạm dừng",
+      next_track: "Bài tiếp", favourite: "Yêu thích",
+      mode_normal: "Tuần tự", mode_repeat_all: "Lặp tất cả", mode_repeat_one: "Lặp 1 bài",
+      mode_shuffle: "Ngẫu nhiên", mode_shuffle_repeat: "Vô tận",
+      ltab_files: "Tệp", ltab_queue: "Hàng đợi", ltab_history: "Lịch sử", ltab_favs: "Yêu thích", ltab_playlists: "Playlist",
+      qdir_music: "🎵 Nhạc", qdir_fonts: "🔤 Phông chữ", qdir_bg: "🖼 Ảnh nền", qdir_pets: "🐾 Thú cưng", qdir_ebook: "📚 Sách",
+      flt_media: "Nhạc & Sách", flt_audio: "Chỉ âm thanh", flt_image: "Chỉ ảnh", flt_book: "Sách / Ebook",
+      flt_font: "Phông chữ", flt_other: "Khác / Game", flt_all: "Tất cả",
+      file_search_ph: "Tìm nhanh trong thư mục...", btn_upload: "+ Tải lên", upload_hint: "Tải tệp lên thẻ nhớ (tối đa 8MB)",
+      btn_mkdir: "+ Thư mục", refresh: "Làm mới", btn_up: "← Lên",
+      aud_dac_title: "DAC & Phần cứng (V3 Blaze)", aud_gain_lbl: "Mức khuếch đại (Gain)",
+      aud_filter_lbl: "Bộ lọc số (Digital Filter)", aud_dsd_lbl: "Bù âm lượng DSD (DSD Gain)",
+      aud_nos: "Chế độ NOS (Không lấy mẫu dư)", aud_dre: "DRE (Mở rộng dải động)",
+      aud_lineout: "Ngõ ra Line-Out (cố định mức)", aud_vollimit: "Giới hạn âm lượng bảo vệ tai",
+      aud_gapless: "Phát liền mạch (Gapless)", aud_autoeq: "Tự đổi EQ theo cổng ra (Auto-EQ)",
+      aud_dsp_title: "DSP (Không gian âm thanh)", aud_sf: "Soundfield (Độ rộng sân khấu)",
+      aud_width: "Độ rộng", aud_cf: "Crossfeed (Giả lập loa ngoài)", aud_level: "Mức độ",
+      aud_bal: "Cân bằng kênh L / R (Balance)", aud_lr: "Trái / Phải", aud_mono: "Âm thanh đơn kênh (Mono)",
+      btn_reset: "Đặt lại", aud_eq_title: "Equalizer 10 dải", btn_apply: "Áp dụng",
+      aud_eq_auto: "Tự động cân mức (Auto-Level)",
+      set_disp_title: "Hiển thị & Giao diện", set_bright: "Độ sáng", set_screenoff: "Tự tắt màn hình",
+      set_autooff: "Tự tắt nguồn khi nghỉ", opt_never: "Không bao giờ", opt_off: "Tắt",
+      set_theme: "Giao diện hệ thống (Theme)", set_layout: "Giao diện Player (13 kiểu)",
+      set_lang: "Ngôn ngữ giao diện", set_rot: "Xoay màn hình", set_topswipe: "Thao tác vuốt từ trên xuống",
+      swipe_eq: "EQ chi tiết", swipe_cc: "Trung tâm điều khiển",
+      set_clockpos: "Vị trí đồng hồ thanh trạng thái", align_left: "Lề trái", align_center: "Căn giữa", align_right: "Lề phải",
+      set_rg: "Chuẩn hóa âm lượng (ReplayGain)", rg_track: "Theo bài (Track)", rg_album: "Theo album (Album)", rg_shuffle: "Theo bài khi trộn",
+      set_usb: "Chế độ USB (Type-C)", usb_storage: "Bộ nhớ USB (Mass Storage)", usb_charge: "Chỉ sạc",
+      tog_aura_light: "Chế độ Aura Sáng (Light)", tog_dtap: "Chạm 2 lần sáng màn hình",
+      tog_bat_pct: "Hiện % pin trên thanh trạng thái", tog_screensaver: "Màn hình chờ / khóa (Screensaver)",
+      tog_fade: "Chuyển bài mượt (Crossfade)", tog_ab: "Lặp đoạn A-B",
+      tog_rem_track: "Nhớ bài khi khởi động", tog_rem_vol: "Nhớ âm lượng khi tắt máy",
+      tog_np_boot: "Mở thẳng Player khi boot", tog_lib_covers: "Ảnh bìa trong Thư viện", tog_lib_grid: "Dạng lưới trong Thư viện",
+      set_accent: "Màu nhấn (Accent)", btn_apply_color: "Đổi màu",
+      font_mgr_title: "Phông chữ (Font Manager)",
+      font_mgr_desc: "Có sẵn Google Noto Sans (fallback Trung, Nhật, Hàn, Thái, Ả Rập, Việt), Pixel (VT323) và Viết tay trong firmware. Hoạt động cả khi không có thẻ nhớ.",
+      font_ui_lbl: "Phông giao diện chính", font_clk_lbl: "Phông đồng hồ màn hình chính",
+      font_upload_btn: "Tải lên phông (.ttf / .otf)", chk_apply_now: "Áp dụng ngay",
+      hs_title: "Màn hình chính / Khóa", hs_align_lbl: "Căn lề đồng hồ",
+      hs_sec: "Hiển thị giây (HH:MM:SS)", hs_lunar: "Hiển thị ngày Âm lịch Việt Nam",
+      hs_sig_lbl: "Chữ ký / thông tin cá nhân", hs_sig_ph: "Ví dụ: Liên hệ 09xx... nếu nhặt được", btn_save: "Lưu",
+      wp_title: "Ảnh nền (Wallpaper Manager)", btn_default: "Mặc định", wp_upload_btn: "Tải ảnh nền (.jpg / .png)",
+      led_title: "Đèn LED trạng thái (V3 Blaze)", led_en: "Bật đèn LED báo tần số mẫu",
+      led_stealth: "Chế độ tàng hình (Tắt cả khi sạc)", led_idle: "Tắt LED khi màn hình nghỉ", led_bright: "Độ sáng LED",
+      sk_title: "Tidal & Qobuz (Khóa FW gốc)",
+      sk_desc: "Chép tệp v3_analog_2025.upt.stock vào gốc thẻ microSD (hoặc /stock/) rồi bấm trích xuất ngoại tuyến.",
+      sk_extract_btn: "Trích xuất từ microSD", btn_recheck: "Kiểm tra lại",
+      addons_title: "Plugins & Tính năng", addons_restart: "Đổi xong cần khởi động lại",
+      yt_desc: "Dùng máy tính cùng mạng Wi-Fi với V3 Blade Nii để nạp cookie đăng nhập YouTube Music nhanh.",
+      yt_pick_file: "Chọn file cookies.txt", yt_paste_lbl: "Hoặc dán chuỗi Cookie / nội dung Netscape cookies.txt",
+      yt_save_btn: "Lưu & Kích hoạt phiên", yt_verify_btn: "Kiểm tra phiên", yt_logout_btn: "Đăng xuất",
+      yt_guide_sum: "Hướng dẫn lấy Cookie trên máy tính", yt_adv_sum: "Tùy chọn nâng cao: Nguồn phát & LAN Relay",
+      yt_src_lbl: "Nguồn phát ưu tiên", btn_clear: "Xoá",
+      sys_health_title: "Sức khỏe thiết bị", sys_ver: "Phiên bản", sys_hw: "Phần cứng",
+      sys_tracks: "Bài hát đã quét", sys_bat: "Pin", sys_mode: "Chế độ phát",
+      sys_uptime: "Thời gian hoạt động", sys_sd: "Thẻ nhớ microSD", sys_webui_src: "Nguồn giao diện WebUI",
+      sys_ram: "RAM khả dụng", sys_actions_title: "Thao tác nhanh",
+      btn_screen_toggle: "Bật/Tắt màn hình", btn_screenshot: "Chụp màn hình", btn_rescan: "Quét lại thẻ nhớ",
+      btn_restore_webui: "Khôi phục WebUI từ FW", tog_shot: "Cho phép phím tắt chụp màn hình",
+      btn_reboot: "Khởi động lại V3", btn_poweroff: "Tắt nguồn",
+      sys_hint: "Giao diện WebUI luôn có bản gốc bảo vệ trong Firmware ROM. Nếu lỡ xóa /SonixLink/ trên thẻ nhớ, máy vẫn tự phục vụ từ ROM hoặc bấm \"Khôi phục WebUI từ FW\".",
+      log_title: "Nhật ký hệ thống trực tiếp", log_filter_ph: "Lọc log (vd: error, ytmusic, audio)...",
+      btn_copy: "Sao chép", btn_dl_log: "Tải .txt", log_auto: "Tự cập nhật (2s)", log_tosd: "Ghi log ra microSD",
+      tab_now: "Đang phát", tab_lib: "Thư viện", tab_audio: "Âm thanh", tab_ctrl: "Cài đặt", tab_sys: "Hệ thống",
+      btn_close: "Đóng", auth_modal_title: "Xác thực điều khiển V3 Blade Nii",
+      auth_modal_desc: "Nhập mã 6 ký tự đang hiển thị trên màn hình SonixLink của V3 Blade Nii (hoặc quét lại mã QR) để mở khóa các mục nhạy cảm.",
+      btn_unlock: "Mở khóa",
+      webui_rom: "Firmware ROM (An toàn)", webui_sd: "microSD (/SonixLink/)",
+      sd_rw: "Ghi được (R/W)", sd_ro: "Chỉ đọc / Không có thẻ",
+      webui_restored_sd: "Đã khôi phục WebUI từ Firmware ROM ra thẻ /SonixLink/!",
+      webui_restored_rom: "Không có thẻ microSD ghi được — đang chạy trực tiếp từ Firmware ROM.",
+    },
+    en: {
+      auth_viewonly: "View-only", auth_unlocked: "Unlocked", auth_locked: "Locked",
+      auth_pill_title: "Web UI security status",
+      offline_banner: "Reconnecting to V3 Blade Nii...",
+      viewonly_banner: "View-only mode — Remote control is disabled on V3 Blade Nii (enable it in SonixLink on the device).",
+      fmt_idle: "IDLE", fmt_playing: "PLAYING", fmt_paused: "PAUSED",
+      no_track_title: "Nothing playing", no_track_artist: "Select a track on V3 Blade Nii or in Library",
+      play_mode: "Playback mode", prev_track: "Previous", play_pause: "Play / Pause",
+      next_track: "Next", favourite: "Favourite",
+      mode_normal: "Normal", mode_repeat_all: "Repeat all", mode_repeat_one: "Repeat one",
+      mode_shuffle: "Shuffle", mode_shuffle_repeat: "Shuffle loop",
+      ltab_files: "Files", ltab_queue: "Queue", ltab_history: "History", ltab_favs: "Favourites", ltab_playlists: "Playlists",
+      qdir_music: "🎵 Music", qdir_fonts: "🔤 Fonts", qdir_bg: "🖼 Wallpapers", qdir_pets: "🐾 Pets", qdir_ebook: "📚 Books",
+      flt_media: "Media & Books", flt_audio: "Audio only", flt_image: "Images only", flt_book: "Books / Ebook",
+      flt_font: "Fonts", flt_other: "Other / Games", flt_all: "All files",
+      file_search_ph: "Search in folder...", btn_upload: "+ Upload", upload_hint: "Upload file to microSD (max 8MB)",
+      btn_mkdir: "+ Folder", refresh: "Refresh", btn_up: "← Up",
+      aud_dac_title: "DAC & Hardware (V3 Blaze)", aud_gain_lbl: "Gain level",
+      aud_filter_lbl: "Digital Filter", aud_dsd_lbl: "DSD Gain Compensation",
+      aud_nos: "NOS mode (Non-oversampling)", aud_dre: "DRE (Dynamic Range Enhancement)",
+      aud_lineout: "Line-Out (Fixed level)", aud_vollimit: "Hearing protection volume limit",
+      aud_gapless: "Gapless playback", aud_autoeq: "Auto-EQ per output",
+      aud_dsp_title: "DSP (Sound Processing)", aud_sf: "Soundfield (Soundstage width)",
+      aud_width: "Width", aud_cf: "Crossfeed (Speaker simulation)", aud_level: "Level",
+      aud_bal: "L / R Balance", aud_lr: "Left / Right", aud_mono: "Mono audio",
+      btn_reset: "Reset", aud_eq_title: "10-Band Equalizer", btn_apply: "Apply",
+      aud_eq_auto: "Auto-Level",
+      set_disp_title: "Display & Appearance", set_bright: "Brightness", set_screenoff: "Screen-off timeout",
+      set_autooff: "Auto power-off", opt_never: "Never", opt_off: "Off",
+      set_theme: "System theme", set_layout: "Player layout (13 styles)",
+      set_lang: "Device language", set_rot: "Screen rotation", set_topswipe: "Top swipe action",
+      swipe_eq: "Detailed EQ", swipe_cc: "Control centre",
+      set_clockpos: "Status bar clock position", align_left: "Left", align_center: "Center", align_right: "Right",
+      set_rg: "ReplayGain", rg_track: "Track", rg_album: "Album", rg_shuffle: "Track when shuffled",
+      set_usb: "USB mode (Type-C)", usb_storage: "USB Mass Storage", usb_charge: "Charge only",
+      tog_aura_light: "Aura Light Mode", tog_dtap: "Double-tap to wake",
+      tog_bat_pct: "Show battery percentage", tog_screensaver: "Lock screen / Screensaver",
+      tog_fade: "Crossfade", tog_ab: "A-B loop",
+      tog_rem_track: "Remember last track", tog_rem_vol: "Remember volume",
+      tog_np_boot: "Open Player at boot", tog_lib_covers: "Library cover art", tog_lib_grid: "Library grid view",
+      set_accent: "Accent color", btn_apply_color: "Apply",
+      font_mgr_title: "Font Manager",
+      font_mgr_desc: "Built-in Google Noto Sans (with CJK/KR/TH/AR/VI fallback), Pixel (VT323) and Handwritten fonts work even without a microSD card.",
+      font_ui_lbl: "Main UI font", font_clk_lbl: "Home screen clock font",
+      font_upload_btn: "Upload font (.ttf / .otf)", chk_apply_now: "Apply now",
+      hs_title: "Home Screen / Lock Screen", hs_align_lbl: "Clock alignment",
+      hs_sec: "Show seconds (HH:MM:SS)", hs_lunar: "Show Vietnamese Lunar date",
+      hs_sig_lbl: "Custom signature / owner note", hs_sig_ph: "e.g. Owner name or phone number", btn_save: "Save",
+      wp_title: "Wallpaper Manager", btn_default: "Default", wp_upload_btn: "Upload wallpaper (.jpg / .png)",
+      led_title: "Status LED (V3 Blaze)", led_en: "Enable sample-rate LED",
+      led_stealth: "Stealth mode (off even while charging)", led_idle: "Turn off LED when screen sleeps", led_bright: "LED brightness",
+      sk_title: "Tidal & Qobuz (Stock FW Keys)",
+      sk_desc: "Copy v3_analog_2025.upt.stock to your microSD root (or /stock/) and extract offline.",
+      sk_extract_btn: "Extract from microSD", btn_recheck: "Recheck",
+      addons_title: "Plugins & Features", addons_restart: "Restart required after changes",
+      yt_desc: "Use a PC on the same Wi-Fi network as V3 Blade Nii to import YouTube Music cookies.",
+      yt_pick_file: "Choose cookies.txt", yt_paste_lbl: "Or paste Cookie header / Netscape cookies.txt",
+      yt_save_btn: "Save & Activate Session", yt_verify_btn: "Verify session", yt_logout_btn: "Sign out",
+      yt_guide_sum: "How to export cookies on PC", yt_adv_sum: "Advanced: Playback source & LAN Relay",
+      yt_src_lbl: "Preferred source", btn_clear: "Clear",
+      sys_health_title: "Device Health", sys_ver: "Version", sys_hw: "Hardware",
+      sys_tracks: "Indexed tracks", sys_bat: "Battery", sys_mode: "Playback mode",
+      sys_uptime: "Uptime", sys_sd: "microSD Card", sys_webui_src: "WebUI Source",
+      sys_ram: "Available RAM", sys_actions_title: "Quick Actions",
+      btn_screen_toggle: "Toggle screen", btn_screenshot: "Screenshot", btn_rescan: "Rescan microSD",
+      btn_restore_webui: "Restore WebUI from FW", tog_shot: "Allow screenshot shortcut",
+      btn_reboot: "Reboot V3", btn_poweroff: "Power off",
+      sys_hint: "The WebUI is always protected inside Firmware ROM. If /SonixLink/ is deleted from microSD, the player falls back to ROM or restores it via \"Restore WebUI from FW\".",
+      log_title: "Live System Logs", log_filter_ph: "Filter logs (e.g. error, ytmusic, audio)...",
+      btn_copy: "Copy", btn_dl_log: "Download .txt", log_auto: "Auto refresh (2s)", log_tosd: "Save logs to microSD",
+      tab_now: "Now Playing", tab_lib: "Library", tab_audio: "Audio", tab_ctrl: "Settings", tab_sys: "System",
+      btn_close: "Close", auth_modal_title: "Authenticate V3 Blade Nii Control",
+      auth_modal_desc: "Enter the 6-character code shown on the SonixLink screen of V3 Blade Nii (or re-scan the QR code) to unlock protected settings.",
+      btn_unlock: "Unlock",
+      webui_rom: "Firmware ROM (Protected)", webui_sd: "microSD (/SonixLink/)",
+      sd_rw: "Writable (R/W)", sd_ro: "Read-only / No card",
+      webui_restored_sd: "Restored WebUI from Firmware ROM to /SonixLink/!",
+      webui_restored_rom: "No writable microSD card — running directly from Firmware ROM.",
+    },
+  };
+
+  let uiLang = "vi";
+  try {
+    const saved = localStorage.getItem("sonix_ui_lang");
+    if (saved === "vi" || saved === "en") uiLang = saved;
+  } catch { /* ignore */ }
+  let manualLang = false;
+  try { manualLang = !!localStorage.getItem("sonix_ui_lang"); } catch { /* ignore */ }
+  let lastDeviceFont = "";
+  let lastDeviceLang = "";
+  let webuiSource = "rom";
+
+  function t(key) {
+    return (I18N[uiLang] && I18N[uiLang][key]) || I18N.vi[key] || key;
+  }
+
+  function applyLang(lang, isManual = false) {
+    uiLang = lang === "en" ? "en" : "vi";
+    if (isManual) {
+      manualLang = true;
+      try { localStorage.setItem("sonix_ui_lang", uiLang); } catch { /* ignore */ }
+    }
+    document.documentElement.lang = uiLang;
+    if (el.btnLangPill) el.btnLangPill.textContent = uiLang.toUpperCase();
+    document.querySelectorAll("[data-i18n]").forEach((node) => {
+      const k = node.getAttribute("data-i18n");
+      if (k && I18N[uiLang][k]) node.textContent = I18N[uiLang][k];
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
+      const k = node.getAttribute("data-i18n-placeholder");
+      if (k && I18N[uiLang][k]) node.setAttribute("placeholder", I18N[uiLang][k]);
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach((node) => {
+      const k = node.getAttribute("data-i18n-title");
+      if (k && I18N[uiLang][k]) node.setAttribute("title", I18N[uiLang][k]);
+    });
+    if (el.infoWebuiSrc) el.infoWebuiSrc.textContent = webuiSource === "sd" ? t("webui_sd") : t("webui_rom");
+    setAuthUI(isAuthed, allowControl);
+  }
+
+  if (el.btnLangPill) {
+    el.btnLangPill.onclick = () => applyLang(uiLang === "vi" ? "en" : "vi", true);
+  }
+
+  async function loadActiveFont(fontId, forceReload = false) {
+    const id = fontId || "notosans";
+    if (!forceReload && id === lastDeviceFont) return;
+    lastDeviceFont = id;
+    const url = `/api/font/active?f=${encodeURIComponent(id)}&t=${Date.now()}`;
+    try {
+      if (typeof FontFace === "function" && document.fonts) {
+        const ff = new FontFace("SonixDeviceFont", `url("${url}")`);
+        const loaded = await ff.load();
+        document.fonts.add(loaded);
+        return;
+      }
+    } catch {
+      // fall through to <style> injection
+    }
+    let st = document.getElementById("sonix-dyn-font");
+    if (!st) {
+      st = document.createElement("style");
+      st.id = "sonix-dyn-font";
+      document.head.appendChild(st);
+    }
+    st.textContent = `@font-face{font-family:"SonixDeviceFont";src:url("${url}");font-display:swap;}`;
+  }
 
   const MODES = ["normal", "repeat_all", "repeat_one", "shuffle", "shuffle_repeat"];
   const MODE_LABELS = {
@@ -232,6 +487,8 @@
     PLUGINS_SECTION_LIBRARY: "Thư viện & Đọc sách",
     PLUGINS_SECTION_PLAYER: "Giao diện trình phát",
     PLUGINS_SECTION_FEATURES: "Tính năng âm thanh & Tiện ích",
+    PLUGINS_SECTION_TOOLS: "Công cụ & Tiện ích",
+    plugins_section_tools: "Công cụ & Tiện ích",
     PLUGINS_SECTION_GAMES: "Trò chơi & Giả lập",
   };
   const ADDON_LABEL_VI = {
@@ -268,8 +525,11 @@
     flappybird: "Flappy Bird",
     ambient: "Âm thanh thư giãn (Ambient)",
     pomodoro: "Đồng hồ Pomodoro",
+    lunar: "Âm lịch Việt Nam",
+    lunar_calendar: "Âm lịch Việt Nam",
   };
   const ADDON_NOTE_VI = {
+    addon_lunar_note: "Xem lịch âm Việt Nam, Can Chi & ngày lễ Tết trên máy và màn hình chính",
     addon_tidal_note: "Phát nhạc lossless từ Tidal (cần khóa thiết bị/đăng nhập)",
     addon_qobuz_note: "Phát nhạc Hi-Res từ tài khoản Qobuz",
     addon_ytmusic_note: "Tìm & nghe nhạc trực tiếp từ YouTube Music",
@@ -317,14 +577,20 @@
   }
   const AUDIO_EXT = new Set(["flac", "mp3", "wav", "ogg", "opus", "m4a", "aac", "alac", "aiff", "dsf", "dff", "wv", "ape"]);
   const IMG_EXT = new Set(["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp"]);
+  const BOOK_EXT = new Set(["epub", "pdf", "txt", "mobi", "azw3", "fb2", "m4b"]);
+  const FONT_EXT = new Set(["ttf", "otf", "ttc", "woff", "woff2"]);
   const TXT_EXT = new Set(["txt", "log", "ini", "cfg", "lrc", "json", "xml", "css", "js", "html", "htm", "csv", "md", "conf"]);
 
   let curState = {};
   let seeking = false;
   let volDragging = false;
   let lastArtPath = null;
+  let artReqId = 0;
+  let artObjectUrl = null;
+  let artRetryTimer = null;
   let activeView = "view-now";
   let activeLTab = "files";
+  let activeFileFilter = "media";
   let curFolder = "";
   let folderRoot = "";
   let folderParent = "";
@@ -356,7 +622,13 @@
       }
       box.classList.remove("hidden");
       if (!allowControl) {
-        box.innerHTML = `<div class="lock-gate-card">
+        box.innerHTML = uiLang === "en"
+          ? `<div class="lock-gate-card">
+          <div class="lock-gate-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <h3>View-only mode</h3>
+          <p>Remote Web control is <strong>OFF</strong> on V3 Blade Nii to protect your device on public Wi-Fi.<br>Enable <strong>Allow Web Control</strong> in SonixLink on the device to unlock settings.</p>
+        </div>`
+          : `<div class="lock-gate-card">
           <div class="lock-gate-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
           <h3>Chế độ chỉ xem</h3>
           <p>Điều khiển nâng cao qua Web UI đang <strong>TẮT</strong> trên V3 Blade Nii để bảo vệ thiết bị khi dùng Wi-Fi công cộng.<br>Dù có mã đúng vẫn chỉ xem được thông tin phát nhạc.</p>
@@ -364,16 +636,16 @@
         </div>`;
       } else {
         const lockNote = lockoutSec > 0
-          ? `<div class="yt-msg err">Nhập sai quá nhiều lần. Vui lòng thử lại sau <strong>${lockoutSec}s</strong>.</div>`
+          ? `<div class="yt-msg err">${uiLang === "en" ? `Too many wrong attempts. Try again in <strong>${lockoutSec}s</strong>.` : `Nhập sai quá nhiều lần. Vui lòng thử lại sau <strong>${lockoutSec}s</strong>.`}</div>`
           : `<div class="yt-msg err hidden" data-gate-err></div>`;
         box.innerHTML = `<div class="lock-gate-card">
           <div class="lock-gate-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-          <h3>Khu vực được bảo vệ</h3>
-          <p>Nhập mã 6 ký tự đang hiển thị trên màn hình <strong>SonixLink</strong> của V3 Blade Nii để mở khóa âm thanh, cài đặt, plugin, tệp và nhật ký.</p>
+          <h3>${uiLang === "en" ? "Protected area" : "Khu vực được bảo vệ"}</h3>
+          <p>${uiLang === "en" ? "Enter the 6-character code displayed on the <strong>SonixLink</strong> screen of V3 Blade Nii to unlock audio, settings, plugins, files and logs." : "Nhập mã 6 ký tự đang hiển thị trên màn hình <strong>SonixLink</strong> của V3 Blade Nii để mở khóa âm thanh, cài đặt, plugin, tệp và nhật ký."}</p>
           <input type="text" class="auth-input" data-gate-input maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A2B3C4" ${lockoutSec > 0 ? "disabled" : ""}>
           ${lockNote}
           <div class="yt-actions">
-            <button class="action-btn" data-gate-submit type="button" ${lockoutSec > 0 ? "disabled" : ""}>Mở khóa</button>
+            <button class="action-btn" data-gate-submit type="button" ${lockoutSec > 0 ? "disabled" : ""}>${t("btn_unlock")}</button>
           </div>
         </div>`;
         const inp = box.querySelector("[data-gate-input]");
@@ -412,13 +684,13 @@
     if (el.btnAuthPill) {
       el.btnAuthPill.classList.remove("unlocked", "locked", "viewonly");
       if (!allowControl) {
-        el.btnAuthPill.textContent = "Chỉ xem";
+        el.btnAuthPill.textContent = t("auth_viewonly");
         el.btnAuthPill.classList.add("viewonly");
       } else if (isAuthed) {
-        el.btnAuthPill.textContent = "Đã mở khóa";
+        el.btnAuthPill.textContent = t("auth_unlocked");
         el.btnAuthPill.classList.add("unlocked");
       } else {
-        el.btnAuthPill.textContent = "Đang khóa";
+        el.btnAuthPill.textContent = t("auth_locked");
         el.btnAuthPill.classList.add("locked");
       }
     }
@@ -428,7 +700,7 @@
   function onUnlockedRefresh() {
     if (!allowControl || !isAuthed) return;
     if (activeView === "view-audio") loadAudio();
-    else if (activeView === "view-ctrl") { loadSettings(); loadAddons(); loadYtStatus(); loadStockkeysStatus(); }
+    else if (activeView === "view-ctrl") { loadSettings(); loadAddons(); loadFonts(); loadWallpapers(); loadYtStatus(); loadStockkeysStatus(); }
     else if (activeView === "view-sys") { loadSettings(); loadLogs(); }
     else if (activeView === "view-lib" && activeLTab === "files") loadFolder(curFolder);
   }
@@ -664,11 +936,96 @@
       : '<path d="M8 5v14l11-7z"/>';
   }
 
+  function clearCoverArt() {
+    clearTimeout(artRetryTimer);
+    artRetryTimer = null;
+    if (artObjectUrl) {
+      URL.revokeObjectURL(artObjectUrl);
+      artObjectUrl = null;
+    }
+    el.coverImg.removeAttribute("src");
+    el.coverImg.classList.add("hidden");
+    el.coverFallback.classList.remove("hidden");
+    if (el.viewNow) el.viewNow.style.setProperty("--cover-bg", "none");
+  }
+
+  function applyCoverUrl(url, isBlob = false) {
+    if (artObjectUrl && artObjectUrl !== url) {
+      URL.revokeObjectURL(artObjectUrl);
+      artObjectUrl = null;
+    }
+    if (isBlob) artObjectUrl = url;
+    el.coverImg.src = url;
+    el.coverImg.classList.remove("hidden");
+    el.coverFallback.classList.add("hidden");
+    if (el.viewNow) el.viewNow.style.setProperty("--cover-bg", `url("${url.replace(/"/g, "%22")}")`);
+  }
+
+  async function loadCoverArt(trackPath, attempt = 0, reqId = ++artReqId) {
+    if (reqId !== artReqId) return;
+    if (!trackPath) {
+      clearCoverArt();
+      return;
+    }
+    try {
+      const r = await fetch(`/api/art?path=${encodeURIComponent(trackPath)}&max=360`, { cache: "no-store" });
+      if (reqId !== artReqId) return;
+      if (r.status === 200) {
+        const blob = await r.blob();
+        if (reqId !== artReqId) return;
+        if (blob && blob.size > 0) {
+          applyCoverUrl(URL.createObjectURL(blob), true);
+          return;
+        }
+      } else if (r.status === 202 && attempt < 6) {
+        artRetryTimer = setTimeout(() => loadCoverArt(trackPath, attempt + 1, reqId), 450);
+        return;
+      }
+    } catch {
+      // fall through to /api/cover fallback
+    }
+    if (reqId !== artReqId) return;
+    try {
+      const r2 = await fetch(`/api/cover?path=${encodeURIComponent(trackPath)}`, { cache: "no-store" });
+      if (reqId !== artReqId) return;
+      if (r2.ok) {
+        const blob2 = await r2.blob();
+        if (reqId !== artReqId) return;
+        if (blob2 && blob2.size > 0) {
+          applyCoverUrl(URL.createObjectURL(blob2), true);
+          return;
+        }
+      }
+    } catch {
+      // no cover available
+    }
+    if (reqId === artReqId) clearCoverArt();
+  }
+
+  function syncPlayerTheme(s) {
+    const layout = Number(s.player_layout ?? 0);
+    const auraLight = !!s.aura_light;
+    if (el.viewNow) {
+      el.viewNow.dataset.playerLayout = String(layout);
+      el.viewNow.dataset.auraLight = auraLight ? "1" : "0";
+      el.viewNow.classList.toggle("is-playing", s.state === 1);
+    }
+    document.body.classList.toggle("now-aura-light", activeView === "view-now" && layout === 8 && auraLight);
+  }
+
   function updateUI(s) {
     curState = s;
     if (s.accent) {
       document.documentElement.style.setProperty("--accent", s.accent);
     }
+    if (s.language && s.language !== lastDeviceLang) {
+      lastDeviceLang = s.language;
+      if (!manualLang) applyLang(s.language === "Vietnamese" ? "vi" : "en", false);
+    }
+    if (s.active_font && s.active_font !== lastDeviceFont) {
+      loadActiveFont(s.active_font);
+    }
+    syncPlayerTheme(s);
     el.dot.classList.add("ok");
     el.banner.classList.add("hidden");
 
@@ -722,12 +1079,10 @@
     const artPath = s.path || "";
     if (artPath !== lastArtPath) {
       lastArtPath = artPath;
-      if (artPath) {
-        el.coverImg.src = `/api/cover?path=${encodeURIComponent(artPath)}&t=${Date.now()}`;
-      } else {
-        el.coverImg.classList.add("hidden");
-        el.coverFallback.classList.remove("hidden");
-      }
+      clearTimeout(artRetryTimer);
+      artRetryTimer = null;
+      if (artPath) loadCoverArt(artPath, 0, ++artReqId);
+      else clearCoverArt();
     }
 
     if (activeView === "view-lib") {
@@ -764,8 +1119,17 @@
     try {
       const info = await apiGet("/api/info");
       el.devName.textContent = info.brand || "V3 Blade Nii";
-      if (el.infoOs) el.infoOs.textContent = info.os_version || info.firmware || "V3 Blade Nii 2.4.2";
+      if (el.infoOs) el.infoOs.textContent = info.os_version || info.firmware || "V3 Blade Nii 2.5.0";
       el.infoModel.textContent = info.model || "TempoTec V3 Blaze";
+      if (info.webui_source) {
+        webuiSource = info.webui_source;
+        if (el.infoWebuiSrc) el.infoWebuiSrc.textContent = webuiSource === "sd" ? t("webui_sd") : t("webui_rom");
+      }
+      if (info.language && !manualLang) {
+        lastDeviceLang = info.language;
+        applyLang(info.language === "Vietnamese" ? "vi" : "en", false);
+      }
+      if (info.active_font) loadActiveFont(info.active_font);
     } catch {
       // ignore
     }
@@ -917,7 +1281,7 @@
     el.libFolders.innerHTML = list
       .map((entry, idx) => {
         const ext = extOf(entry.name);
-        const icon = entry.dir ? "📁" : AUDIO_EXT.has(ext) ? "🎵" : IMG_EXT.has(ext) ? "🖼" : TXT_EXT.has(ext) ? "📄" : "📦";
+        const icon = entry.dir ? "📁" : AUDIO_EXT.has(ext) ? "🎵" : IMG_EXT.has(ext) ? "🖼" : FONT_EXT.has(ext) ? "🔤" : BOOK_EXT.has(ext) ? "📚" : TXT_EXT.has(ext) ? "📄" : "📦";
         const sub = entry.dir ? "Thư mục" : fmtSize(entry.size);
         const canPreview = !entry.dir && (IMG_EXT.has(ext) || TXT_EXT.has(ext));
         const dlUrl = `/api/file?path=${encodeURIComponent(entry.path)}&download=1`;
@@ -987,10 +1351,13 @@
     });
   }
 
-  async function loadFolder(path = "") {
+  async function loadFolder(path = "", opts = {}) {
     el.libFolders.innerHTML = '<div class="empty">Đang đọc thẻ nhớ...</div>';
     try {
-      const url = path ? `/api/browse?path=${encodeURIComponent(path)}` : "/api/browse";
+      const f = encodeURIComponent(activeFileFilter || "media");
+      const url = path
+        ? `/api/browse?path=${encodeURIComponent(path)}&filter=${f}`
+        : `/api/browse?filter=${f}`;
       const data = await apiGet(url);
       folderRoot = data.root || folderRoot;
       curFolder = data.path || "";
@@ -999,9 +1366,61 @@
       el.fPath.textContent = curFolder || "/";
       el.btnFolderUp.classList.toggle("hidden", !folderParent);
       renderFolders();
-    } catch {
+    } catch (err) {
+      if (err && err.status === 404 && opts.quickRel && allowControl && isAuthed) {
+        if (confirm(`Thư mục "/${opts.quickRel}" chưa có trên thẻ nhớ. Tạo ngay?`)) {
+          try {
+            const parts = opts.quickRel.split("/").filter(Boolean);
+            let parent = folderRoot || "";
+            for (const seg of parts) {
+              await apiPostForm("/api/file/mkdir", { path: parent, name: seg }).catch(() => {});
+              parent = parent ? `${parent.replace(/\/+$/, "")}/${seg}` : `/${seg}`;
+            }
+            toast(`Đã tạo thư mục /${opts.quickRel}!`, true);
+            return loadFolder(parent);
+          } catch (e2) {
+            toast(`Không thể tạo thư mục: ${e2.message}`, false);
+          }
+        }
+      }
       el.libFolders.innerHTML = '<div class="empty">Không thể đọc thư mục thẻ nhớ</div>';
     }
+  }
+
+  if (el.fileFilters) {
+    el.fileFilters.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.onclick = () => {
+        activeFileFilter = btn.dataset.filter || "media";
+        el.fileFilters.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+        loadFolder(curFolder);
+      };
+    });
+  }
+
+  if (el.quickDirs) {
+    el.quickDirs.querySelectorAll("[data-qdir]").forEach((btn) => {
+      btn.onclick = async () => {
+        const rel = btn.dataset.qdir || "";
+        if (!folderRoot) {
+          try {
+            const rootData = await apiGet("/api/browse?filter=all");
+            folderRoot = rootData.root || "";
+          } catch {
+            // ignore
+          }
+        }
+        const target = folderRoot ? `${folderRoot.replace(/\/+$/, "")}/${rel}` : rel;
+        if (rel === "Fonts") activeFileFilter = "font";
+        else if (rel === "bg" || rel === "Pets") activeFileFilter = "image";
+        else if (rel === "Ebook") activeFileFilter = "book";
+        else if (rel.startsWith("Games")) activeFileFilter = "other";
+        else activeFileFilter = "media";
+        if (el.fileFilters) {
+          el.fileFilters.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b.dataset.filter === activeFileFilter));
+        }
+        loadFolder(target, { quickRel: rel });
+      };
+    });
   }
 
   el.btnFolderUp.onclick = () => loadFolder(folderParent);
@@ -1021,8 +1440,8 @@
   el.fileUpload.addEventListener("change", async () => {
     const f = el.fileUpload.files && el.fileUpload.files[0];
     if (!f) return;
-    if (f.size > 4 * 1024 * 1024) {
-      toast("File quá lớn (tối đa 4 MB trên SonixLink; file nhạc lớn hãy dùng Wi-Fi Transfer)", false);
+    if (f.size > 8 * 1024 * 1024) {
+      toast("File quá lớn (tối đa 8 MB trên SonixLink; file nhạc lớn hãy dùng Wi-Fi Transfer)", false);
       el.fileUpload.value = "";
       return;
     }
@@ -1304,6 +1723,16 @@
       if (el.setNpBoot) el.setNpBoot.checked = !!s.nowplaying_at_boot;
       if (el.setLibCovers) el.setLibCovers.checked = !!s.browse_covers;
       if (el.setLibGrid) el.setLibGrid.checked = !!s.browse_grid;
+      if (el.hsAlign) el.hsAlign.value = String(s.hs_align ?? 1);
+      if (el.hsSeconds) el.hsSeconds.checked = !!s.hs_show_seconds;
+      if (el.hsLunar) {
+        el.hsLunar.checked = !!s.hs_show_lunar;
+        el.hsLunar.disabled = s.lunar_enabled === false;
+      }
+      if (el.hsLunarNote) {
+        el.hsLunarNote.textContent = s.lunar_enabled === false ? "(cần bật plugin Âm lịch)" : "";
+      }
+      if (el.hsCustomText) el.hsCustomText.value = s.hs_custom_text || "";
       if (s.accent) el.setAccent.value = s.accent;
       el.ledEn.checked = !!s.led_enabled;
       el.ledStealth.checked = !!s.led_stealth;
@@ -1313,7 +1742,11 @@
       el.setShotEn.checked = !!s.screenshot_enabled;
       el.logTosd.checked = !!s.log_to_sd;
       el.logPathTxt.textContent = s.log_to_sd && s.log_path ? s.log_path.split("/").pop() : "RAM Buffer";
-      el.infoSd.textContent = s.sd_writable ? "Ghi được (R/W)" : "Chỉ đọc (Read-Only)";
+      el.infoSd.textContent = s.sd_writable ? t("sd_rw") : t("sd_ro");
+      if (s.webui_source) {
+        webuiSource = s.webui_source;
+        if (el.infoWebuiSrc) el.infoWebuiSrc.textContent = webuiSource === "sd" ? t("webui_sd") : t("webui_rom");
+      }
       el.infoUptime.textContent = fmtUptime(s.uptime_sec || 0);
       if (s.ram_total_kb > 0) {
         const totMb = (s.ram_total_kb / 1024).toFixed(1);
@@ -1335,8 +1768,22 @@
   el.setScreenoff.onchange = () => postSettings({ screen_off_sec: el.setScreenoff.value }, "Đã cập nhật thời gian tắt màn hình");
   el.setAutooff.onchange = () => postSettings({ auto_off_min: el.setAutooff.value }, "Đã cập nhật tự tắt nguồn");
   el.setTheme.onchange = () => postSettings({ theme: el.setTheme.value }, "Đã đổi theme hệ thống");
-  el.setLayout.onchange = () => postSettings({ player_layout: el.setLayout.value }, "Đã đổi giao diện Player");
-  el.setAuraLight.onchange = () => postSettings({ aura_light: el.setAuraLight.checked ? 1 : 0 }, "Đã đổi chế độ Aura");
+  el.setLayout.onchange = () => {
+    curState.player_layout = Number(el.setLayout.value);
+    syncPlayerTheme(curState);
+    postSettings({ player_layout: el.setLayout.value }, "Đã đổi giao diện Player");
+  };
+  el.setAuraLight.onchange = () => {
+    curState.aura_light = el.setAuraLight.checked;
+    syncPlayerTheme(curState);
+    postSettings({ aura_light: el.setAuraLight.checked ? 1 : 0 }, "Đã đổi chế độ Aura");
+  };
+  if (el.hsAlign) el.hsAlign.onchange = () => postSettings({ hs_align: el.hsAlign.value }, "Đã cập nhật căn lề đồng hồ màn hình chính");
+  if (el.hsSeconds) el.hsSeconds.onchange = () => postSettings({ hs_show_seconds: el.hsSeconds.checked ? 1 : 0 }, "Đã cập nhật hiển thị giây");
+  if (el.hsLunar) el.hsLunar.onchange = () => postSettings({ hs_show_lunar: el.hsLunar.checked ? 1 : 0 }, "Đã cập nhật hiển thị Âm lịch Việt Nam");
+  if (el.btnHsTextSave && el.hsCustomText) {
+    el.btnHsTextSave.onclick = () => postSettings({ hs_custom_text: el.hsCustomText.value.trim() }, "Đã lưu dòng chữ ký màn hình chính");
+  }
   if (el.setDtap) {
     el.setDtap.onchange = () => postSettings({ double_tap_wake: el.setDtap.checked ? 1 : 0 }, "Đã cập nhật chạm 2 lần sáng màn hình");
   }
@@ -1385,6 +1832,18 @@
     sendCmd("do=scan");
     toast("Đã bắt đầu quét lại thẻ nhớ microSD!", true);
   };
+  if (el.btnRestoreWebui) {
+    el.btnRestoreWebui.onclick = async () => {
+      try {
+        const res = await apiPostForm("/api/system", { action: "restore_webui" });
+        webuiSource = res.webui_source || "rom";
+        if (el.infoWebuiSrc) el.infoWebuiSrc.textContent = webuiSource === "sd" ? t("webui_sd") : t("webui_rom");
+        toast(res.restored_to_sd ? t("webui_restored_sd") : t("webui_restored_rom"), true);
+      } catch (err) {
+        toast(`Lỗi khôi phục WebUI: ${err.message}`, false);
+      }
+    };
+  }
   el.btnReboot.onclick = () => {
     if (confirm("Khởi động lại TempoTec V3 Blaze ngay bây giờ?")) {
       postSystem("reboot", "Đang khởi động lại V3 Blaze...");
@@ -1395,6 +1854,178 @@
       postSystem("poweroff", "Đang tắt nguồn V3 Blaze...");
     }
   };
+
+  // Fonts Manager
+  function showPanelMsg(node, text, ok) {
+    if (!node) return;
+    node.textContent = text;
+    node.classList.remove("hidden", "ok", "err");
+    node.classList.add(ok ? "ok" : "err");
+  }
+
+  async function loadFonts() {
+    if (!el.fontUiSel || !el.fontClockSel) return;
+    try {
+      const data = await apiGet("/api/fonts");
+      const items = (data.items || []).map((it) => ({
+        value: it.id,
+        label: it.label || it.name || it.id,
+      }));
+      fillSelect(el.fontUiSel, items, data.current || "notosans");
+      const clkItems = [{ value: "", label: "Theo phông giao diện chính" }, ...items];
+      fillSelect(el.fontClockSel, clkItems, data.clock_font || "");
+    } catch {
+      // ignore if locked/offline
+    }
+  }
+
+  if (el.btnFontsRefresh) el.btnFontsRefresh.onclick = loadFonts;
+  if (el.fontUiSel) {
+    el.fontUiSel.onchange = async () => {
+      try {
+        await apiPostForm("/api/fonts/set", { section: "ui", font: el.fontUiSel.value });
+        loadActiveFont(el.fontUiSel.value, true);
+        showPanelMsg(el.fontMsg, uiLang === "en" ? "Main UI font updated!" : "Đã đổi phông giao diện chính!", true);
+      } catch (err) {
+        showPanelMsg(el.fontMsg, `Lỗi đổi phông: ${err.message}`, false);
+      }
+    };
+  }
+  if (el.fontClockSel) {
+    el.fontClockSel.onchange = async () => {
+      try {
+        await apiPostForm("/api/fonts/set", { section: "clock", font: el.fontClockSel.value });
+        showPanelMsg(el.fontMsg, "Đã đổi phông đồng hồ màn hình chính!", true);
+      } catch (err) {
+        showPanelMsg(el.fontMsg, `Lỗi đổi phông đồng hồ: ${err.message}`, false);
+      }
+    };
+  }
+  if (el.fontUploadInp) {
+    el.fontUploadInp.addEventListener("change", async () => {
+      const f = el.fontUploadInp.files && el.fontUploadInp.files[0];
+      if (!f) return;
+      if (f.size > 8 * 1024 * 1024) {
+        showPanelMsg(el.fontMsg, "File phông quá lớn (tối đa 8 MB).", false);
+        el.fontUploadInp.value = "";
+        return;
+      }
+      const apply = el.fontApplyNow && el.fontApplyNow.checked ? "1" : "0";
+      showPanelMsg(el.fontMsg, `Đang tải lên "${f.name}"...`, true);
+      try {
+        const url = `/api/fonts/upload?name=${encodeURIComponent(f.name)}&apply=${apply}`;
+        const r = await fetchAuthAware(url, { method: "POST", body: f });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || !data.ok) throw new Error(data.error || `HTTP ${r.status}`);
+        if (apply === "1" && data.id) loadActiveFont(data.id, true);
+        showPanelMsg(el.fontMsg, `Đã tải lên "${f.name}" (${fmtSize(data.size)})${apply === "1" ? " và áp dụng ngay!" : "!"}`, true);
+        await loadFonts();
+      } catch (err) {
+        showPanelMsg(el.fontMsg, `Lỗi tải phông: ${err.message}`, false);
+      } finally {
+        el.fontUploadInp.value = "";
+      }
+    });
+  }
+
+  // Wallpaper Manager
+  async function loadWallpapers() {
+    if (!el.wpGrid) return;
+    el.wpGrid.innerHTML = '<div class="empty small">Đang tải ảnh nền...</div>';
+    try {
+      const data = await apiGet("/api/wallpapers");
+      const cur = data.current || "";
+      const items = data.items || [];
+      if (!items.length) {
+        el.wpGrid.innerHTML = '<div class="empty small">Chưa có ảnh nền nào trong /bg/</div>';
+        return;
+      }
+      el.wpGrid.innerHTML = items.map((it) => {
+        const isActive = (it.path || "") === cur;
+        const label = it.builtin ? "Mặc định" : String(it.name || it.path).replace(/\.(jpg|jpeg|png)$/i, "").replace(/_/g, " ");
+        const thumb = it.builtin
+          ? '<div class="wp-thumb-default">V3<br>Default</div>'
+          : `<img class="wp-thumb" src="/api/file?path=${encodeURIComponent(it.full || it.path)}" alt="${esc(label)}" loading="lazy">`;
+        const delBtn = (!it.builtin && it.full)
+          ? `<button type="button" class="wp-del" data-wp-del="${esc(it.full)}" data-wp-name="${esc(label)}" title="Xóa ảnh nền">✕</button>`
+          : "";
+        return `<div class="wp-item ${isActive ? "active" : ""}" data-wp-path="${esc(it.path || "")}">
+          ${thumb}
+          ${isActive ? '<span class="wp-badge">✓</span>' : ""}
+          ${delBtn}
+          <div class="wp-caption">${esc(label)}</div>
+        </div>`;
+      }).join("");
+
+      el.wpGrid.querySelectorAll("[data-wp-path]").forEach((card) => {
+        card.onclick = async () => {
+          const wpPath = card.dataset.wpPath || "";
+          try {
+            await apiPostForm("/api/wallpapers/set", { path: wpPath });
+            showPanelMsg(el.wpMsg, wpPath ? "Đã đổi ảnh nền!" : "Đã về ảnh nền mặc định!", true);
+            await loadWallpapers();
+          } catch (err) {
+            showPanelMsg(el.wpMsg, `Lỗi đổi ảnh nền: ${err.message}`, false);
+          }
+        };
+      });
+      el.wpGrid.querySelectorAll("[data-wp-del]").forEach((btn) => {
+        btn.onclick = async (ev) => {
+          ev.stopPropagation();
+          const full = btn.dataset.wpDel;
+          const nm = btn.dataset.wpName;
+          if (!confirm(`Xóa ảnh nền "${nm}" khỏi thẻ nhớ microSD?`)) return;
+          try {
+            await apiPostForm("/api/file/delete", { path: full });
+            showPanelMsg(el.wpMsg, `Đã xóa "${nm}"!`, true);
+            await loadWallpapers();
+          } catch (err) {
+            showPanelMsg(el.wpMsg, `Lỗi xóa ảnh nền: ${err.message}`, false);
+          }
+        };
+      });
+    } catch {
+      el.wpGrid.innerHTML = '<div class="empty small">Không đọc được danh sách ảnh nền</div>';
+    }
+  }
+
+  if (el.btnWpRefresh) el.btnWpRefresh.onclick = loadWallpapers;
+  if (el.btnWpReset) {
+    el.btnWpReset.onclick = async () => {
+      try {
+        await apiPostForm("/api/wallpapers/set", { path: "" });
+        showPanelMsg(el.wpMsg, "Đã đặt lại ảnh nền mặc định!", true);
+        await loadWallpapers();
+      } catch (err) {
+        showPanelMsg(el.wpMsg, `Lỗi đặt lại: ${err.message}`, false);
+      }
+    };
+  }
+  if (el.wpUploadInp) {
+    el.wpUploadInp.addEventListener("change", async () => {
+      const f = el.wpUploadInp.files && el.wpUploadInp.files[0];
+      if (!f) return;
+      if (f.size > 8 * 1024 * 1024) {
+        showPanelMsg(el.wpMsg, "Ảnh nền quá lớn (tối đa 8 MB).", false);
+        el.wpUploadInp.value = "";
+        return;
+      }
+      const apply = el.wpApplyNow && el.wpApplyNow.checked ? "1" : "0";
+      showPanelMsg(el.wpMsg, `Đang tải ảnh nền "${f.name}"...`, true);
+      try {
+        const url = `/api/wallpapers/upload?name=${encodeURIComponent(f.name)}&apply=${apply}`;
+        const r = await fetchAuthAware(url, { method: "POST", body: f });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || !data.ok) throw new Error(data.error || `HTTP ${r.status}`);
+        showPanelMsg(el.wpMsg, `Đã tải ảnh nền "${f.name}" (${fmtSize(data.size)})${apply === "1" ? " và áp dụng ngay!" : "!"}`, true);
+        await loadWallpapers();
+      } catch (err) {
+        showPanelMsg(el.wpMsg, `Lỗi tải ảnh nền: ${err.message}`, false);
+      } finally {
+        el.wpUploadInp.value = "";
+      }
+    });
+  }
 
   // Addons / Plugins
   async function loadAddons() {
@@ -1802,6 +2433,7 @@
       activeView = tab.dataset.view;
       document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
       document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === activeView));
+      syncPlayerTheme(curState);
       syncLogTimer();
       if (activeView === "view-lib") {
         if (activeLTab === "files") loadFolder(curFolder);
@@ -1812,7 +2444,7 @@
       } else if (activeView === "view-audio") {
         if (allowControl && isAuthed) loadAudio();
       } else if (activeView === "view-ctrl") {
-        if (allowControl && isAuthed) { loadSettings(); loadAddons(); loadYtStatus(); loadStockkeysStatus(); }
+        if (allowControl && isAuthed) { loadSettings(); loadAddons(); loadFonts(); loadWallpapers(); loadYtStatus(); loadStockkeysStatus(); }
       } else if (activeView === "view-sys") {
         if (allowControl && isAuthed) { loadSettings(); loadLogs(); }
       }
@@ -1838,6 +2470,7 @@
   });
 
   (async () => {
+    applyLang(uiLang, false);
     await checkAuthStatus();
     const m = /^#([A-Za-z0-9]{6})$/.exec(window.location.hash || "");
     if (m) {

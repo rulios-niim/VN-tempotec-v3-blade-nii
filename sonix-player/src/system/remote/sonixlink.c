@@ -360,6 +360,18 @@ void sonixlink_set_db_path(const char *path) {
 
 static void export_web_ui_to_sd(const char *root);
 
+static long bl_min = 1;
+static long bl_max = 255;
+
+void sonixlink_set_backlight_range(long min_val, long max_val) {
+	pthread_mutex_lock(&lock);
+	if (max_val > min_val) {
+		bl_min = min_val;
+		bl_max = max_val;
+	}
+	pthread_mutex_unlock(&lock);
+}
+
 void sonixlink_set_card_root(const char *path) {
 	pthread_mutex_lock(&lock);
 	snprintf(card_root, sizeof(card_root), "%s", path ? path : "");
@@ -1021,11 +1033,20 @@ static void route_info(client_t *c) {
 	const char *model_name = sysinfo_device_name();
 	buf_json_field(&j, "model", (model_name && model_name[0]) ? model_name : "TempoTec V3 Blaze", true);
 	const char *os_ver = sysinfo_os_version();
-	buf_json_field(&j, "firmware", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.4.2", true);
-	buf_json_field(&j, "os_version", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.4.2", true);
+	buf_json_field(&j, "firmware", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.5.0", true);
+	buf_json_field(&j, "os_version", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.5.0", true);
 	const char *build_ver = sysinfo_build_version();
-	buf_json_field(&j, "build_version", (build_ver && build_ver[0]) ? build_ver : "2.4.2", true);
+	buf_json_field(&j, "build_version", (build_ver && build_ver[0]) ? build_ver : "2.5.0", true);
 	buf_json_field(&j, "serial", sysinfo_serial_number(), true);
+	const char *cur_lang = lang_current();
+	buf_json_field(&j, "language", (cur_lang && cur_lang[0]) ? cur_lang : "English", true);
+	const char *cur_font = config_get("ui", "font", "notosans");
+	buf_json_field(&j, "active_font", (cur_font && cur_font[0]) ? cur_font : "notosans", true);
+	buf_json_field(&j, "webui_source", sonixlink_webui_is_sd() ? "sd" : "rom", true);
+	char root_chk[sizeof(card_root)];
+	get_card_root_copy(root_chk, sizeof(root_chk));
+	struct stat rst;
+	buf_fmt(&j, "\"sd_present\":%s,", (root_chk[0] && stat(root_chk, &rst) == 0 && S_ISDIR(rst.st_mode)) ? "true" : "false");
 	buf_fmt(&j, "\"api\":1,\"port\":%d,", SONIXLINK_PORT);
 	buf_fmt(&j, "\"tracks\":%u,", s.track_count);
 	buf_fmt(&j, "\"scanning\":%s,", s.scanning ? "true" : "false");
@@ -1083,6 +1104,13 @@ static void route_state(client_t *c) {
 	buf_fmt(&j, "\"battery\":%d,\"charging\":%s,", s.battery_percent, s.charging ? "true" : "false");
 	buf_fmt(&j, "\"favourite\":%s,", s.favourite ? "true" : "false");
 	buf_json_field(&j, "accent", s.accent[0] ? s.accent : "#3584e4", true);
+	buf_fmt(&j, "\"theme\":%d,", theme_name_to_id(config_get("ui", "theme", "dark")));
+	buf_fmt(&j, "\"player_layout\":%d,", (int)config_get_int("screen", "player_layout_alt", 0));
+	buf_fmt(&j, "\"aura_light\":%s,", config_get_bool("screen", "player_aura_light", false) ? "true" : "false");
+	const char *st_lang = lang_current();
+	buf_json_field(&j, "language", (st_lang && st_lang[0]) ? st_lang : "English", true);
+	const char *st_font = config_get("ui", "font", "notosans");
+	buf_json_field(&j, "active_font", (st_font && st_font[0]) ? st_font : "notosans", true);
 	buf_sort_field(&j, &s);
 	buf_fmt(&j, "\"queue_position\":%d,\"queue_count\":%d,\"queue_revision\":%u,", s.queue_position, s.queue_count,
 			s.queue_revision);
@@ -2267,18 +2295,80 @@ typedef struct {
 	int cap;
 } browse_list_t;
 
-static bool browse_playable(const char *name) {
-	static const char *const exts[] = {".wav", ".mp3", ".flac", ".ogg", ".m4b", ".m4a", ".alac", ".aac", ".dsf",
-									   ".dff", ".aif", ".aiff", ".aifc", ".caf", ".opus", ".wv",	".ape"};
+typedef enum {
+	BROWSE_FILTER_MEDIA = 0, // default: audio + audiobooks/ebooks
+	BROWSE_FILTER_AUDIO,
+	BROWSE_FILTER_IMAGE,
+	BROWSE_FILTER_BOOK,
+	BROWSE_FILTER_FONT,
+	BROWSE_FILTER_OTHER,
+	BROWSE_FILTER_ALL,
+} browse_filter_t;
+
+static browse_filter_t parse_browse_filter(const char *s) {
+	if (!s || !s[0] || strcmp(s, "media") == 0) return BROWSE_FILTER_MEDIA;
+	if (strcmp(s, "audio") == 0) return BROWSE_FILTER_AUDIO;
+	if (strcmp(s, "image") == 0 || strcmp(s, "images") == 0) return BROWSE_FILTER_IMAGE;
+	if (strcmp(s, "book") == 0 || strcmp(s, "books") == 0 || strcmp(s, "ebook") == 0) return BROWSE_FILTER_BOOK;
+	if (strcmp(s, "font") == 0 || strcmp(s, "fonts") == 0) return BROWSE_FILTER_FONT;
+	if (strcmp(s, "other") == 0 || strcmp(s, "games") == 0) return BROWSE_FILTER_OTHER;
+	if (strcmp(s, "all") == 0) return BROWSE_FILTER_ALL;
+	return BROWSE_FILTER_MEDIA;
+}
+
+static bool has_any_ext(const char *name, const char *const *exts, size_t n) {
+	for (size_t i = 0; i < n; i++) {
+		if (has_extension(name, exts[i])) return true;
+	}
+	return false;
+}
+
+static bool browse_is_audio(const char *name) {
+	static const char *const exts[] = {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".alac", ".aac", ".dsf",
+									   ".dff", ".aif", ".aiff", ".aifc", ".caf", ".opus", ".wv", ".ape"};
+	return has_any_ext(name, exts, sizeof(exts) / sizeof(exts[0]));
+}
+
+static bool browse_is_book(const char *name) {
+	static const char *const exts[] = {".m4b", ".epub", ".pdf", ".txt", ".mobi", ".azw3"};
+	return has_any_ext(name, exts, sizeof(exts) / sizeof(exts[0]));
+}
+
+static bool browse_is_image(const char *name) {
+	static const char *const exts[] = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg"};
+	return has_any_ext(name, exts, sizeof(exts) / sizeof(exts[0]));
+}
+
+static bool browse_is_font(const char *name) {
+	static const char *const exts[] = {".ttf", ".otf", ".ttc"};
+	return has_any_ext(name, exts, sizeof(exts) / sizeof(exts[0]));
+}
+
+static bool browse_matches_filter(const char *name, browse_filter_t filter) {
 	if (playlist_is_junk_name(name)) {
 		return false;
 	}
-	for (size_t i = 0; i < sizeof(exts) / sizeof(exts[0]); i++) {
-		if (has_extension(name, exts[i])) {
-			return true;
-		}
+	switch (filter) {
+	case BROWSE_FILTER_AUDIO:
+		return browse_is_audio(name);
+	case BROWSE_FILTER_IMAGE:
+		return browse_is_image(name);
+	case BROWSE_FILTER_BOOK:
+		return browse_is_book(name);
+	case BROWSE_FILTER_FONT:
+		return browse_is_font(name);
+	case BROWSE_FILTER_OTHER:
+		return !browse_is_audio(name) && !browse_is_book(name) && !browse_is_image(name) && !browse_is_font(name);
+	case BROWSE_FILTER_ALL:
+		return true;
+	case BROWSE_FILTER_MEDIA:
+	default:
+		return browse_is_audio(name) || browse_is_book(name);
 	}
-	return false;
+}
+
+static bool browse_playable(const char *name) {
+	return browse_is_audio(name) || browse_is_book(name);
 }
 
 static bool browse_add(browse_list_t *l, const char *label, const char *file, bool dir) {
@@ -2331,16 +2421,17 @@ static int browse_cmp(const void *a, const void *b) {
 
 #define BROWSE_CLAIMS 256
 
-static void browse_read(const char *path, browse_list_t *out) {
+static void browse_read(const char *path, browse_list_t *out, browse_filter_t filter) {
 	DIR *dir = opendir(path);
 	if (!dir) {
 		return;
 	}
 
-	// The sheets first: what they cut up is not listed a second time.
+	// The sheets first (only for media/audio/all views): what they cut up is not listed a second time.
 	char (*claims)[256] = calloc(BROWSE_CLAIMS, 256);
 	int claim_count = 0;
-	cue_sheet_t *sheet = malloc(sizeof(*sheet));
+	bool want_cue = (filter == BROWSE_FILTER_MEDIA || filter == BROWSE_FILTER_AUDIO || filter == BROWSE_FILTER_ALL);
+	cue_sheet_t *sheet = want_cue ? malloc(sizeof(*sheet)) : NULL;
 	struct dirent *de;
 	while (sheet && claims && (de = readdir(dir)) != NULL) {
 		if (de->d_name[0] == '.' || !cue_is_sheet(de->d_name)) {
@@ -2391,7 +2482,7 @@ static void browse_read(const char *path, browse_list_t *out) {
 			}
 			is_dir = S_ISDIR(st.st_mode);
 		}
-		if (!is_dir && !browse_playable(de->d_name)) {
+		if (!is_dir && !browse_matches_filter(de->d_name, filter)) {
 			continue;
 		}
 		bool claimed = false;
@@ -2415,6 +2506,9 @@ static void route_browse(client_t *c, const char *query) {
 
 	char asked[SONIXLINK_PATH_MAX] = "";
 	query_value(query, "path", asked, sizeof(asked));
+	char filter_s[32] = "";
+	query_value(query, "filter", filter_s, sizeof(filter_s));
+	browse_filter_t filter = parse_browse_filter(filter_s);
 
 	// Only inside the card: the path is resolved first, so neither ".." nor a
 	// link leads out of it.
@@ -2454,7 +2548,7 @@ static void route_browse(client_t *c, const char *query) {
 
 	browse_list_t list;
 	memset(&list, 0, sizeof(list));
-	browse_read(real, &list);
+	browse_read(real, &list, filter);
 
 	buf_t j;
 	memset(&j, 0, sizeof(j));
@@ -2530,14 +2624,15 @@ static bool find_rom_web_asset(const char *filename, char *out, size_t out_sz) {
 	return false;
 }
 
-static void export_web_ui_to_sd(const char *root) {
+static void export_web_ui_to_sd_ex(const char *root, bool force, bool *wrote_index) {
 	static const char *const files[] = {"index.html", "app.css", "app.js", "manifest.json", NULL};
+	if (wrote_index) *wrote_index = false;
 	if (!root || !root[0]) return;
 	char dir[PATH_MAX], marker[PATH_MAX];
 	if (snprintf(dir, sizeof(dir), "%s/SonixLink", root) >= (int)sizeof(dir)) return;
 	mkdir(dir, 0755);
-	bool refresh = false;
-	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v10", dir) < (int)sizeof(marker)) {
+	bool refresh = force;
+	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v12", dir) < (int)sizeof(marker)) {
 		if (access(marker, F_OK) != 0) refresh = true;
 	}
 	bool have_index = false;
@@ -2546,12 +2641,13 @@ static void export_web_ui_to_sd(const char *root) {
 		if (snprintf(dst, sizeof(dst), "%s/%s", dir, files[i]) >= (int)sizeof(dst)) continue;
 		if (!refresh && access(dst, F_OK) == 0) {
 			if (i == 0) have_index = true;
-			continue; // keep user customizations after v3 sync
+			continue; // keep user customizations after v12 sync
 		}
 		if (find_rom_web_asset(files[i], src, sizeof(src)) && copy_web_file(src, dst)) {
 			if (i == 0) have_index = true;
 		}
 	}
+	if (wrote_index) *wrote_index = have_index;
 	if (refresh && have_index) {
 		FILE *mf = fopen(marker, "wb");
 		if (mf) {
@@ -2559,6 +2655,29 @@ static void export_web_ui_to_sd(const char *root) {
 			fclose(mf);
 		}
 	}
+}
+
+static void export_web_ui_to_sd(const char *root) {
+	export_web_ui_to_sd_ex(root, false, NULL);
+}
+
+bool sonixlink_webui_is_sd(void) {
+	char root[sizeof(card_root)];
+	get_card_root_copy(root, sizeof(root));
+	if (!root[0]) return false;
+	char idx[PATH_MAX];
+	if (snprintf(idx, sizeof(idx), "%s/SonixLink/index.html", root) >= (int)sizeof(idx)) return false;
+	struct stat st;
+	return stat(idx, &st) == 0 && S_ISREG(st.st_mode) && st.st_size >= 512;
+}
+
+bool sonixlink_restore_web_ui(void) {
+	char root[sizeof(card_root)];
+	get_card_root_copy(root, sizeof(root));
+	if (!root[0]) return false;
+	bool wrote = false;
+	export_web_ui_to_sd_ex(root, true, &wrote);
+	return wrote;
 }
 
 // ---------------------------------------------------------------------------
@@ -2750,6 +2869,10 @@ static bool param_bool(client_t *c, const char *query, const char *key, bool *ou
 
 static void enqueue_setting(const char *key, int arg) {
 	push_command_list(SONIXLINK_CMD_APPLY_SETTING, arg, NULL, 0, key);
+}
+
+static void enqueue_setting_path(const char *key, int arg, const char *path) {
+	push_command_list(SONIXLINK_CMD_APPLY_SETTING, arg, path, 0, key);
 }
 
 static void enqueue_system_action(const char *action) {
@@ -3281,12 +3404,20 @@ static void route_settings_get(client_t *c) {
 	char accent_hex[16];
 	snprintf(accent_hex, sizeof(accent_hex), "#%06lx", accent_rgb);
 
-	long max_bl = read_sysfs_long("/sys/class/backlight/backlight_pwm0/max_brightness", 255);
-	if (max_bl <= 0) max_bl = 255;
-	long cur_bl = config_get_int("screen", "brightness", max_bl);
-	if (cur_bl < 0) cur_bl = read_sysfs_long("/sys/class/backlight/backlight_pwm0/brightness", max_bl);
-	if (cur_bl < 0) cur_bl = max_bl;
-	int bl_pct = (int)((cur_bl * 100 + max_bl / 2) / max_bl);
+	long lo, hi;
+	pthread_mutex_lock(&lock);
+	lo = bl_min;
+	hi = bl_max;
+	pthread_mutex_unlock(&lock);
+	if (hi <= lo) {
+		lo = 1;
+		hi = 255;
+	}
+	long cur_bl = config_get_int("screen", "brightness", hi);
+	if (cur_bl < 0) cur_bl = read_sysfs_long("/sys/class/backlight/backlight_pwm0/brightness", hi);
+	if (cur_bl < lo) cur_bl = lo;
+	if (cur_bl > hi) cur_bl = hi;
+	int bl_pct = (int)(((cur_bl - lo) * 100 + (hi - lo) / 2) / (hi - lo));
 	if (bl_pct < 0) bl_pct = 0;
 	if (bl_pct > 100) bl_pct = 100;
 
@@ -3358,7 +3489,16 @@ static void route_settings_get(client_t *c) {
 	buf_fmt(&b, "\"nowplaying_at_boot\":%s,", config_get_bool("music", "nowplaying_at_boot", false) ? "true" : "false");
 	buf_fmt(&b, "\"replaygain\":%d,", (int)replaygain_mode());
 	buf_fmt(&b, "\"browse_covers\":%s,", config_get_bool("library", "browse_covers", false) ? "true" : "false");
-	buf_fmt(&b, "\"browse_grid\":%s", config_get_bool("library", "browse_grid", false) ? "true" : "false");
+	buf_fmt(&b, "\"browse_grid\":%s,", config_get_bool("library", "browse_grid", false) ? "true" : "false");
+	buf_fmt(&b, "\"hs_align\":%d,", (int)config_get_int("homescreen", "clock_align", 1));
+	buf_fmt(&b, "\"hs_show_seconds\":%s,", config_get_bool("homescreen", "show_seconds", false) ? "true" : "false");
+	buf_fmt(&b, "\"hs_show_lunar\":%s,", config_get_bool("homescreen", "show_lunar", false) ? "true" : "false");
+	buf_fmt(&b, "\"lunar_enabled\":%s,", addons_enabled("lunar") ? "true" : "false");
+	buf_json_field(&b, "webui_source", sonixlink_webui_is_sd() ? "sd" : "rom", true);
+	struct stat sr_st;
+	buf_fmt(&b, "\"sd_present\":%s,", (root[0] && stat(root, &sr_st) == 0 && S_ISDIR(sr_st.st_mode)) ? "true" : "false");
+	const char *hs_ct = config_get("homescreen", "custom_text", "");
+	buf_json_field(&b, "hs_custom_text", hs_ct ? hs_ct : "", false);
 	buf_str(&b, "}");
 	reply_json(c, &b);
 }
@@ -3500,6 +3640,30 @@ static void route_settings_set(client_t *c, const char *query) {
 	if (param_bool(c, query, "browse_grid", &bv)) {
 		enqueue_setting("browse_grid", bv ? 1 : 0);
 	}
+	bool hs_dirty = false;
+	if (param_int(c, query, "hs_align", &iv)) {
+		if (iv >= 0 && iv <= 2) {
+			config_set_int("homescreen", "clock_align", iv);
+			hs_dirty = true;
+		}
+	}
+	if (param_bool(c, query, "hs_show_seconds", &bv)) {
+		config_set_bool("homescreen", "show_seconds", bv);
+		hs_dirty = true;
+	}
+	if (param_bool(c, query, "hs_show_lunar", &bv)) {
+		config_set_bool("homescreen", "show_lunar", bv && addons_enabled("lunar"));
+		hs_dirty = true;
+	}
+	char hs_ct_buf[128] = "";
+	if (param_get(c, query, "hs_custom_text", hs_ct_buf, sizeof(hs_ct_buf))) {
+		config_set("homescreen", "custom_text", hs_ct_buf);
+		hs_dirty = true;
+	}
+	if (hs_dirty) {
+		config_save();
+		enqueue_setting("homescreen_reload", 0);
+	}
 
 	buf_t b;
 	memset(&b, 0, sizeof(b));
@@ -3514,6 +3678,15 @@ static void route_system(client_t *c, const char *query) {
 	if (!param_get(c, query, "action", action, sizeof(action)) || !action[0]) {
 		buf_str(&b, "{\"ok\":false,\"error\":\"missing_action\"}");
 		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	if (strcmp(action, "restore_webui") == 0) {
+		bool wrote = sonixlink_restore_web_ui();
+		buf_str(&b, "{\"ok\":true,\"action\":\"restore_webui\",");
+		buf_fmt(&b, "\"restored_to_sd\":%s,", wrote ? "true" : "false");
+		buf_json_field(&b, "webui_source", sonixlink_webui_is_sd() ? "sd" : "rom", false);
+		buf_str(&b, "}");
+		reply_json(c, &b);
 		return;
 	}
 	if (strcmp(action, "screen_on") != 0 && strcmp(action, "screen_off") != 0 &&
@@ -3848,6 +4021,247 @@ static void route_file_upload(client_t *c, const char *query) {
 	reply_json(c, &b);
 }
 
+// --- Fonts & Wallpapers Manager APIs ---
+static void route_fonts_list(client_t *c) {
+	char root[sizeof(card_root)];
+	get_card_root_copy(root, sizeof(root));
+	const char *cur = config_get("ui", "font", "notosans");
+	const char *clk = config_get("ui", "clock_font", "");
+
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	buf_str(&b, "{");
+	buf_json_field(&b, "current", (cur && cur[0]) ? cur : "notosans", true);
+	buf_json_field(&b, "clock_font", clk ? clk : "", true);
+	buf_str(&b, "\"items\":[{\"id\":\"notosans\",\"label\":\"Noto Sans (Default)\",\"builtin\":true},{\"id\":\"pixel\",\"label\":\"Pixel (VT323)\",\"builtin\":true},{\"id\":\"handwritten\",\"label\":\"Handwritten\",\"builtin\":true}");
+	if (root[0]) {
+		char fdir[PATH_MAX];
+		if (snprintf(fdir, sizeof(fdir), "%s/Fonts", root) < (int)sizeof(fdir)) {
+			DIR *d = opendir(fdir);
+			if (d) {
+				struct dirent *de;
+				while ((de = readdir(d)) != NULL) {
+					if (de->d_name[0] == '.' || !browse_is_font(de->d_name)) continue;
+					char fp[PATH_MAX + 260];
+					if (snprintf(fp, sizeof(fp), "%s/%s", fdir, de->d_name) >= (int)sizeof(fp)) continue;
+					struct stat st;
+					if (stat(fp, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+					char id[300];
+					snprintf(id, sizeof(id), "card:%s", de->d_name);
+					char label[256];
+					snprintf(label, sizeof(label), "%s", de->d_name);
+					char *dot = strrchr(label, '.');
+					if (dot) *dot = '\0';
+					buf_str(&b, ",{");
+					buf_json_field(&b, "id", id, true);
+					buf_json_field(&b, "label", label, true);
+					buf_fmt(&b, "\"name\":");
+					buf_json_string(&b, de->d_name);
+					buf_fmt(&b, ",\"size\":%lld,\"builtin\":false}", (long long)st.st_size);
+				}
+				closedir(d);
+			}
+		}
+	}
+	buf_str(&b, "]}");
+	reply_json(c, &b);
+}
+
+static void route_fonts_set(client_t *c, const char *query) {
+	char id[256] = "";
+	char section[32] = "ui";
+	param_get(c, query, "font", id, sizeof(id));
+	param_get(c, query, "section", section, sizeof(section));
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	if (strcmp(section, "clock") == 0) {
+		enqueue_setting_path("clock_font", 0, id);
+	} else {
+		if (!id[0]) snprintf(id, sizeof(id), "%s", "notosans");
+		enqueue_setting_path("ui_font", 0, id);
+	}
+	buf_str(&b, "{\"ok\":true,");
+	buf_json_field(&b, "font", id, false);
+	buf_str(&b, "}");
+	reply_json(c, &b);
+}
+
+static void route_fonts_upload(client_t *c, const char *query) {
+	char root[sizeof(card_root)];
+	get_card_root_copy(root, sizeof(root));
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	if (!sd_is_writable(root)) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"card_readonly\"}");
+		reply_json_status(c, "403 Forbidden", &b);
+		return;
+	}
+	char name[256] = "";
+	query_value(query, "name", name, sizeof(name));
+	bool apply_now = false;
+	param_bool(c, query, "apply", &apply_now);
+	if (!sd_valid_basename(name) || !browse_is_font(name)) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"invalid_font\"}");
+		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	char dir[PATH_MAX], dst[PATH_MAX + 260], part[PATH_MAX + 280];
+	if (snprintf(dir, sizeof(dir), "%s/Fonts", root) >= (int)sizeof(dir)) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"path_too_long\"}");
+		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	mkdir(dir, 0755);
+	if (snprintf(dst, sizeof(dst), "%s/%s", dir, name) >= (int)sizeof(dst) ||
+		snprintf(part, sizeof(part), "%s.sonixpart", dst) >= (int)sizeof(part)) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"path_too_long\"}");
+		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	FILE *f = fopen(part, "wb");
+	if (!f) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"open_failed\"}");
+		reply_json_status(c, "403 Forbidden", &b);
+		return;
+	}
+	bool ok = true;
+	if (c->body.data && c->body.len > 0) {
+		ok = (fwrite(c->body.data, 1, c->body.len, f) == c->body.len);
+	}
+	if (fclose(f) != 0) ok = false;
+	if (!ok || rename(part, dst) != 0) {
+		remove(part);
+		buf_str(&b, "{\"ok\":false,\"error\":\"write_failed\"}");
+		reply_json_status(c, "500 Internal Server Error", &b);
+		return;
+	}
+	size_t written = c->body.len;
+	buf_free(&c->body);
+	char id[300];
+	snprintf(id, sizeof(id), "card:%s", name);
+	if (apply_now) {
+		enqueue_setting_path("ui_font", 0, id);
+	}
+	buf_str(&b, "{\"ok\":true,");
+	buf_json_field(&b, "id", id, true);
+	buf_fmt(&b, "\"size\":%zu}", written);
+	reply_json(c, &b);
+}
+
+static void route_wallpapers_list(client_t *c) {
+	char root[sizeof(card_root)];
+	get_card_root_copy(root, sizeof(root));
+	const char *cur = config_get("ui", "glass_wallpaper", "");
+
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	buf_str(&b, "{");
+	buf_json_field(&b, "current", cur ? cur : "", true);
+	buf_str(&b, "\"items\":[{\"path\":\"\",\"full\":\"\",\"name\":\"Default\",\"builtin\":true}");
+	if (root[0]) {
+		char wdir[PATH_MAX];
+		if (snprintf(wdir, sizeof(wdir), "%s/bg", root) < (int)sizeof(wdir)) {
+			DIR *d = opendir(wdir);
+			if (d) {
+				struct dirent *de;
+				while ((de = readdir(d)) != NULL) {
+					if (de->d_name[0] == '.' || !browse_is_image(de->d_name)) continue;
+					if (!has_extension(de->d_name, ".jpg") && !has_extension(de->d_name, ".jpeg") &&
+						!has_extension(de->d_name, ".png")) continue;
+					char fp[PATH_MAX + 260], rel[300];
+					if (snprintf(fp, sizeof(fp), "%s/%s", wdir, de->d_name) >= (int)sizeof(fp)) continue;
+					struct stat st;
+					if (stat(fp, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+					snprintf(rel, sizeof(rel), "bg/%s", de->d_name);
+					buf_str(&b, ",{");
+					buf_json_field(&b, "path", rel, true);
+					buf_json_field(&b, "full", fp, true);
+					buf_json_field(&b, "name", de->d_name, true);
+					buf_fmt(&b, "\"size\":%lld,\"builtin\":false}", (long long)st.st_size);
+				}
+				closedir(d);
+			}
+		}
+	}
+	buf_str(&b, "]}");
+	reply_json(c, &b);
+}
+
+static void route_wallpapers_set(client_t *c, const char *query) {
+	char rel[SONIXLINK_PATH_MAX] = "";
+	param_get(c, query, "path", rel, sizeof(rel));
+	enqueue_setting_path("wallpaper", 0, rel);
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	buf_str(&b, "{\"ok\":true,");
+	buf_json_field(&b, "path", rel, false);
+	buf_str(&b, "}");
+	reply_json(c, &b);
+}
+
+static void route_wallpapers_upload(client_t *c, const char *query) {
+	char root[sizeof(card_root)];
+	get_card_root_copy(root, sizeof(root));
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	if (!sd_is_writable(root)) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"card_readonly\"}");
+		reply_json_status(c, "403 Forbidden", &b);
+		return;
+	}
+	char name[256] = "";
+	query_value(query, "name", name, sizeof(name));
+	bool apply_now = false;
+	param_bool(c, query, "apply", &apply_now);
+	bool ok_img = has_extension(name, ".jpg") || has_extension(name, ".jpeg") || has_extension(name, ".png");
+	if (!sd_valid_basename(name) || !ok_img) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"invalid_image\"}");
+		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	char dir[PATH_MAX], dst[PATH_MAX + 260], part[PATH_MAX + 280];
+	if (snprintf(dir, sizeof(dir), "%s/bg", root) >= (int)sizeof(dir)) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"path_too_long\"}");
+		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	mkdir(dir, 0755);
+	if (snprintf(dst, sizeof(dst), "%s/%s", dir, name) >= (int)sizeof(dst) ||
+		snprintf(part, sizeof(part), "%s.sonixpart", dst) >= (int)sizeof(part)) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"path_too_long\"}");
+		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	FILE *f = fopen(part, "wb");
+	if (!f) {
+		buf_str(&b, "{\"ok\":false,\"error\":\"open_failed\"}");
+		reply_json_status(c, "403 Forbidden", &b);
+		return;
+	}
+	bool ok = true;
+	if (c->body.data && c->body.len > 0) {
+		ok = (fwrite(c->body.data, 1, c->body.len, f) == c->body.len);
+	}
+	if (fclose(f) != 0) ok = false;
+	if (!ok || rename(part, dst) != 0) {
+		remove(part);
+		buf_str(&b, "{\"ok\":false,\"error\":\"write_failed\"}");
+		reply_json_status(c, "500 Internal Server Error", &b);
+		return;
+	}
+	size_t written = c->body.len;
+	buf_free(&c->body);
+	char rel[300];
+	snprintf(rel, sizeof(rel), "bg/%s", name);
+	if (apply_now) {
+		enqueue_setting_path("wallpaper", 0, rel);
+	}
+	buf_str(&b, "{\"ok\":true,");
+	buf_json_field(&b, "path", rel, true);
+	buf_fmt(&b, "\"size\":%zu}", written);
+	reply_json(c, &b);
+}
+
 // ---------------------------------------------------------------------------
 // YouTube Music remote session & configuration APIs
 // ---------------------------------------------------------------------------
@@ -4124,21 +4538,104 @@ static void route_ytmusic_config(client_t *c, const char *query) {
 	reply_json(c, &b);
 }
 
-static bool serve_web_asset(client_t *c, const char *filename, const char *mime) {
+static bool find_rom_font_asset(const char *filename, char *out, size_t out_sz) {
+	static const char *const bases[] = {
+		SONIX_RESOURCE_DIR "/fonts",
+		RESOURCE_DIR "/fonts",
+		"assets/fonts",
+		"../sonix-packer/assets/V3_Blaze/usr/resource/sonix/fonts",
+		NULL,
+	};
+	for (int i = 0; bases[i]; i++) {
+		int n = snprintf(out, out_sz, "%s/%s", bases[i], filename);
+		if (n > 0 && (size_t)n < out_sz && access(out, R_OK) == 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
+static void route_font_active(client_t *c) {
+	const char *id = config_get("ui", "font", "notosans");
+	if (!id || !id[0]) id = "notosans";
+	char path[PATH_MAX] = "";
+	bool found = false;
+
+	if (strcmp(id, "pixel") == 0) {
+		found = find_rom_font_asset("Pixel-VT323.ttf", path, sizeof(path));
+	} else if (strcmp(id, "handwritten") == 0) {
+		found = find_rom_font_asset("Handwritten.ttf", path, sizeof(path));
+	} else if (strncmp(id, "card:", 5) == 0) {
+		const char *name = id + 5;
+		if (sd_valid_basename(name) && browse_is_font(name)) {
+			char root[sizeof(card_root)];
+			get_card_root_copy(root, sizeof(root));
+			if (root[0]) {
+				int n = snprintf(path, sizeof(path), "%s/Fonts/%s", root, name);
+				if (n > 0 && (size_t)n < sizeof(path) && access(path, R_OK) == 0) {
+					found = true;
+				}
+			}
+			if (!found && strcasecmp(name, "Pixel.ttf") == 0) {
+				found = find_rom_font_asset("Pixel-VT323.ttf", path, sizeof(path));
+			}
+		}
+	}
+	if (!found) {
+		found = find_rom_font_asset("NotoSans-Regular.ttf", path, sizeof(path));
+	}
+	if (!found) {
+		found = find_rom_font_asset("default.otf", path, sizeof(path));
+	}
+	if (!found) {
+		reply_status(c, "404 Not Found", "font missing");
+		return;
+	}
+	struct stat st;
+	if (stat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0) {
+		reply_status(c, "404 Not Found", "font missing");
+		return;
+	}
+	FILE *f = fopen(path, "rb");
+	if (!f) {
+		reply_status(c, "404 Not Found", "font unreadable");
+		return;
+	}
+	const char *mime = has_extension(path, ".otf") ? "font/otf" : "font/ttf";
+	buf_fmt(&c->out, "HTTP/1.1 200 OK\r\n");
+	buf_fmt(&c->out, "Content-Type: %s\r\n", mime);
+	buf_fmt(&c->out, "Content-Length: %lld\r\n", (long long)st.st_size);
+	buf_str(&c->out, "Cache-Control: no-cache\r\n");
+	buf_str(&c->out, "Access-Control-Allow-Origin: *\r\n");
+	buf_str(&c->out, connection_header(c));
+	c->file = f;
+	c->file_left = (long)st.st_size;
+}
+
+static long min_web_asset_size(const char *filename) {
+	if (strcmp(filename, "index.html") == 0 || strcmp(filename, "app.js") == 0) return 512;
+	if (strcmp(filename, "app.css") == 0) return 256;
+	if (strcmp(filename, "manifest.json") == 0) return 32;
+	return 1;
+}
+
+static bool serve_web_asset(client_t *c, const char *filename, const char *mime, bool force_rom) {
 	if (!filename || !filename[0] || strchr(filename, '/') || strstr(filename, "..")) {
 		return false;
 	}
 	char root[sizeof(card_root)];
-	pthread_mutex_lock(&lock);
-	snprintf(root, sizeof(root), "%s", card_root);
-	pthread_mutex_unlock(&lock);
+	get_card_root_copy(root, sizeof(root));
 
 	char path[PATH_MAX] = "";
 	bool found = false;
-	if (root[0]) {
+	long min_sz = min_web_asset_size(filename);
+	if (!force_rom && root[0]) {
 		int n = snprintf(path, sizeof(path), "%s/SonixLink/%s", root, filename);
-		if (n > 0 && (size_t)n < sizeof(path) && access(path, R_OK) == 0) {
-			found = true;
+		if (n > 0 && (size_t)n < sizeof(path)) {
+			struct stat sst;
+			if (stat(path, &sst) == 0 && S_ISREG(sst.st_mode) && sst.st_size >= min_sz && access(path, R_OK) == 0) {
+				found = true;
+			}
 		}
 	}
 	if (!found) {
@@ -4165,8 +4662,8 @@ static bool serve_web_asset(client_t *c, const char *filename, const char *mime)
 }
 
 // A page for a browser, so the player can be checked without the app at all.
-static void route_root(client_t *c) {
-	if (serve_web_asset(c, "index.html", "text/html; charset=utf-8")) {
+static void route_root(client_t *c, bool force_rom) {
+	if (serve_web_asset(c, "index.html", "text/html; charset=utf-8", force_rom)) {
 		return;
 	}
 	sonixlink_state_t s;
@@ -4330,14 +4827,42 @@ static void serve_request(client_t *c) {
 	} else if (strcmp(target, "/api/file/upload") == 0) {
 		if (!require_auth(c, query)) return;
 		route_file_upload(c, query);
+	} else if (strcmp(target, "/api/font/active") == 0) {
+		route_font_active(c);
+	} else if (strcmp(target, "/api/fonts") == 0) {
+		if (!require_auth(c, query)) return;
+		route_fonts_list(c);
+	} else if (strcmp(target, "/api/fonts/set") == 0) {
+		if (!require_auth(c, query)) return;
+		route_fonts_set(c, query);
+	} else if (strcmp(target, "/api/fonts/upload") == 0) {
+		if (!require_auth(c, query)) return;
+		route_fonts_upload(c, query);
+	} else if (strcmp(target, "/api/wallpapers") == 0) {
+		if (!require_auth(c, query)) return;
+		route_wallpapers_list(c);
+	} else if (strcmp(target, "/api/wallpapers/set") == 0) {
+		if (!require_auth(c, query)) return;
+		route_wallpapers_set(c, query);
+	} else if (strcmp(target, "/api/wallpapers/upload") == 0) {
+		if (!require_auth(c, query)) return;
+		route_wallpapers_upload(c, query);
 	} else if (strcmp(target, "/") == 0 || strcmp(target, "/index.html") == 0) {
-		route_root(c);
+		char rom_s[8] = "";
+		bool force_rom = query_value(query, "rom", rom_s, sizeof(rom_s)) && strcmp(rom_s, "1") == 0;
+		route_root(c, force_rom);
 	} else if (strcmp(target, "/app.css") == 0) {
-		if (!serve_web_asset(c, "app.css", "text/css; charset=utf-8")) reply_status(c, "404 Not Found", "missing");
+		char rom_s[8] = "";
+		bool force_rom = query_value(query, "rom", rom_s, sizeof(rom_s)) && strcmp(rom_s, "1") == 0;
+		if (!serve_web_asset(c, "app.css", "text/css; charset=utf-8", force_rom)) reply_status(c, "404 Not Found", "missing");
 	} else if (strcmp(target, "/app.js") == 0) {
-		if (!serve_web_asset(c, "app.js", "application/javascript; charset=utf-8")) reply_status(c, "404 Not Found", "missing");
+		char rom_s[8] = "";
+		bool force_rom = query_value(query, "rom", rom_s, sizeof(rom_s)) && strcmp(rom_s, "1") == 0;
+		if (!serve_web_asset(c, "app.js", "application/javascript; charset=utf-8", force_rom)) reply_status(c, "404 Not Found", "missing");
 	} else if (strcmp(target, "/manifest.json") == 0) {
-		if (!serve_web_asset(c, "manifest.json", "application/manifest+json; charset=utf-8")) reply_status(c, "404 Not Found", "missing");
+		char rom_s[8] = "";
+		bool force_rom = query_value(query, "rom", rom_s, sizeof(rom_s)) && strcmp(rom_s, "1") == 0;
+		if (!serve_web_asset(c, "manifest.json", "application/manifest+json; charset=utf-8", force_rom)) reply_status(c, "404 Not Found", "missing");
 	} else {
 		reply_status(c, "404 Not Found", "no such thing");
 	}
@@ -4426,7 +4951,7 @@ static long request_content_length(const char *request, size_t head_len) {
 }
 
 // The most a body may be: file uploads, track selections, or cookie dumps.
-#define BODY_MAX (4 * 1024 * 1024)
+#define BODY_MAX (8 * 1024 * 1024)
 
 static void read_client(client_t *c) {
 	if (c->body_want) {

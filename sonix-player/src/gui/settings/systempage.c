@@ -461,7 +461,7 @@ static void build_sysinfo_page(gui_config_t *cfg) {
 	lv_obj_t *os_row = system_value_row(container, "system_operating_system_version", &os_value, NULL, NULL, true);
 	const char *os = sysinfo_os_version();
 	char os_display[128];
-	snprintf(os_display, sizeof(os_display), "%s", os[0] ? os : "V3 Blade Nii 2.4.2");
+	snprintf(os_display, sizeof(os_display), "%s", os[0] ? os : "V3 Blade Nii 2.5.0");
 	lv_label_set_text(os_value, os_display);
 	easteregg_attach(os_row);
 
@@ -469,7 +469,7 @@ static void build_sysinfo_page(gui_config_t *cfg) {
 	const char *build = sysinfo_build_version();
 	lv_obj_t *build_value = NULL;
 	system_value_row(container, "system_build_number", &build_value, build_tapped_cb, NULL, true);
-	lv_label_set_text(build_value, build[0] ? build : "2.4.2");
+	lv_label_set_text(build_value, build[0] ? build : "2.5.0");
 
 	// The stock firmware's release version, captured before applying the overlay.
 	lv_obj_t *base_value = NULL;

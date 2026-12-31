@@ -14,18 +14,22 @@
 #include "src/gui/shell/gestures.h"
 #include "src/gui/shell/glassbg.h"
 #include "src/gui/shell/icons.h"
+#include "src/gui/shell/keyboard.h"
 #include "src/gui/shell/main_menu.h"
 #include "src/gui/shell/scrolltext.h"
 #include "src/gui/shell/settingsrow.h"
 #include "src/gui/shell/switcher.h"
 #include "src/gui/shell/theme.h"
+#include "src/gui/shell/toast.h"
 #include "src/gui/video/videoplayer_ui.h"
+#include "src/system/addons/addons.h"
 #include "src/system/core/config.h"
 #include "src/system/core/lang.h"
 #include "src/system/core/utils.h"
 #include "src/system/device/clock.h"
 #include "src/system/device/power.h"
 #include "src/system/playback/device_state.h"
+#include "src/system/tools/lunar.h"
 
 lv_obj_t *homescreen_screen;
 lv_obj_t *homescreen_settings_screen;
@@ -53,6 +57,13 @@ enum {
 	HS_POS_CENTER = 1,
 	HS_POS_BOTTOM = 2,
 	HS_POS_COUNT = 3,
+};
+
+enum {
+	HS_HALIGN_LEFT = 0,
+	HS_HALIGN_CENTER = 1,
+	HS_HALIGN_RIGHT = 2,
+	HS_HALIGN_COUNT = 3,
 };
 
 enum {
@@ -90,8 +101,12 @@ static int hs_mode = HS_MODE_WALLPAPER;
 static bool hs_clock_widget = true;
 static int hs_clock_style = HS_CLOCK_A;
 static int hs_clock_pos = HS_POS_TOP;
+static int hs_clock_align = HS_HALIGN_CENTER;
 static int hs_clock_size = HS_SIZE_MEDIUM;
 static int hs_clock_bg = HS_CBG_GLASS;
+static bool hs_show_seconds = false;
+static bool hs_show_lunar = false;
+static char hs_custom_text[128];
 static bool hs_mini_player_on = true;
 static int hs_player_swipe_dir = HS_PLAYER_SWIPE_DOWN;
 
@@ -113,14 +128,18 @@ static lv_obj_t *hs_clock_a_box;
 static lv_obj_t *hs_clock_a_time_shadow;
 static lv_obj_t *hs_clock_a_time;
 static lv_obj_t *hs_clock_a_date;
+static lv_obj_t *hs_clock_a_lunar;
 static lv_obj_t *hs_clock_b_box;
 static lv_obj_t *hs_clock_b_hour;
 static lv_obj_t *hs_clock_b_min;
 static lv_obj_t *hs_clock_b_date;
+static lv_obj_t *hs_clock_b_lunar;
 static lv_obj_t *hs_clock_c_box;
 static lv_obj_t *hs_clock_c_img;
 static lv_obj_t *hs_clock_c_pill;
 static lv_obj_t *hs_clock_c_label;
+static lv_obj_t *hs_custom_box;
+static lv_obj_t *hs_custom_label;
 static lv_obj_t *hs_np_pill;
 static lv_obj_t *hs_np_art_box;
 static lv_obj_t *hs_np_art_img;
@@ -170,10 +189,18 @@ static lv_obj_t *set_clock_style_card;
 static lv_obj_t *set_clock_pills[HS_CLOCK_COUNT];
 static lv_obj_t *set_clock_pos_card;
 static lv_obj_t *set_clock_pos_pills[HS_POS_COUNT];
+static lv_obj_t *set_clock_align_card;
+static lv_obj_t *set_clock_align_pills[HS_HALIGN_COUNT];
 static lv_obj_t *set_clock_size_card;
 static lv_obj_t *set_clock_size_pills[HS_SIZE_COUNT];
 static lv_obj_t *set_clock_bg_card;
 static lv_obj_t *set_clock_bg_pills[HS_CBG_COUNT];
+static lv_obj_t *set_seconds_row, *set_seconds_sw;
+static lv_obj_t *set_lunar_row, *set_lunar_sw;
+static lv_obj_t *set_custom_row, *set_custom_val;
+static lv_obj_t *hs_text_modal;
+static lv_obj_t *hs_text_ta;
+static keyboard_t *hs_text_kb;
 static lv_obj_t *set_clock_font_card;
 static lv_obj_t *set_clock_font_row;
 static lv_obj_t *set_wallpaper_row;
@@ -231,8 +258,13 @@ static void hs_load_config(void) {
 	hs_clock_widget = config_get_bool("homescreen", "clock_widget", true);
 	hs_clock_style = clamp_int((int)config_get_int("homescreen", "clock_style", HS_CLOCK_A), 0, HS_CLOCK_COUNT - 1);
 	hs_clock_pos = clamp_int((int)config_get_int("homescreen", "clock_pos", HS_POS_TOP), 0, HS_POS_COUNT - 1);
+	hs_clock_align = clamp_int((int)config_get_int("homescreen", "clock_align", HS_HALIGN_CENTER), 0, HS_HALIGN_COUNT - 1);
 	hs_clock_size = clamp_int((int)config_get_int("homescreen", "clock_size", HS_SIZE_MEDIUM), 0, HS_SIZE_COUNT - 1);
 	hs_clock_bg = clamp_int((int)config_get_int("homescreen", "clock_bg", HS_CBG_GLASS), 0, HS_CBG_COUNT - 1);
+	hs_show_seconds = config_get_bool("homescreen", "show_seconds", false);
+	hs_show_lunar = config_get_bool("homescreen", "show_lunar", false);
+	const char *ct = config_get("homescreen", "custom_text", "");
+	snprintf(hs_custom_text, sizeof(hs_custom_text), "%s", ct ? ct : "");
 	hs_mini_player_on = config_get_bool("homescreen", "mini_player", true);
 	hs_player_swipe_dir = clamp_int((int)config_get_int("homescreen", "player_swipe_dir", HS_PLAYER_SWIPE_DOWN), 0, HS_PLAYER_SWIPE_COUNT - 1);
 }
@@ -244,8 +276,12 @@ static void hs_save_config(void) {
 	config_set_bool("homescreen", "clock_widget", hs_clock_widget);
 	config_set_int("homescreen", "clock_style", hs_clock_style);
 	config_set_int("homescreen", "clock_pos", hs_clock_pos);
+	config_set_int("homescreen", "clock_align", hs_clock_align);
 	config_set_int("homescreen", "clock_size", hs_clock_size);
 	config_set_int("homescreen", "clock_bg", hs_clock_bg);
+	config_set_bool("homescreen", "show_seconds", hs_show_seconds);
+	config_set_bool("homescreen", "show_lunar", hs_show_lunar);
+	config_set("homescreen", "custom_text", hs_custom_text);
 	config_set_bool("homescreen", "mini_player", hs_mini_player_on);
 	config_set_int("homescreen", "player_swipe_dir", hs_player_swipe_dir);
 	config_save();
@@ -271,17 +307,52 @@ static void hs_apply_clock_layout(void) {
 	if (!hs_clock_a_box || !hs_clock_b_box || !hs_clock_c_box) return;
 
 	lv_align_t align = LV_ALIGN_TOP_MID;
+	int x_off = 0;
 	int y_off = 46;
+	lv_flex_align_t cross = LV_FLEX_ALIGN_CENTER;
+	lv_text_align_t talign = LV_TEXT_ALIGN_CENTER;
 	if (hs_clock_pos == HS_POS_CENTER) {
-		align = LV_ALIGN_CENTER;
 		y_off = -12;
+		if (hs_clock_align == HS_HALIGN_LEFT) { align = LV_ALIGN_LEFT_MID; x_off = 14; cross = LV_FLEX_ALIGN_START; talign = LV_TEXT_ALIGN_LEFT; }
+		else if (hs_clock_align == HS_HALIGN_RIGHT) { align = LV_ALIGN_RIGHT_MID; x_off = -14; cross = LV_FLEX_ALIGN_END; talign = LV_TEXT_ALIGN_RIGHT; }
+		else { align = LV_ALIGN_CENTER; }
 	} else if (hs_clock_pos == HS_POS_BOTTOM) {
-		align = LV_ALIGN_BOTTOM_MID;
 		y_off = (hs_np_pill && !lv_obj_is_hidden(hs_np_pill)) ? -92 : -28;
+		if (hs_clock_align == HS_HALIGN_LEFT) { align = LV_ALIGN_BOTTOM_LEFT; x_off = 14; cross = LV_FLEX_ALIGN_START; talign = LV_TEXT_ALIGN_LEFT; }
+		else if (hs_clock_align == HS_HALIGN_RIGHT) { align = LV_ALIGN_BOTTOM_RIGHT; x_off = -14; cross = LV_FLEX_ALIGN_END; talign = LV_TEXT_ALIGN_RIGHT; }
+		else { align = LV_ALIGN_BOTTOM_MID; }
+	} else {
+		if (hs_clock_align == HS_HALIGN_LEFT) { align = LV_ALIGN_TOP_LEFT; x_off = 14; cross = LV_FLEX_ALIGN_START; talign = LV_TEXT_ALIGN_LEFT; }
+		else if (hs_clock_align == HS_HALIGN_RIGHT) { align = LV_ALIGN_TOP_RIGHT; x_off = -14; cross = LV_FLEX_ALIGN_END; talign = LV_TEXT_ALIGN_RIGHT; }
+		else { align = LV_ALIGN_TOP_MID; }
 	}
-	lv_obj_align(hs_clock_a_box, align, 0, y_off);
-	lv_obj_align(hs_clock_b_box, align, 0, y_off);
-	lv_obj_align(hs_clock_c_box, align, 0, y_off);
+	lv_obj_set_flex_align(hs_clock_a_box, LV_FLEX_ALIGN_CENTER, cross, cross);
+	lv_obj_set_flex_align(hs_clock_b_box, LV_FLEX_ALIGN_CENTER, cross, cross);
+	lv_obj_set_flex_align(hs_clock_c_box, LV_FLEX_ALIGN_CENTER, cross, cross);
+	lv_obj_align(hs_clock_a_box, align, x_off, y_off);
+	lv_obj_align(hs_clock_b_box, align, x_off, y_off);
+	lv_obj_align(hs_clock_c_box, align, x_off, y_off);
+	if (hs_clock_a_date) lv_obj_set_style_text_align(hs_clock_a_date, talign, 0);
+	if (hs_clock_b_date) lv_obj_set_style_text_align(hs_clock_b_date, talign, 0);
+	if (hs_clock_a_lunar) lv_obj_set_style_text_align(hs_clock_a_lunar, talign, 0);
+	if (hs_clock_b_lunar) lv_obj_set_style_text_align(hs_clock_b_lunar, talign, 0);
+	if (hs_custom_box && hs_custom_label) {
+		bool show_ct = hs_custom_text[0] != '\0' && !hs_media_active;
+		lv_obj_set_hidden(hs_custom_box, !show_ct);
+		lv_label_set_text(hs_custom_label, hs_custom_text);
+		lv_obj_set_style_text_align(hs_custom_label, talign, 0);
+		lv_align_t c_align = LV_ALIGN_BOTTOM_MID;
+		int cy = (hs_np_pill && !lv_obj_is_hidden(hs_np_pill)) ? -88 : -24;
+		if (hs_clock_pos == HS_POS_BOTTOM) {
+			c_align = (hs_clock_align == HS_HALIGN_LEFT) ? LV_ALIGN_TOP_LEFT :
+					  (hs_clock_align == HS_HALIGN_RIGHT) ? LV_ALIGN_TOP_RIGHT : LV_ALIGN_TOP_MID;
+			cy = 48;
+		} else {
+			c_align = (hs_clock_align == HS_HALIGN_LEFT) ? LV_ALIGN_BOTTOM_LEFT :
+					  (hs_clock_align == HS_HALIGN_RIGHT) ? LV_ALIGN_BOTTOM_RIGHT : LV_ALIGN_BOTTOM_MID;
+		}
+		lv_obj_align(hs_custom_box, c_align, x_off, cy);
+	}
 
 	lv_color_t bg_col = lv_color_make(12, 16, 28);
 	lv_opa_t bg_opa = LV_OPA_50;
@@ -343,10 +414,8 @@ static void hs_apply_wallpaper_to_ui(void) {
 		return;
 	}
 	lv_image_set_src(hs_bg_img, src);
-	uint32_t sx = (uint32_t)(LV_SCALE_NONE * panel_w / (int)src->header.w);
-	uint32_t sy = (uint32_t)(LV_SCALE_NONE * panel_h / (int)src->header.h);
-	lv_image_set_scale(hs_bg_img, sx > sy ? sx : sy);
-	lv_image_set_inner_align(hs_bg_img, LV_IMAGE_ALIGN_CENTER);
+	lv_image_set_scale(hs_bg_img, LV_SCALE_NONE);
+	lv_image_set_inner_align(hs_bg_img, LV_IMAGE_ALIGN_COVER);
 	lv_obj_invalidate(hs_bg_img);
 	hs_apply_clock_layout();
 }
@@ -493,6 +562,9 @@ static void hs_apply_clock_visibility(void) {
 	lv_obj_set_hidden(hs_clock_a_box, !show || hs_clock_style != HS_CLOCK_A);
 	lv_obj_set_hidden(hs_clock_b_box, !show || hs_clock_style != HS_CLOCK_B);
 	lv_obj_set_hidden(hs_clock_c_box, !show || hs_clock_style != HS_CLOCK_C);
+	if (hs_custom_box) {
+		lv_obj_set_hidden(hs_custom_box, hs_custom_text[0] == '\0' || hs_media_active);
+	}
 }
 
 static void hs_update_clock(bool force) {
@@ -500,7 +572,7 @@ static void hs_update_clock(bool force) {
 	struct tm local;
 	localtime_r(&now, &local);
 
-	int key = (hs_clock_style == HS_CLOCK_C)
+	int key = (hs_clock_style == HS_CLOCK_C || hs_show_seconds)
 				  ? (local.tm_hour * 3600 + local.tm_min * 60 + local.tm_sec)
 				  : (local.tm_hour * 60 + local.tm_min);
 	if (!force && key == last_clock_key) {
@@ -508,29 +580,75 @@ static void hs_update_clock(bool force) {
 	}
 	last_clock_key = key;
 
-	char hm[16];
+	char hm[24];
 	clock_format_hm(hm, sizeof(hm), local.tm_hour, local.tm_min);
+	if (hs_show_seconds) {
+		char sec_suf[8];
+		snprintf(sec_suf, sizeof(sec_suf), ":%02d", local.tm_sec);
+		size_t l = strlen(hm);
+		if (l + strlen(sec_suf) < sizeof(hm)) {
+			memcpy(hm + l, sec_suf, strlen(sec_suf) + 1);
+		}
+	}
 	char date_buf[48];
 	format_date_str(&local, date_buf, sizeof(date_buf));
+
+	bool lunar_on = hs_show_lunar && addons_enabled("lunar");
+	char lunar_buf[96] = "";
+	bool lunar_is_tet = false;
+	if (lunar_on) {
+		lunar_date_t ld;
+		lunar_from_solar(local.tm_mday, local.tm_mon + 1, local.tm_year + 1900, &ld);
+		char short_ln[64];
+		lunar_format_short(local.tm_mday, local.tm_mon + 1, local.tm_year + 1900, short_ln, sizeof(short_ln));
+		const char *hol_key = NULL;
+		lunar_holiday_kind_t hk = lunar_holiday_key(local.tm_mday, local.tm_mon + 1, &ld, &hol_key);
+		lunar_is_tet = (hk == LUNAR_HOL_TET);
+		if (hk != LUNAR_HOL_NONE && hol_key) {
+			snprintf(lunar_buf, sizeof(lunar_buf), "%s \xC2\xB7 %s", short_ln, tr(hol_key));
+		} else {
+			snprintf(lunar_buf, sizeof(lunar_buf), "%s", short_ln);
+		}
+	}
 
 	int disp_h = local.tm_hour;
 	if (!clock_use_24h()) {
 		disp_h = disp_h % 12;
 		if (disp_h == 0) disp_h = 12;
 	}
-	char hh[8], mm[8];
+	char hh[8], mm[16];
 	snprintf(hh, sizeof(hh), "%02d", disp_h);
-	snprintf(mm, sizeof(mm), "%02d", local.tm_min);
+	if (hs_show_seconds) {
+		snprintf(mm, sizeof(mm), "%02d:%02d", local.tm_min, local.tm_sec);
+	} else {
+		snprintf(mm, sizeof(mm), "%02d", local.tm_min);
+	}
 
 	if (hs_clock_a_time_shadow) lv_label_set_text(hs_clock_a_time_shadow, hm);
 	if (hs_clock_a_time) lv_label_set_text(hs_clock_a_time, hm);
 	if (hs_clock_a_date) lv_label_set_text(hs_clock_a_date, date_buf);
+	if (hs_clock_a_lunar) {
+		lv_label_set_text(hs_clock_a_lunar, lunar_buf);
+		lv_obj_set_style_text_color(hs_clock_a_lunar,
+									lunar_is_tet ? lv_color_hex(0xFFD700) : lv_color_make(200, 220, 255), 0);
+		lv_obj_set_hidden(hs_clock_a_lunar, !lunar_on);
+	}
 	if (hs_clock_b_hour) lv_label_set_text(hs_clock_b_hour, hh);
 	if (hs_clock_b_min) lv_label_set_text(hs_clock_b_min, mm);
 	if (hs_clock_b_date) lv_label_set_text(hs_clock_b_date, date_buf);
+	if (hs_clock_b_lunar) {
+		lv_label_set_text(hs_clock_b_lunar, lunar_buf);
+		lv_obj_set_style_text_color(hs_clock_b_lunar,
+									lunar_is_tet ? lv_color_hex(0xFFD700) : lv_color_make(200, 220, 255), 0);
+		lv_obj_set_hidden(hs_clock_b_lunar, !lunar_on);
+	}
 	if (hs_clock_c_label) {
-		char combo[72];
-		snprintf(combo, sizeof(combo), "%s \xC2\xB7 %s", hm, date_buf);
+		char combo[160];
+		if (lunar_on && lunar_buf[0]) {
+			snprintf(combo, sizeof(combo), "%s \xC2\xB7 %s\n%s", hm, date_buf, lunar_buf);
+		} else {
+			snprintf(combo, sizeof(combo), "%s \xC2\xB7 %s", hm, date_buf);
+		}
 		lv_label_set_text(hs_clock_c_label, combo);
 	}
 	if (hs_clock_widget && hs_clock_style == HS_CLOCK_C) {
@@ -898,10 +1016,8 @@ static bool hs_slide_build(void) {
 			lv_obj_set_pos(bg, 0, 0);
 			lv_obj_set_size(bg, panel_w, panel_h);
 			lv_image_set_src(bg, src);
-			uint32_t sx = (uint32_t)(LV_SCALE_NONE * panel_w / (int)src->header.w);
-			uint32_t sy = (uint32_t)(LV_SCALE_NONE * panel_h / (int)src->header.h);
-			lv_image_set_scale(bg, sx > sy ? sx : sy);
-			lv_image_set_inner_align(bg, LV_IMAGE_ALIGN_CENTER);
+			lv_image_set_scale(bg, LV_SCALE_NONE);
+			lv_image_set_inner_align(bg, LV_IMAGE_ALIGN_COVER);
 			lv_obj_set_style_image_recolor(bg, lv_color_black(), 0);
 			lv_obj_set_style_image_recolor_opa(bg, glassbg_dim_opa(), 0);
 			lv_obj_set_clickable(bg, false);
@@ -1420,6 +1536,24 @@ static void hs_refresh_settings_summary(void) {
 		if (set_clock_bg_pills[i]) settingsrow_pill_active(set_clock_bg_pills[i], hs_clock_bg == i);
 	}
 	if (set_clock_pos_card) lv_obj_set_hidden(set_clock_pos_card, !hs_enabled || !hs_clock_widget);
+	for (int i = 0; i < HS_HALIGN_COUNT; i++) {
+		if (set_clock_align_pills[i]) settingsrow_pill_active(set_clock_align_pills[i], hs_clock_align == i);
+	}
+	if (set_clock_align_card) lv_obj_set_hidden(set_clock_align_card, !hs_enabled || !hs_clock_widget);
+	if (set_seconds_sw) {
+		if (hs_show_seconds) lv_obj_add_state(set_seconds_sw, LV_STATE_CHECKED);
+		else lv_obj_remove_state(set_seconds_sw, LV_STATE_CHECKED);
+	}
+	if (set_seconds_row) lv_obj_set_hidden(set_seconds_row, !hs_enabled || !hs_clock_widget);
+	if (set_lunar_sw) {
+		if (hs_show_lunar && addons_enabled("lunar")) lv_obj_add_state(set_lunar_sw, LV_STATE_CHECKED);
+		else lv_obj_remove_state(set_lunar_sw, LV_STATE_CHECKED);
+	}
+	if (set_lunar_row) lv_obj_set_hidden(set_lunar_row, !hs_enabled || !hs_clock_widget);
+	if (set_custom_val) {
+		lv_label_set_text(set_custom_val, hs_custom_text[0] ? hs_custom_text : tr("homescreen_custom_text_empty"));
+	}
+	if (set_custom_row) lv_obj_set_hidden(set_custom_row, !hs_enabled);
 	if (set_clock_size_card) lv_obj_set_hidden(set_clock_size_card, !hs_enabled || !hs_clock_widget);
 	if (set_clock_bg_card) lv_obj_set_hidden(set_clock_bg_card, !hs_enabled || !hs_clock_widget);
 	if (set_clock_font_card) lv_obj_set_hidden(set_clock_font_card, !hs_enabled || !hs_clock_widget);
@@ -1529,6 +1663,92 @@ static void set_clock_pos_cb(lv_event_t *e) {
 	hs_clock_pos = clamp_int((int)(intptr_t)lv_event_get_user_data(e), 0, HS_POS_COUNT - 1);
 	hs_save_config();
 	hs_apply_clock_layout();
+	hs_refresh_settings_summary();
+}
+
+static void set_clock_align_cb(lv_event_t *e) {
+	if (player_sheet_drag_active() || switcher_back_drag_active()) return;
+	hs_clock_align = clamp_int((int)(intptr_t)lv_event_get_user_data(e), 0, HS_HALIGN_COUNT - 1);
+	hs_save_config();
+	hs_apply_clock_layout();
+	hs_refresh_settings_summary();
+}
+
+static void set_seconds_cb(lv_event_t *e) {
+	hs_show_seconds = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+	hs_save_config();
+	hs_update_clock(true);
+	hs_refresh_settings_summary();
+}
+
+static void set_lunar_cb(lv_event_t *e) {
+	bool want = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+	if (want && !addons_enabled("lunar")) {
+		lv_obj_remove_state(lv_event_get_target(e), LV_STATE_CHECKED);
+		toast_plain("homescreen_lunar_requires_plugin");
+		return;
+	}
+	hs_show_lunar = want;
+	hs_save_config();
+	hs_update_clock(true);
+	hs_apply_clock_layout();
+	hs_refresh_settings_summary();
+}
+
+static void hs_text_close(void) {
+	if (hs_text_modal) lv_obj_set_hidden(hs_text_modal, true);
+	if (hs_text_kb) keyboard_set_visible(hs_text_kb, false);
+}
+
+static void hs_text_save_cb(lv_event_t *e) {
+	(void)e;
+	if (hs_text_ta) {
+		const char *txt = lv_textarea_get_text(hs_text_ta);
+		snprintf(hs_custom_text, sizeof(hs_custom_text), "%s", txt ? txt : "");
+	}
+	hs_save_config();
+	hs_text_close();
+	hs_apply_clock_layout();
+	hs_refresh_settings_summary();
+	toast_success("homescreen_saved");
+}
+
+static void hs_text_clear_cb(lv_event_t *e) {
+	(void)e;
+	hs_custom_text[0] = '\0';
+	if (hs_text_ta) lv_textarea_set_text(hs_text_ta, "");
+	hs_save_config();
+	hs_text_close();
+	hs_apply_clock_layout();
+	hs_refresh_settings_summary();
+}
+
+static void hs_text_cancel_cb(lv_event_t *e) {
+	(void)e;
+	hs_text_close();
+}
+
+static void set_custom_open_cb(lv_event_t *e) {
+	(void)e;
+	if (switcher_back_drag_active() || !hs_text_modal || !hs_text_ta) return;
+	lv_textarea_set_text(hs_text_ta, hs_custom_text);
+	lv_obj_set_hidden(hs_text_modal, false);
+	lv_obj_move_foreground(hs_text_modal);
+	if (hs_text_kb) {
+		keyboard_reset(hs_text_kb);
+		keyboard_fit_accept_text(hs_text_kb);
+		keyboard_set_visible(hs_text_kb, true);
+	}
+}
+
+void homescreen_reload_settings(void) {
+	hs_load_config();
+	fonts_set_clock_scale(hs_clock_size);
+	hs_apply_wallpaper_to_ui();
+	hs_apply_clock_visibility();
+	hs_apply_clock_layout();
+	hs_update_clock(true);
+	hs_update_now_playing();
 	hs_refresh_settings_summary();
 }
 
@@ -1729,6 +1949,12 @@ static void build_home_screen(gui_config_t *cfg) {
 	lv_obj_set_style_text_color(hs_clock_a_date, lv_color_white(), 0);
 	lv_obj_set_clickable(hs_clock_a_date, false);
 
+	hs_clock_a_lunar = lv_label_create(hs_clock_a_box);
+	lv_obj_set_style_text_font(hs_clock_a_lunar, &font_clock_date, 0);
+	lv_obj_set_style_text_color(hs_clock_a_lunar, lv_color_make(200, 220, 255), 0);
+	lv_obj_set_clickable(hs_clock_a_lunar, false);
+	lv_obj_set_hidden(hs_clock_a_lunar, true);
+
 	// --- Clock Style B (2-line colorful inside glass card) ---
 	hs_clock_b_box = lv_obj_create(hs_content);
 	lv_obj_remove_style_all(hs_clock_b_box);
@@ -1759,6 +1985,12 @@ static void build_home_screen(gui_config_t *cfg) {
 	lv_obj_set_style_text_font(hs_clock_b_date, &font_clock_date, 0);
 	lv_obj_set_style_text_color(hs_clock_b_date, lv_color_white(), 0);
 	lv_obj_set_clickable(hs_clock_b_date, false);
+
+	hs_clock_b_lunar = lv_label_create(hs_clock_b_box);
+	lv_obj_set_style_text_font(hs_clock_b_lunar, &font_clock_date, 0);
+	lv_obj_set_style_text_color(hs_clock_b_lunar, lv_color_make(200, 220, 255), 0);
+	lv_obj_set_clickable(hs_clock_b_lunar, false);
+	lv_obj_set_hidden(hs_clock_b_lunar, true);
 
 	// --- Clock Style C (Analog frosted dial + digital readout pill) ---
 	memset(&analog_dsc, 0, sizeof(analog_dsc));
@@ -1791,7 +2023,25 @@ static void build_home_screen(gui_config_t *cfg) {
 	hs_clock_c_label = lv_label_create(hs_clock_c_pill);
 	lv_obj_set_style_text_font(hs_clock_c_label, &font_clock_date, 0);
 	lv_obj_set_style_text_color(hs_clock_c_label, lv_color_white(), 0);
+	lv_obj_set_style_text_align(hs_clock_c_label, LV_TEXT_ALIGN_CENTER, 0);
 	lv_obj_set_clickable(hs_clock_c_label, false);
+
+	// --- Custom Owner / Signature Text Card ---
+	hs_custom_box = lv_obj_create(hs_content);
+	lv_obj_remove_style_all(hs_custom_box);
+	lv_obj_set_size(hs_custom_box, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+	lv_obj_set_style_max_width(hs_custom_box, cfg->screen_width - 28, 0);
+	style_clock_card(hs_custom_box, 12, 12, 6);
+	lv_obj_align(hs_custom_box, LV_ALIGN_BOTTOM_MID, 0, -24);
+	lv_obj_set_hidden(hs_custom_box, true);
+
+	hs_custom_label = lv_label_create(hs_custom_box);
+	lv_obj_set_style_max_width(hs_custom_label, cfg->screen_width - 52, 0);
+	lv_label_set_long_mode(hs_custom_label, LV_LABEL_LONG_WRAP);
+	lv_obj_set_style_text_font(hs_custom_label, &font_ui_14, 0);
+	lv_obj_set_style_text_color(hs_custom_label, lv_color_white(), 0);
+	lv_obj_set_style_text_align(hs_custom_label, LV_TEXT_ALIGN_CENTER, 0);
+	lv_obj_set_clickable(hs_custom_label, false);
 
 	// --- Synchronized Mini Now Playing Card ---
 	hs_np_pill = lv_obj_create(hs_content);
@@ -1981,6 +2231,16 @@ static void build_settings_screen(gui_config_t *cfg) {
 	set_clock_pos_pills[HS_POS_CENTER] = settingsrow_pill(pos_row, "homescreen_pos_center", HS_POS_CENTER, set_clock_pos_cb);
 	set_clock_pos_pills[HS_POS_BOTTOM] = settingsrow_pill(pos_row, "homescreen_pos_bottom", HS_POS_BOTTOM, set_clock_pos_cb);
 
+	lv_obj_t *align_row = NULL;
+	set_clock_align_card = settingsrow_pills(container, "homescreen_clock_align", &align_row);
+	set_clock_align_pills[HS_HALIGN_LEFT] = settingsrow_pill(align_row, "homescreen_align_left", HS_HALIGN_LEFT, set_clock_align_cb);
+	set_clock_align_pills[HS_HALIGN_CENTER] = settingsrow_pill(align_row, "homescreen_align_center", HS_HALIGN_CENTER, set_clock_align_cb);
+	set_clock_align_pills[HS_HALIGN_RIGHT] = settingsrow_pill(align_row, "homescreen_align_right", HS_HALIGN_RIGHT, set_clock_align_cb);
+
+	set_seconds_row = settingsrow_toggle(container, "homescreen_show_seconds", &set_seconds_sw, set_seconds_cb);
+	set_lunar_row = settingsrow_toggle(container, "homescreen_show_lunar", &set_lunar_sw, set_lunar_cb);
+	set_custom_row = settingsrow_add(container, "homescreen_custom_text", &set_custom_val, set_custom_open_cb, NULL);
+
 	lv_obj_t *sz_row = NULL;
 	set_clock_size_card = settingsrow_pills(container, "homescreen_clock_size", &sz_row);
 	set_clock_size_pills[HS_SIZE_SMALL] = settingsrow_pill(sz_row, "homescreen_size_small", HS_SIZE_SMALL, set_clock_size_cb);
@@ -2008,6 +2268,71 @@ static void build_settings_screen(gui_config_t *cfg) {
 	set_swipe_pills[HS_PLAYER_SWIPE_UP] = settingsrow_pill(swipe_pills, "homescreen_swipe_up", HS_PLAYER_SWIPE_UP, set_swipe_pill_cb);
 
 	set_rand_bg_row = settingsrow_toggle(container, "homescreen_random_bg", &set_rand_bg_sw, set_rand_bg_cb);
+
+	// --- Custom signature text modal with on-screen keyboard ---
+	hs_text_modal = lv_obj_create(homescreen_settings_screen);
+	lv_obj_remove_style_all(hs_text_modal);
+	lv_obj_set_pos(hs_text_modal, 0, 0);
+	lv_obj_set_size(hs_text_modal, cfg->screen_width, cfg->screen_height);
+	lv_obj_set_style_bg_color(hs_text_modal, theme()->screen_bg, 0);
+	lv_obj_set_style_bg_opa(hs_text_modal, LV_OPA_COVER, 0);
+	lv_obj_set_scrollable(hs_text_modal, false);
+	lv_obj_set_clickable(hs_text_modal, true);
+	lv_obj_set_hidden(hs_text_modal, true);
+
+	lv_obj_t *hdr = lv_obj_create(hs_text_modal);
+	lv_obj_remove_style_all(hdr);
+	lv_obj_set_pos(hdr, 12, (int)cfg->top_bar_height + 10);
+	lv_obj_set_size(hdr, (int)cfg->screen_width - 24, 34);
+	lv_obj_set_flex_flow(hdr, LV_FLEX_FLOW_ROW);
+	lv_obj_set_flex_align(hdr, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
+	lv_obj_t *c_btn = lv_btn_create(hdr);
+	lv_obj_set_size(c_btn, LV_SIZE_CONTENT, 30);
+	lv_obj_set_style_radius(c_btn, 8, 0);
+	lv_obj_set_style_pad_hor(c_btn, 10, 0);
+	lv_obj_set_style_bg_color(c_btn, theme()->panel, 0);
+	lv_obj_set_style_shadow_width(c_btn, 0, 0);
+	lv_obj_add_event_cb(c_btn, hs_text_cancel_cb, LV_EVENT_CLICKED, NULL);
+	lv_obj_t *c_lbl = lv_label_create(c_btn);
+	lv_label_set_text(c_lbl, tr("cancel"));
+	lv_obj_set_style_text_font(c_lbl, &font_ui_14, 0);
+
+	lv_obj_t *clr_btn = lv_btn_create(hdr);
+	lv_obj_set_size(clr_btn, LV_SIZE_CONTENT, 30);
+	lv_obj_set_style_radius(clr_btn, 8, 0);
+	lv_obj_set_style_pad_hor(clr_btn, 10, 0);
+	lv_obj_set_style_bg_color(clr_btn, lv_color_hex(0x991B1B), 0);
+	lv_obj_set_style_shadow_width(clr_btn, 0, 0);
+	lv_obj_add_event_cb(clr_btn, hs_text_clear_cb, LV_EVENT_CLICKED, NULL);
+	lv_obj_t *clr_lbl = lv_label_create(clr_btn);
+	lv_label_set_text(clr_lbl, tr("delete"));
+	lv_obj_set_style_text_font(clr_lbl, &font_ui_14, 0);
+
+	lv_obj_t *t_hint = lv_label_create(hs_text_modal);
+	lv_obj_set_pos(t_hint, 14, (int)cfg->top_bar_height + 52);
+	lv_obj_set_width(t_hint, (int)cfg->screen_width - 28);
+	lv_obj_set_style_text_font(t_hint, &font_ui_14, 0);
+	lv_obj_set_style_text_color(t_hint, theme()->text_secondary, 0);
+	lv_label_set_text(t_hint, tr("homescreen_custom_text_hint"));
+
+	hs_text_ta = lv_textarea_create(hs_text_modal);
+	lv_obj_set_pos(hs_text_ta, 14, (int)cfg->top_bar_height + 78);
+	lv_obj_set_size(hs_text_ta, (int)cfg->screen_width - 28, 86);
+	lv_textarea_set_max_length(hs_text_ta, 120);
+	lv_obj_set_style_bg_color(hs_text_ta, theme()->panel, 0);
+	lv_obj_set_style_text_color(hs_text_ta, theme()->text_primary, 0);
+	lv_obj_set_style_text_font(hs_text_ta, &font_ui_16, 0);
+	lv_obj_set_style_radius(hs_text_ta, 10, 0);
+	keyboard_style_caret(hs_text_ta);
+
+	int kb_h = bp_is_tempotec_v1() ? 168 : 210;
+	hs_text_kb = keyboard_create(hs_text_modal, (int)cfg->screen_width, kb_h, hs_text_ta,
+								 NULL, tr("homescreen_save"), hs_text_save_cb, NULL);
+	if (hs_text_kb) {
+		keyboard_set_visible(hs_text_kb, false);
+	}
+
 	lv_obj_add_event_cb(homescreen_settings_screen, hs_settings_loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
 }
 

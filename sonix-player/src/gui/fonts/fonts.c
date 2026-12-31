@@ -54,8 +54,10 @@
 
 static const char *const FONT_DEFAULT_FILES[] = FACE_FILES("default");
 static const char *const FONT_BOLD_FILES[] = FACE_FILES("bold");
-static const char *const FONT_NUNITO_FILES[] = FACE_FILES("Nunito-Regular");
-static const char *const FONT_NUNITO_BOLD_FILES[] = FACE_FILES("Nunito-Bold");
+static const char *const FONT_NOTOSANS_FILES[] = FACE_FILES("NotoSans-Regular");
+static const char *const FONT_NOTOSANS_BOLD_FILES[] = FACE_FILES("NotoSans-Bold");
+static const char *const FONT_PIXEL_FILES[] = FACE_FILES("Pixel-VT323");
+static const char *const FONT_HANDWRITTEN_FILES[] = FACE_FILES("Handwritten");
 
 // The squared E used for explicit tracks. None of the UI faces carries
 // U+1F170; this one-glyph face sits behind every one of them so the marker
@@ -83,13 +85,18 @@ typedef struct {
 	const char *const *bold_files;
 } ui_face_t;
 
-#define FACE_DEFAULT_ID "nunito"
+#define FACE_DEFAULT_ID "notosans"
 
-// Only Nunito stays permanently built into the firmware so ROM stays tiny (~260 KB)
-// and the UI always renders cleanly even if the user removes all fonts from SD.
-// Extra fonts live on the SD card under /Fonts/.
+// Google Noto Sans stays permanently built into the firmware alongside compact
+// multi-script fallbacks (default.otf CJK, korean.otf, thai.otf, arabic.otf)
+// so Vietnamese, Chinese, Japanese, Korean, Thai, Arabic, Cyrillic and Latin
+// all render cleanly out of the box regardless of UI language. Pixel (VT323)
+// and Handwritten clock fonts are also built in so they work even with a blank
+// or missing microSD card. Extra fonts live on SD under /Fonts/.
 static const ui_face_t faces[] = {
-	{FACE_DEFAULT_ID, "Nunito", FONT_NUNITO_FILES, FONT_NUNITO_BOLD_FILES},
+	{FACE_DEFAULT_ID, "Noto Sans", FONT_NOTOSANS_FILES, FONT_NOTOSANS_BOLD_FILES},
+	{"pixel", "Pixel (VT323)", FONT_PIXEL_FILES, NULL},
+	{"handwritten", "Handwritten", FONT_HANDWRITTEN_FILES, NULL},
 };
 
 #define FACE_COUNT (sizeof(faces) / sizeof(faces[0]))
@@ -524,19 +531,32 @@ static bool face_resolve(const char *id, face_t *out, bool stage) {
 	memset(out, 0, sizeof(*out));
 
 	if (strncmp(id, CARD_ID_PREFIX, sizeof(CARD_ID_PREFIX) - 1) == 0) {
+		const char *name = id + sizeof(CARD_ID_PREFIX) - 1;
 		snprintf(out->id, sizeof(out->id), "%s", id);
 		if (!stage) {
-			return card_name_ok(id + sizeof(CARD_ID_PREFIX) - 1);
+			if (card_name_ok(name)) return true;
+			return strcasecmp(name, "Pixel.ttf") == 0;
 		}
-		const char *name = id + sizeof(CARD_ID_PREFIX) - 1;
 		if (!card_font_stage(name, out->card_copy, sizeof(out->card_copy))) {
+			// Blank/missing SD card fallback for legacy default clock font.
+			if (strcasecmp(name, "Pixel.ttf") == 0) {
+				return face_resolve("pixel", out, stage);
+			}
 			return false;
 		}
 		out->regular_file = out->card_copy;
-		out->fallback_regular = first_present(FONT_DEFAULT_FILES);
+		const char *fb_reg = first_present(FONT_DEFAULT_FILES);
+		if (!fb_reg) fb_reg = first_present(FONT_NOTOSANS_FILES);
+		out->fallback_regular = fb_reg;
 		out->fallback_bold = misans_bold_file(out, stage);
 		out->misans_tail = true;
 		return true;
+	}
+
+	// Upgrade path from 2.4.x ("nunito" / "default" / unknown built-in id):
+	// map cleanly to Google Noto Sans so CJK & Latin always stay readable.
+	if (strcmp(id, "nunito") == 0 || strcmp(id, "default") == 0) {
+		id = FACE_DEFAULT_ID;
 	}
 
 	for (size_t i = 0; i < FACE_COUNT; i++) {
@@ -556,8 +576,11 @@ static bool face_resolve(const char *id, face_t *out, bool stage) {
 		if (!out->bold_file) {
 			out->bold_file = misans_bold_file(out, stage);
 		}
-		// Keep MiSans as an invisible fallback tail for CJK / Cyrillic / extra glyphs.
+		// Keep MiSans CJK (or Noto Sans on host) as an invisible fallback tail
+		// for Chinese, Japanese, Cyrillic, Vietnamese & extra glyphs across ALL
+		// built-in faces regardless of the active UI language.
 		const char *fb_reg = first_present(FONT_DEFAULT_FILES);
+		if (!fb_reg) fb_reg = first_present(FONT_NOTOSANS_FILES);
 		if (fb_reg && fb_reg != regular) {
 			out->fallback_regular = fb_reg;
 			out->fallback_bold = misans_bold_file(out, stage);
@@ -1413,7 +1436,7 @@ void fonts_set_card_root(const char *sd_root) {
 		const char *key;
 		const char *def;
 	} sec_keys[] = {
-		{FONT_SECTION_CLOCK, "clock_font", "card:Pixel.ttf"},
+		{FONT_SECTION_CLOCK, "clock_font", "pixel"},
 		{FONT_SECTION_PLAYER, "player_font", FONT_INHERIT_ID},
 		{FONT_SECTION_LYRICS, "lyrics_font", FONT_INHERIT_ID},
 	};
@@ -1457,10 +1480,10 @@ static void build_summary(void) {
 }
 
 bool fonts_init(void) {
-	const char *base_file = first_present(FONT_NUNITO_FILES);
+	const char *base_file = first_present(FONT_NOTOSANS_FILES);
 	if (!base_file) base_file = first_present(FONT_DEFAULT_FILES);
 	if (!base_file) {
-		fprintf(stderr, "fonts: no readable Nunito-Regular.ttf or default.otf in %s or %s\n", FONT_DIR, FONT_DIR_FALLBACK);
+		fprintf(stderr, "fonts: no readable NotoSans-Regular.ttf or default.otf in %s or %s\n", FONT_DIR, FONT_DIR_FALLBACK);
 		return false;
 	}
 
@@ -1483,9 +1506,10 @@ bool fonts_init(void) {
 	japanese_ui = strcmp(lang_current(), FONTS_JAPANESE_LANGUAGE) == 0;
 
 	const char *stored_font = config_get("ui", "font", FACE_DEFAULT_ID);
-	// Old built-in IDs gracefully fall back to Nunito (permanent built-in).
+	// Old built-in IDs gracefully fall back to Google Noto Sans (permanent built-in).
 	const char *chosen = (strcmp(stored_font, "montserrat") == 0 || strcmp(stored_font, "roboto") == 0 ||
-						  strcmp(stored_font, "roboto_mono") == 0 || strcmp(stored_font, "default") == 0)
+						  strcmp(stored_font, "roboto_mono") == 0 || strcmp(stored_font, "nunito") == 0 ||
+						  strcmp(stored_font, "default") == 0)
 			? FACE_DEFAULT_ID
 			: stored_font;
 	if (!face_resolve(chosen, &active, true)) {
@@ -1505,7 +1529,7 @@ bool fonts_init(void) {
 		const char *key;
 		const char *def;
 	} init_sections[] = {
-		{FONT_SECTION_CLOCK, "clock_font", "card:Pixel.ttf"},
+		{FONT_SECTION_CLOCK, "clock_font", "pixel"},
 		{FONT_SECTION_PLAYER, "player_font", FONT_INHERIT_ID},
 		{FONT_SECTION_LYRICS, "lyrics_font", FONT_INHERIT_ID},
 	};
