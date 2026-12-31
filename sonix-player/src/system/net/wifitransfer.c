@@ -129,31 +129,14 @@ static bool write_sd_template_file(const char *dst) {
 	return ok;
 }
 
-// Auto-export the customizable template to /WifiTransfer/index.html once per
-// version marker, and load it if present (falling back to the built-in page).
-static char *export_and_load_sd_page(const char *root) {
-	if (!root || !root[0]) return NULL;
-	char dir[PATH_MAX], page_path[PATH_MAX], marker[PATH_MAX];
-	if (snprintf(dir, sizeof(dir), "%s/WifiTransfer", root) >= (int)sizeof(dir) ||
-		snprintf(page_path, sizeof(page_path), "%s/index.html", dir) >= (int)sizeof(page_path) ||
-		snprintf(marker, sizeof(marker), "%s/.wifitransfer_web_v1", dir) >= (int)sizeof(marker)) {
-		return NULL;
-	}
-	mkdir(dir, 0755);
-	if (access(marker, F_OK) != 0) {
-		if (write_sd_template_file(page_path)) {
-			FILE *mf = fopen(marker, "wb");
-			if (mf) {
-				fputs("ok\n", mf);
-				fclose(mf);
-			}
-		}
-	}
+static char *read_template_file(const char *file_path, size_t min_size, size_t max_size) {
+	if (!file_path || !file_path[0]) return NULL;
 	struct stat st;
-	if (stat(page_path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 || st.st_size > WT_SD_PAGE_MAX) {
+	if (stat(file_path, &st) != 0 || !S_ISREG(st.st_mode) ||
+		st.st_size <= 0 || (size_t)st.st_size < min_size || (size_t)st.st_size > max_size) {
 		return NULL;
 	}
-	FILE *f = fopen(page_path, "rb");
+	FILE *f = fopen(file_path, "rb");
 	if (!f) return NULL;
 	char *buf = malloc((size_t)st.st_size + 1);
 	if (!buf) {
@@ -168,6 +151,33 @@ static char *export_and_load_sd_page(const char *root) {
 	}
 	buf[got] = '\0';
 	return buf;
+}
+
+// Auto-export the customizable template to /WifiTransfer/index.html once per
+// version marker, and load it if present (falling back to the ROM template,
+// then the built-in compiled page).
+static char *export_and_load_sd_page(const char *root) {
+	const char *rom_path = SONIX_RESOURCE_DIR "/wifitransfer_web/index.html";
+	if (root && root[0]) {
+		char dir[PATH_MAX], page_path[PATH_MAX], marker[PATH_MAX];
+		if (snprintf(dir, sizeof(dir), "%s/WifiTransfer", root) < (int)sizeof(dir) &&
+			snprintf(page_path, sizeof(page_path), "%s/index.html", dir) < (int)sizeof(page_path) &&
+			snprintf(marker, sizeof(marker), "%s/.wifitransfer_web_v2", dir) < (int)sizeof(marker)) {
+			mkdir(dir, 0755);
+			if (access(marker, F_OK) != 0) {
+				if (write_sd_template_file(page_path)) {
+					FILE *mf = fopen(marker, "wb");
+					if (mf) {
+						fputs("ok\n", mf);
+						fclose(mf);
+					}
+				}
+			}
+			char *sd_buf = read_template_file(page_path, 512, WT_SD_PAGE_MAX);
+			if (sd_buf) return sd_buf;
+		}
+	}
+	return read_template_file(rom_path, 512, WT_SD_PAGE_MAX);
 }
 
 static void format_url(char out[WIFITRANSFER_URL_SIZE], const char *name, uint16_t port) {

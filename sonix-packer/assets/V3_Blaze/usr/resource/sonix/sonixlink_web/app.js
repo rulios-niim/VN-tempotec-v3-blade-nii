@@ -39,6 +39,11 @@
     fCrumb: $("folder-crumb"),
     fPath: $("folder-path"),
     btnFolderUp: $("btn-folder-up"),
+    uploadProg: $("upload-prog"),
+    uploadProgName: $("upload-prog-name"),
+    uploadProgPct: $("upload-prog-pct"),
+    uploadProgFill: $("upload-prog-fill"),
+    btnUploadCancel: $("btn-upload-cancel"),
     libFolders: $("lib-folders"),
     qList: $("queue-list"),
     hList: $("history-list"),
@@ -213,7 +218,8 @@
       qdir_music: "🎵 Nhạc", qdir_fonts: "🔤 Phông chữ", qdir_bg: "🖼 Ảnh nền", qdir_pets: "🐾 Thú cưng", qdir_ebook: "📚 Sách",
       flt_media: "Nhạc & Sách", flt_audio: "Chỉ âm thanh", flt_image: "Chỉ ảnh", flt_book: "Sách / Ebook",
       flt_font: "Phông chữ", flt_other: "Khác / Game", flt_all: "Tất cả",
-      file_search_ph: "Tìm nhanh trong thư mục...", btn_upload: "+ Tải lên", upload_hint: "Tải tệp lên thẻ nhớ (tối đa 8MB)",
+      file_search_ph: "Tìm nhanh trong thư mục...", btn_upload: "+ Tải lên", upload_hint: "Tải tệp lên thẻ nhớ (hỗ trợ tệp lớn không giới hạn)",
+      btn_cancel: "Hủy",
       btn_mkdir: "+ Thư mục", refresh: "Làm mới", btn_up: "← Lên",
       aud_dac_title: "DAC & Phần cứng (V3 Blaze)", aud_gain_lbl: "Mức khuếch đại (Gain)",
       aud_filter_lbl: "Bộ lọc số (Digital Filter)", aud_dsd_lbl: "Bù âm lượng DSD (DSD Gain)",
@@ -292,7 +298,8 @@
       qdir_music: "🎵 Music", qdir_fonts: "🔤 Fonts", qdir_bg: "🖼 Wallpapers", qdir_pets: "🐾 Pets", qdir_ebook: "📚 Books",
       flt_media: "Media & Books", flt_audio: "Audio only", flt_image: "Images only", flt_book: "Books / Ebook",
       flt_font: "Fonts", flt_other: "Other / Games", flt_all: "All files",
-      file_search_ph: "Search in folder...", btn_upload: "+ Upload", upload_hint: "Upload file to microSD (max 8MB)",
+      file_search_ph: "Search in folder...", btn_upload: "+ Upload", upload_hint: "Upload files to microSD (unlimited size, chunked)",
+      btn_cancel: "Cancel",
       btn_mkdir: "+ Folder", refresh: "Refresh", btn_up: "← Up",
       aud_dac_title: "DAC & Hardware (V3 Blaze)", aud_gain_lbl: "Gain level",
       aud_filter_lbl: "Digital Filter", aud_dsd_lbl: "DSD Gain Compensation",
@@ -1437,25 +1444,110 @@
       toast(`Tạo thất bại: ${err.message}`, false);
     }
   };
-  el.fileUpload.addEventListener("change", async () => {
-    const f = el.fileUpload.files && el.fileUpload.files[0];
-    if (!f) return;
-    if (f.size > 8 * 1024 * 1024) {
-      toast("File quá lớn (tối đa 8 MB trên SonixLink; file nhạc lớn hãy dùng Wi-Fi Transfer)", false);
-      el.fileUpload.value = "";
-      return;
+  let activeUploadCancel = null;
+
+  async function uploadFileChunked(baseUrl, file, onProgress, cancelState) {
+    const CHUNK_SIZE = 1024 * 1024;
+    const MAX_RETRIES = 3;
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    async function postOnce(url, body) {
+      let attempt = 0;
+      for (;;) {
+        if (cancelState && cancelState.cancelled) throw new Error(uiLang === "en" ? "Cancelled" : "Đã hủy");
+        try {
+          const r = await fetchAuthAware(url, { method: "POST", body });
+          const data = await r.json().catch(() => ({}));
+          if (r.ok && data.ok) return data;
+          if ((r.status === 408 || r.status === 500) && attempt < MAX_RETRIES && !(cancelState && cancelState.cancelled)) {
+            attempt++;
+            await sleep(500 * attempt);
+            continue;
+          }
+          const err = new Error(data.error || `HTTP ${r.status}`);
+          err.status = r.status;
+          throw err;
+        } catch (err) {
+          if (err && (err.status === 400 || err.status === 401 || err.status === 403 || err.status === 409)) throw err;
+          if (attempt < MAX_RETRIES && !(cancelState && cancelState.cancelled)) {
+            attempt++;
+            await sleep(500 * attempt);
+            continue;
+          }
+          throw err;
+        }
+      }
     }
-    toast(`Đang tải lên ${f.name}...`, true);
+
+    if (file.size <= CHUNK_SIZE) {
+      const data = await postOnce(baseUrl, file);
+      if (onProgress) onProgress(file.size, file.size);
+      return data;
+    }
+
+    const sep = baseUrl.includes("?") ? "&" : "?";
+    let offset = 0;
+    let lastData = null;
+    while (offset < file.size) {
+      if (cancelState && cancelState.cancelled) throw new Error(uiLang === "en" ? "Cancelled" : "Đã hủy");
+      const end = Math.min(offset + CHUNK_SIZE, file.size);
+      const isFinal = end >= file.size;
+      const url = `${baseUrl}${sep}offset=${offset}&final=${isFinal ? 1 : 0}`;
+      lastData = await postOnce(url, file.slice(offset, end));
+      offset = end;
+      if (onProgress) onProgress(offset, file.size);
+    }
+    return lastData || { ok: true, size: file.size };
+  }
+
+  if (el.btnUploadCancel) {
+    el.btnUploadCancel.onclick = () => {
+      if (activeUploadCancel) activeUploadCancel.cancelled = true;
+    };
+  }
+
+  el.fileUpload.addEventListener("change", async () => {
+    const files = el.fileUpload.files ? Array.from(el.fileUpload.files) : [];
+    if (!files.length) return;
+    const targetDir = curFolder || folderRoot;
+    const cancelState = { cancelled: false };
+    activeUploadCancel = cancelState;
+    if (el.uploadProg) el.uploadProg.classList.remove("hidden");
+    let okCount = 0;
     try {
-      const url = `/api/file/upload?dir=${encodeURIComponent(curFolder || folderRoot)}&name=${encodeURIComponent(f.name)}`;
-      const r = await fetchAuthAware(url, { method: "POST", body: f });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok || !data.ok) throw new Error(data.error || `HTTP ${r.status}`);
-      toast(`Đã tải lên ${f.name} (${fmtSize(data.size)})`, true);
+      for (let i = 0; i < files.length; i++) {
+        if (cancelState.cancelled) break;
+        const f = files[i];
+        const prefix = files.length > 1 ? `(${i + 1}/${files.length}) ` : "";
+        const showProg = (sent, total) => {
+          const pct = total > 0 ? Math.min(100, Math.round((sent / total) * 100)) : 100;
+          if (el.uploadProgName) el.uploadProgName.textContent = `${prefix}${f.name}`;
+          if (el.uploadProgPct) el.uploadProgPct.textContent = `${pct}% (${fmtSize(sent)} / ${fmtSize(total)})`;
+          if (el.uploadProgFill) el.uploadProgFill.style.width = `${pct}%`;
+        };
+        showProg(0, f.size);
+        const url = `/api/file/upload?dir=${encodeURIComponent(targetDir)}&name=${encodeURIComponent(f.name)}`;
+        const data = await uploadFileChunked(url, f, showProg, cancelState);
+        okCount++;
+        toast(`Đã tải lên ${f.name} (${fmtSize(data.size || f.size)})`, true);
+      }
+      if (cancelState.cancelled) {
+        toast(uiLang === "en" ? "Upload cancelled" : "Đã hủy tải lên", false);
+      } else if (okCount > 1) {
+        toast(uiLang === "en" ? `Uploaded ${okCount} files!` : `Đã tải lên ${okCount} tệp!`, true);
+      }
       loadFolder(curFolder);
     } catch (err) {
-      toast(`Upload lỗi: ${err.message}`, false);
+      if (cancelState.cancelled) {
+        toast(uiLang === "en" ? "Upload cancelled" : "Đã hủy tải lên", false);
+      } else {
+        toast(`Upload lỗi: ${err.message}`, false);
+      }
+      if (okCount > 0) loadFolder(curFolder);
     } finally {
+      activeUploadCancel = null;
+      if (el.uploadProg) el.uploadProg.classList.add("hidden");
+      if (el.uploadProgFill) el.uploadProgFill.style.width = "0%";
       el.fileUpload.value = "";
     }
   });
@@ -1905,20 +1997,16 @@
     el.fontUploadInp.addEventListener("change", async () => {
       const f = el.fontUploadInp.files && el.fontUploadInp.files[0];
       if (!f) return;
-      if (f.size > 8 * 1024 * 1024) {
-        showPanelMsg(el.fontMsg, "File phông quá lớn (tối đa 8 MB).", false);
-        el.fontUploadInp.value = "";
-        return;
-      }
       const apply = el.fontApplyNow && el.fontApplyNow.checked ? "1" : "0";
-      showPanelMsg(el.fontMsg, `Đang tải lên "${f.name}"...`, true);
+      showPanelMsg(el.fontMsg, `Đang tải lên "${f.name}" (0%)...`, true);
       try {
         const url = `/api/fonts/upload?name=${encodeURIComponent(f.name)}&apply=${apply}`;
-        const r = await fetchAuthAware(url, { method: "POST", body: f });
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok || !data.ok) throw new Error(data.error || `HTTP ${r.status}`);
+        const data = await uploadFileChunked(url, f, (sent, total) => {
+          const pct = total > 0 ? Math.min(100, Math.round((sent / total) * 100)) : 100;
+          showPanelMsg(el.fontMsg, `Đang tải lên "${f.name}" (${pct}% — ${fmtSize(sent)} / ${fmtSize(total)})...`, true);
+        });
         if (apply === "1" && data.id) loadActiveFont(data.id, true);
-        showPanelMsg(el.fontMsg, `Đã tải lên "${f.name}" (${fmtSize(data.size)})${apply === "1" ? " và áp dụng ngay!" : "!"}`, true);
+        showPanelMsg(el.fontMsg, `Đã tải lên "${f.name}" (${fmtSize(data.size || f.size)})${apply === "1" ? " và áp dụng ngay!" : "!"}`, true);
         await loadFonts();
       } catch (err) {
         showPanelMsg(el.fontMsg, `Lỗi tải phông: ${err.message}`, false);
@@ -2005,19 +2093,15 @@
     el.wpUploadInp.addEventListener("change", async () => {
       const f = el.wpUploadInp.files && el.wpUploadInp.files[0];
       if (!f) return;
-      if (f.size > 8 * 1024 * 1024) {
-        showPanelMsg(el.wpMsg, "Ảnh nền quá lớn (tối đa 8 MB).", false);
-        el.wpUploadInp.value = "";
-        return;
-      }
       const apply = el.wpApplyNow && el.wpApplyNow.checked ? "1" : "0";
-      showPanelMsg(el.wpMsg, `Đang tải ảnh nền "${f.name}"...`, true);
+      showPanelMsg(el.wpMsg, `Đang tải ảnh nền "${f.name}" (0%)...`, true);
       try {
         const url = `/api/wallpapers/upload?name=${encodeURIComponent(f.name)}&apply=${apply}`;
-        const r = await fetchAuthAware(url, { method: "POST", body: f });
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok || !data.ok) throw new Error(data.error || `HTTP ${r.status}`);
-        showPanelMsg(el.wpMsg, `Đã tải ảnh nền "${f.name}" (${fmtSize(data.size)})${apply === "1" ? " và áp dụng ngay!" : "!"}`, true);
+        const data = await uploadFileChunked(url, f, (sent, total) => {
+          const pct = total > 0 ? Math.min(100, Math.round((sent / total) * 100)) : 100;
+          showPanelMsg(el.wpMsg, `Đang tải ảnh nền "${f.name}" (${pct}% — ${fmtSize(sent)} / ${fmtSize(total)})...`, true);
+        });
+        showPanelMsg(el.wpMsg, `Đã tải ảnh nền "${f.name}" (${fmtSize(data.size || f.size)})${apply === "1" ? " và áp dụng ngay!" : "!"}`, true);
         await loadWallpapers();
       } catch (err) {
         showPanelMsg(el.wpMsg, `Lỗi tải ảnh nền: ${err.message}`, false);

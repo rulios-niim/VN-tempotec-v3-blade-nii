@@ -359,6 +359,8 @@ void sonixlink_set_db_path(const char *path) {
 }
 
 static void export_web_ui_to_sd(const char *root);
+static void get_card_root_copy(char *out, size_t out_sz);
+static int theme_name_to_id(const char *name);
 
 static long bl_min = 1;
 static long bl_max = 255;
@@ -2632,7 +2634,7 @@ static void export_web_ui_to_sd_ex(const char *root, bool force, bool *wrote_ind
 	if (snprintf(dir, sizeof(dir), "%s/SonixLink", root) >= (int)sizeof(dir)) return;
 	mkdir(dir, 0755);
 	bool refresh = force;
-	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v12", dir) < (int)sizeof(marker)) {
+	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v13", dir) < (int)sizeof(marker)) {
 		if (access(marker, F_OK) != 0) refresh = true;
 	}
 	bool have_index = false;
@@ -3962,6 +3964,100 @@ static void route_file_rename(client_t *c, const char *query) {
 	reply_json(c, &b);
 }
 
+static int write_chunked_upload(client_t *c, const char *query, const char *dst, const char *part,
+								bool *out_final, long long *out_size, const char **out_err) {
+	char off_s[32] = "";
+	char fin_s[8] = "";
+	bool chunked = query_value(query, "offset", off_s, sizeof(off_s)) && off_s[0] != '\0';
+	long long offset = 0;
+	bool is_final = true;
+
+	if (chunked) {
+		char *end = NULL;
+		errno = 0;
+		offset = strtoll(off_s, &end, 10);
+		if (errno != 0 || !end || *end != '\0' || offset < 0) {
+			buf_free(&c->body);
+			*out_err = "invalid_offset";
+			return 400;
+		}
+		if (query_value(query, "final", fin_s, sizeof(fin_s))) {
+			is_final = (strcmp(fin_s, "1") == 0);
+		} else {
+			is_final = false;
+		}
+	}
+
+	FILE *f = NULL;
+	if (!chunked || offset == 0) {
+		f = fopen(part, "wb");
+		if (!f) {
+			buf_free(&c->body);
+			*out_err = "open_failed";
+			return 403;
+		}
+	} else {
+		struct stat st;
+		if (stat(part, &st) != 0 || !S_ISREG(st.st_mode) || (long long)st.st_size < offset) {
+			buf_free(&c->body);
+			*out_err = "chunk_offset_mismatch";
+			return 409;
+		}
+		f = fopen(part, "r+b");
+		if (!f) {
+			buf_free(&c->body);
+			*out_err = "open_failed";
+			return 403;
+		}
+		if (fseeko(f, (off_t)offset, SEEK_SET) != 0) {
+			fclose(f);
+			buf_free(&c->body);
+			*out_err = "seek_failed";
+			return 500;
+		}
+	}
+
+	bool ok = true;
+	size_t chunk_len = c->body.len;
+	if (c->body.data && chunk_len > 0) {
+		ok = (fwrite(c->body.data, 1, chunk_len, f) == chunk_len);
+	}
+	if (ok && fflush(f) != 0) ok = false;
+	if (ok && is_final) {
+		fsync(fileno(f));
+	}
+	if (fclose(f) != 0) ok = false;
+	buf_free(&c->body);
+
+	if (!ok) {
+		if (!chunked || offset == 0) remove(part);
+		*out_err = "write_failed";
+		return 500;
+	}
+	if (is_final) {
+		if (rename(part, dst) != 0) {
+			unlink(dst);
+			if (rename(part, dst) != 0) {
+				remove(part);
+				*out_err = "write_failed";
+				return 500;
+			}
+		}
+	}
+	*out_final = is_final;
+	*out_size = offset + (long long)chunk_len;
+	return 200;
+}
+
+static const char *http_status_line(int code) {
+	switch (code) {
+	case 400: return "400 Bad Request";
+	case 403: return "403 Forbidden";
+	case 409: return "409 Conflict";
+	default:  return "500 Internal Server Error";
+	}
+}
+
 static void route_file_upload(client_t *c, const char *query) {
 	char root[sizeof(card_root)];
 	get_card_root_copy(root, sizeof(root));
@@ -3994,30 +4090,25 @@ static void route_file_upload(client_t *c, const char *query) {
 		reply_json_status(c, "400 Bad Request", &b);
 		return;
 	}
-	FILE *f = fopen(part, "wb");
-	if (!f) {
+	bool is_final = true;
+	long long total = 0;
+	const char *err = "write_failed";
+	int code = write_chunked_upload(c, query, dst, part, &is_final, &total, &err);
+	if (code != 200) {
 		buf_str(&b, "{\"ok\":false,\"error\":");
-		buf_json_string(&b, strerror(errno));
+		buf_json_string(&b, err);
 		buf_str(&b, "}");
-		reply_json_status(c, "403 Forbidden", &b);
+		reply_json_status(c, http_status_line(code), &b);
 		return;
 	}
-	bool ok = true;
-	if (c->body.data && c->body.len > 0) {
-		ok = (fwrite(c->body.data, 1, c->body.len, f) == c->body.len);
-	}
-	if (fclose(f) != 0) ok = false;
-	if (!ok || rename(part, dst) != 0) {
-		remove(part);
-		buf_str(&b, "{\"ok\":false,\"error\":\"write_failed\"}");
-		reply_json_status(c, "500 Internal Server Error", &b);
+	if (!is_final) {
+		buf_fmt(&b, "{\"ok\":true,\"offset\":%lld,\"final\":false}", total);
+		reply_json(c, &b);
 		return;
 	}
-	size_t written = c->body.len;
-	buf_free(&c->body);
 	buf_str(&b, "{\"ok\":true,");
 	buf_json_field(&b, "path", dst, true);
-	buf_fmt(&b, "\"size\":%zu}", written);
+	buf_fmt(&b, "\"size\":%lld,\"final\":true}", total);
 	reply_json(c, &b);
 }
 
@@ -4118,25 +4209,22 @@ static void route_fonts_upload(client_t *c, const char *query) {
 		reply_json_status(c, "400 Bad Request", &b);
 		return;
 	}
-	FILE *f = fopen(part, "wb");
-	if (!f) {
-		buf_str(&b, "{\"ok\":false,\"error\":\"open_failed\"}");
-		reply_json_status(c, "403 Forbidden", &b);
+	bool is_final = true;
+	long long total = 0;
+	const char *err = "write_failed";
+	int code = write_chunked_upload(c, query, dst, part, &is_final, &total, &err);
+	if (code != 200) {
+		buf_str(&b, "{\"ok\":false,\"error\":");
+		buf_json_string(&b, err);
+		buf_str(&b, "}");
+		reply_json_status(c, http_status_line(code), &b);
 		return;
 	}
-	bool ok = true;
-	if (c->body.data && c->body.len > 0) {
-		ok = (fwrite(c->body.data, 1, c->body.len, f) == c->body.len);
-	}
-	if (fclose(f) != 0) ok = false;
-	if (!ok || rename(part, dst) != 0) {
-		remove(part);
-		buf_str(&b, "{\"ok\":false,\"error\":\"write_failed\"}");
-		reply_json_status(c, "500 Internal Server Error", &b);
+	if (!is_final) {
+		buf_fmt(&b, "{\"ok\":true,\"offset\":%lld,\"final\":false}", total);
+		reply_json(c, &b);
 		return;
 	}
-	size_t written = c->body.len;
-	buf_free(&c->body);
 	char id[300];
 	snprintf(id, sizeof(id), "card:%s", name);
 	if (apply_now) {
@@ -4144,7 +4232,7 @@ static void route_fonts_upload(client_t *c, const char *query) {
 	}
 	buf_str(&b, "{\"ok\":true,");
 	buf_json_field(&b, "id", id, true);
-	buf_fmt(&b, "\"size\":%zu}", written);
+	buf_fmt(&b, "\"size\":%lld,\"final\":true}", total);
 	reply_json(c, &b);
 }
 
@@ -4232,25 +4320,22 @@ static void route_wallpapers_upload(client_t *c, const char *query) {
 		reply_json_status(c, "400 Bad Request", &b);
 		return;
 	}
-	FILE *f = fopen(part, "wb");
-	if (!f) {
-		buf_str(&b, "{\"ok\":false,\"error\":\"open_failed\"}");
-		reply_json_status(c, "403 Forbidden", &b);
+	bool is_final = true;
+	long long total = 0;
+	const char *err = "write_failed";
+	int code = write_chunked_upload(c, query, dst, part, &is_final, &total, &err);
+	if (code != 200) {
+		buf_str(&b, "{\"ok\":false,\"error\":");
+		buf_json_string(&b, err);
+		buf_str(&b, "}");
+		reply_json_status(c, http_status_line(code), &b);
 		return;
 	}
-	bool ok = true;
-	if (c->body.data && c->body.len > 0) {
-		ok = (fwrite(c->body.data, 1, c->body.len, f) == c->body.len);
-	}
-	if (fclose(f) != 0) ok = false;
-	if (!ok || rename(part, dst) != 0) {
-		remove(part);
-		buf_str(&b, "{\"ok\":false,\"error\":\"write_failed\"}");
-		reply_json_status(c, "500 Internal Server Error", &b);
+	if (!is_final) {
+		buf_fmt(&b, "{\"ok\":true,\"offset\":%lld,\"final\":false}", total);
+		reply_json(c, &b);
 		return;
 	}
-	size_t written = c->body.len;
-	buf_free(&c->body);
 	char rel[300];
 	snprintf(rel, sizeof(rel), "bg/%s", name);
 	if (apply_now) {
@@ -4258,7 +4343,7 @@ static void route_wallpapers_upload(client_t *c, const char *query) {
 	}
 	buf_str(&b, "{\"ok\":true,");
 	buf_json_field(&b, "path", rel, true);
-	buf_fmt(&b, "\"size\":%zu}", written);
+	buf_fmt(&b, "\"size\":%lld,\"final\":true}", total);
 	reply_json(c, &b);
 }
 
@@ -4955,7 +5040,7 @@ static long request_content_length(const char *request, size_t head_len) {
 
 static void read_client(client_t *c) {
 	if (c->body_want) {
-		char chunk[4096];
+		char chunk[16384];
 		ssize_t n = recv(c->fd, chunk, sizeof(chunk), 0);
 		if (n <= 0) {
 			if (n < 0 && (errno == EINTR || errno == EAGAIN)) {

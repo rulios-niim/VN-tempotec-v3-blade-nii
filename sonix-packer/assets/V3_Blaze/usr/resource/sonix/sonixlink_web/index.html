@@ -146,14 +146,22 @@
           </div>
           <div class="toolbar wrap">
             <input type="search" class="field" id="file-search" data-i18n-placeholder="file_search_ph" placeholder="Tìm nhanh trong thư mục...">
-            <label class="mini-btn accent-lite mut-ctrl" for="file-upload" data-i18n="btn_upload" data-i18n-title="upload_hint" title="Tải tệp lên thẻ nhớ (tối đa 8MB)">+ Tải lên</label>
-            <input type="file" id="file-upload" hidden>
+            <label class="mini-btn accent-lite mut-ctrl" for="file-upload" data-i18n="btn_upload" data-i18n-title="upload_hint" title="Tải tệp lên thẻ nhớ (hỗ trợ tệp lớn không giới hạn)">+ Tải lên</label>
+            <input type="file" id="file-upload" multiple hidden>
             <button class="mini-btn mut-ctrl" id="btn-mkdir" type="button" data-i18n="btn_mkdir">+ Thư mục</button>
             <button class="mini-btn" id="btn-file-refresh" type="button" data-i18n-title="refresh" title="Làm mới">↻</button>
           </div>
           <div class="crumb" id="folder-crumb">
             <button class="mini-btn hidden" id="btn-folder-up" type="button" data-i18n="btn_up">&larr; Lên</button>
             <span id="folder-path">/</span>
+          </div>
+          <div class="upload-prog hidden" id="upload-prog">
+            <div class="upload-prog-head">
+              <span class="upload-prog-name" id="upload-prog-name"></span>
+              <span class="upload-prog-pct" id="upload-prog-pct">0%</span>
+              <button class="mini-btn danger-lite" id="btn-upload-cancel" type="button" data-i18n="btn_cancel">Hủy</button>
+            </div>
+            <div class="upload-prog-bar"><span id="upload-prog-fill"></span></div>
           </div>
           <div class="list-wrap" id="lib-folders"></div>
         </div>

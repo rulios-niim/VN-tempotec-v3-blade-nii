@@ -191,6 +191,42 @@ body.dragging { outline: 3px solid var(--accent); outline-offset: -3px; }
 }
 .sort-select:focus { border-color: var(--accent); }
 
+.quick-dirs,
+.file-filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 8px;
+  scrollbar-width: none;
+}
+.quick-dirs::-webkit-scrollbar,
+.file-filters::-webkit-scrollbar { display: none; }
+.file-filters { margin-bottom: 10px; }
+.qdir-btn,
+.flt-pill {
+  appearance: none;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .12s, border-color .12s, color .12s;
+}
+.qdir-btn:hover,
+.flt-pill:hover { border-color: var(--accent); }
+.flt-pill { color: var(--text-dim); }
+.flt-pill.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
 /* --- buttons --- */
 .btn {
   appearance: none;
@@ -566,6 +602,25 @@ body.dragging { outline: 3px solid var(--accent); outline-offset: -3px; }
 
   <nav class="crumbs" id="crumbs"></nav>
 
+  <div class="quick-dirs" id="quick-dirs">
+    <button class="qdir-btn" type="button" data-qdir="Music" data-vi="🎵 Nhạc" data-en="🎵 Music">🎵 Nhạc</button>
+    <button class="qdir-btn" type="button" data-qdir="Games" data-vi="🎮 Games" data-en="🎮 Games">🎮 Games</button>
+    <button class="qdir-btn" type="button" data-qdir="Games/GBA" data-vi="🕹 GBA" data-en="🕹 GBA">🕹 GBA</button>
+    <button class="qdir-btn" type="button" data-qdir="Fonts" data-vi="🔤 Phông chữ" data-en="🔤 Fonts">🔤 Phông chữ</button>
+    <button class="qdir-btn" type="button" data-qdir="bg" data-vi="🖼 Ảnh nền" data-en="🖼 Wallpapers">🖼 Ảnh nền</button>
+    <button class="qdir-btn" type="button" data-qdir="Pets" data-vi="🐾 Thú cưng" data-en="🐾 Pets">🐾 Thú cưng</button>
+    <button class="qdir-btn" type="button" data-qdir="Ebook" data-vi="📚 Sách" data-en="📚 Ebook">📚 Sách</button>
+  </div>
+  <div class="file-filters" id="file-filters">
+    <button class="flt-pill active" type="button" data-filter="media" data-vi="Nhạc &amp; Sách" data-en="Media &amp; Books">Nhạc &amp; Sách</button>
+    <button class="flt-pill" type="button" data-filter="audio" data-vi="Chỉ âm thanh" data-en="Audio only">Chỉ âm thanh</button>
+    <button class="flt-pill" type="button" data-filter="image" data-vi="Chỉ ảnh" data-en="Images only">Chỉ ảnh</button>
+    <button class="flt-pill" type="button" data-filter="book" data-vi="Sách / Ebook" data-en="Books / Ebook">Sách / Ebook</button>
+    <button class="flt-pill" type="button" data-filter="font" data-vi="Phông chữ" data-en="Fonts">Phông chữ</button>
+    <button class="flt-pill" type="button" data-filter="other" data-vi="Khác / Game" data-en="Other / Games">Khác / Game</button>
+    <button class="flt-pill" type="button" data-filter="all" data-vi="Tất cả" data-en="All files">Tất cả</button>
+  </div>
+
   <div class="filterbar" id="filterbar">
     <div class="search-wrap">
       <input type="search" id="filter-input" placeholder="Tìm kiếm tệp / thư mục..." autocomplete="off" spellcheck="false" aria-label="Search">
@@ -674,6 +729,40 @@ var entries = [];
 var openMenu = null;
 var filterQuery = "";
 var sortMode = "name_asc";
+var activeFileFilter = "media";
+
+var IS_VI = (function () {
+  var b = document.querySelector(".masthead b");
+  var txt = b ? b.textContent : "";
+  if (/Truyền|tệp|chuyển/i.test(txt)) { return true; }
+  if (/^vi\b/i.test(navigator.language || "")) { return true; }
+  return false;
+})();
+
+function matchesCategory(entry, filter) {
+  if (entry.dir || filter === "all") { return true; }
+  var e = ext(entry.name);
+  if (filter === "audio") { return AUDIO.indexOf(e) >= 0; }
+  if (filter === "image") { return IMAGE.indexOf(e) >= 0; }
+  if (filter === "book")  { return EBOOK.indexOf(e) >= 0 || AUDIOBOOK.indexOf(e) >= 0; }
+  if (filter === "font")  { return FONT.indexOf(e) >= 0; }
+  if (filter === "media") { return AUDIO.indexOf(e) >= 0 || EBOOK.indexOf(e) >= 0 || AUDIOBOOK.indexOf(e) >= 0; }
+  if (filter === "other") {
+    return AUDIO.indexOf(e) < 0 && IMAGE.indexOf(e) < 0 &&
+           EBOOK.indexOf(e) < 0 && AUDIOBOOK.indexOf(e) < 0 && FONT.indexOf(e) < 0;
+  }
+  return true;
+}
+
+function setActiveFilterPill(filter) {
+  activeFileFilter = filter || "media";
+  var bar = $("file-filters");
+  if (!bar) { return; }
+  var btns = bar.querySelectorAll("[data-filter]");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle("active", btns[i].getAttribute("data-filter") === activeFileFilter);
+  }
+}
 
 function normText(s) {
   var t = String(s || "");
@@ -1108,11 +1197,13 @@ function draw() {
     : (path.replace(/\/$/, "").split("/").pop() || rootLabel());
 
   var q = normText(filterQuery.trim());
-  var visible = q
-    ? entries.filter(function (e) { return normText(e.name).indexOf(q) >= 0; })
-    : entries;
+  var visible = entries.filter(function (e) {
+    if (!matchesCategory(e, activeFileFilter)) { return false; }
+    if (q && normText(e.name).indexOf(q) < 0) { return false; }
+    return true;
+  });
 
-  if (q) {
+  if (q || activeFileFilter !== "all") {
     $("count").textContent = visible.length + " / " + entries.length;
   } else {
     var dirs = entries.filter(function (e) { return e.dir; }).length;
@@ -1136,7 +1227,9 @@ function draw() {
   }
 
   if (!visible.length) {
-    list.innerHTML = '<div class="empty">Không tìm thấy tệp hoặc thư mục phù hợp.</div>';
+    list.innerHTML = '<div class="empty">' + (IS_VI
+      ? 'Không có mục phù hợp bộ lọc hiện tại. Thử chọn "Tất cả".'
+      : 'No items match the current filter. Try "All files".') + '</div>';
     return;
   }
 
@@ -1320,11 +1413,19 @@ function askOverwrite(fileName, hasMore) {
 
 function getDirEntries(dir) {
   if (dirCache[dir]) { return Promise.resolve(dirCache[dir]); }
-  return fetch(endpoint("list", { path: dir, hidden: "1" }))
+  return fetch(endpoint("list", { path: dir, hidden: "1" }), { cache: "no-store" })
     .then(checkResponse)
     .then(function (res) { return res.json(); })
     .then(function (data) {
-      var list = (data && data.entries) || [];
+      var raw = Array.isArray(data) ? data : ((data && data.entries) || []);
+      var list = raw.map(function (f) {
+        return {
+          name: f.name,
+          path: f.path,
+          dir: f.size === undefined || f.size === null,
+          size: f.size
+        };
+      });
       dirCache[dir] = list;
       return list;
     });
@@ -1457,30 +1558,73 @@ function pump() {
         finish(false);
         return;
       }
-      var params = { path: destDir + job.file.name };
-      if (decision.overwrite) { params.overwrite = "1"; }
-      xhr = new XMLHttpRequest();
-      xhr.open("PUT", endpoint("upload", params));
-      xhr.setRequestHeader("X-Sonix-Transfer", "1");
-      xhr.upload.onprogress = function (e) {
-        if (!e.lengthComputable || !e.total) { return; }
-        var pct = Math.min(99, Math.round(e.loaded / e.total * 100));
-        card.querySelector(".bar > span").style.width = pct + "%";
-        card.querySelector(".pct").textContent = pct + "%";
+      var CHUNK_SIZE = 2 * 1024 * 1024;
+      var MAX_CHUNK_RETRIES = 3;
+      var total = job.file.size;
+      var barEl = card.querySelector(".bar > span");
+      var pctEl = card.querySelector(".pct");
+      var setPct = function (loadedBytes) {
+        var pct = total > 0 ? Math.min(99, Math.round(loadedBytes / total * 100)) : 99;
+        barEl.style.width = pct + "%";
+        pctEl.textContent = pct + "%";
       };
-      xhr.onload = function () {
-        if (xhr.status === 401) { showPair(); finish(false); }
-        else if (xhr.status === 201) {
-          if (dirCache[destDir]) {
-            var low = job.file.name.toLowerCase();
-            var found = dirCache[destDir].some(function (e) { return e.name && e.name.toLowerCase() === low; });
-            if (!found) { dirCache[destDir].push({ name: job.file.name, dir: false }); }
-          }
-          finish(true);
+      var sendChunk = function (params, bodyBlob, baseOffset) {
+        return new Promise(function (resolve, reject) {
+          if (cancelled || $("files-shell").hidden) { reject({ aborted: true }); return; }
+          var req = new XMLHttpRequest();
+          xhr = req;
+          req.open("PUT", endpoint("upload", params));
+          req.setRequestHeader("X-Sonix-Transfer", "1");
+          req.upload.onprogress = function (e) {
+            if (e.lengthComputable) { setPct(baseOffset + e.loaded); }
+          };
+          req.onload = function () {
+            if (xhr === req) { xhr = null; }
+            resolve({ status: req.status });
+          };
+          req.onerror = function () {
+            if (xhr === req) { xhr = null; }
+            reject({ network: true });
+          };
+          req.onabort = function () {
+            if (xhr === req) { xhr = null; }
+            reject({ aborted: true });
+          };
+          req.send(bodyBlob);
+        });
+      };
+      var waitRetry = function (ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, ms); });
+      };
+      var sendWithRetry = function (params, bodyBlob, baseOffset, maxRetries) {
+        var attempt = 0;
+        var run = function () {
+          return sendChunk(params, bodyBlob, baseOffset).then(function (res) {
+            if ((res.status === 408 || res.status === 500) && attempt < maxRetries && !cancelled) {
+              attempt++;
+              return waitRetry(600 * attempt).then(run);
+            }
+            return res;
+          }, function (err) {
+            if (err && err.aborted) { throw err; }
+            if (attempt < maxRetries && !cancelled && !$("files-shell").hidden) {
+              attempt++;
+              return waitRetry(600 * attempt).then(run);
+            }
+            throw err;
+          });
+        };
+        return run();
+      };
+      var markUploaded = function () {
+        if (dirCache[destDir]) {
+          var low = job.file.name.toLowerCase();
+          var found = dirCache[destDir].some(function (e) { return e.name && e.name.toLowerCase() === low; });
+          if (!found) { dirCache[destDir].push({ name: job.file.name, dir: false }); }
         }
-        else { finish(false, statusMessage(xhr.status)); }
       };
-      xhr.onerror = function () {
+      var handleNetworkFail = function () {
+        if (cancelled || $("files-shell").hidden) { finish(false); return; }
         fetch(endpoint("list", { path: path, hidden: showHidden ? "1" : "0" }))
           .then(function (res) {
             if (res.status === 401) { showPair(); finish(false); }
@@ -1489,10 +1633,54 @@ function pump() {
           })
           .catch(function () { connectionLost(); finish(false); });
       };
-      xhr.onabort = function () { finish(false); };
-      // Raw File bytes: the player streams to microSD without buffering the
-      // album or parsing a multipart form. XHR still provides upload progress.
-      xhr.send(job.file);
+
+      if (total <= CHUNK_SIZE) {
+        var params = { path: destDir + job.file.name };
+        if (decision.overwrite) { params.overwrite = "1"; }
+        sendWithRetry(params, job.file, 0, 2).then(function (res) {
+          if (res.status === 401) { showPair(); finish(false); }
+          else if (res.status === 201) { markUploaded(); finish(true); }
+          else { finish(false, statusMessage(res.status)); }
+        }, function (err) {
+          if (err && err.aborted) { finish(false); }
+          else { handleNetworkFail(); }
+        });
+      } else {
+        var offset = 0;
+        var nextChunk = function () {
+          if (cancelled || $("files-shell").hidden) { finish(false); return; }
+          var end = Math.min(offset + CHUNK_SIZE, total);
+          var isFinal = end >= total;
+          var params = {
+            path: destDir + job.file.name,
+            offset: String(offset),
+            final: isFinal ? "1" : "0"
+          };
+          if (decision.overwrite) { params.overwrite = "1"; }
+          var slice = job.file.slice(offset, end);
+          sendWithRetry(params, slice, offset, MAX_CHUNK_RETRIES).then(function (res) {
+            if (cancelled || $("files-shell").hidden) { finish(false); return; }
+            if (res.status === 401) { showPair(); finish(false); return; }
+            var want = isFinal ? 201 : 200;
+            if (res.status !== want) {
+              finish(false, statusMessage(res.status));
+              return;
+            }
+            offset = end;
+            setPct(offset);
+            if (isFinal) {
+              markUploaded();
+              finish(true);
+            } else {
+              nextChunk();
+            }
+          }, function (err) {
+            if (err && err.aborted) { finish(false); }
+            else { handleNetworkFail(); }
+          });
+        };
+        nextChunk();
+      }
     })
     .catch(function (err) {
       if (err instanceof TypeError) { connectionLost(); }
@@ -1598,6 +1786,81 @@ document.addEventListener("drop", function (e) {
 var filterInputEl = $("filter-input");
 var filterClearEl = $("filter-clear");
 var sortSelectEl = $("sort-select");
+var quickDirsEl = $("quick-dirs");
+var fileFiltersEl = $("file-filters");
+
+if (filterInputEl && !IS_VI) {
+  filterInputEl.setAttribute("placeholder", "Search files / folders...");
+}
+if (sortSelectEl && !IS_VI) {
+  var opts = sortSelectEl.options;
+  if (opts[2]) { opts[2].text = "Newest"; }
+  if (opts[3]) { opts[3].text = "Size"; }
+}
+(function localizeFilterBars() {
+  var nodes = document.querySelectorAll("[data-vi][data-en]");
+  for (var i = 0; i < nodes.length; i++) {
+    nodes[i].textContent = IS_VI ? nodes[i].getAttribute("data-vi") : nodes[i].getAttribute("data-en");
+  }
+})();
+
+if (fileFiltersEl) {
+  var fBtns = fileFiltersEl.querySelectorAll("[data-filter]");
+  for (var fi = 0; fi < fBtns.length; fi++) {
+    (function (btn) {
+      btn.onclick = function () {
+        setActiveFilterPill(btn.getAttribute("data-filter"));
+        draw();
+      };
+    })(fBtns[fi]);
+  }
+}
+
+if (quickDirsEl) {
+  var qBtns = quickDirsEl.querySelectorAll("[data-qdir]");
+  for (var qi = 0; qi < qBtns.length; qi++) {
+    (function (btn) {
+      btn.onclick = function () {
+        var rel = btn.getAttribute("data-qdir") || "";
+        if (!rel) { return; }
+        if (rel === "Fonts") { setActiveFilterPill("font"); }
+        else if (rel === "bg" || rel === "Pets") { setActiveFilterPill("image"); }
+        else if (rel === "Ebook") { setActiveFilterPill("book"); }
+        else if (rel.indexOf("Games") === 0) { setActiveFilterPill("other"); }
+        else { setActiveFilterPill("media"); }
+        var target = normalise(CARD + rel + "/");
+        listing(target).then(function () {
+          load(target);
+        }, function (err) {
+          if (err && err.status === 404) {
+            var msg = IS_VI
+              ? 'Thư mục "/' + rel + '" chưa có trên thẻ nhớ. Tạo ngay?'
+              : 'Folder "/' + rel + '" does not exist yet. Create it now?';
+            if (!window.confirm(msg)) { return; }
+            var segs = rel.split("/").filter(Boolean);
+            var cur = CARD;
+            var chain = Promise.resolve();
+            segs.forEach(function (seg) {
+              cur = normalise(cur + seg + "/");
+              var mk = cur;
+              chain = chain.then(function () {
+                return post("create", { path: mk });
+              });
+            });
+            chain.then(function () {
+              toast(IS_VI ? 'Đã tạo thư mục /' + rel + '!' : 'Created folder /' + rel + '!', "ok");
+              load(target);
+            }, function (e2) {
+              toast((IS_VI ? 'Không thể tạo thư mục: ' : 'Failed to create folder: ') + (e2 ? e2.message : ""));
+            });
+          } else {
+            load(target);
+          }
+        });
+      };
+    })(qBtns[qi]);
+  }
+}
 
 if (filterInputEl) {
   filterInputEl.addEventListener("input", function () {

@@ -27,9 +27,9 @@
 #define HEADER_MAX 8192
 #define CARD_PATH_MAX 1024
 #define DEPTH_MAX 32
-#define BUFFER_SIZE (32 * 1024)
+#define BUFFER_SIZE (64 * 1024)
 #define HEADER_MS 5000
-#define IO_MS 15000
+#define IO_MS 45000
 #define IDLE_CLIENTS 8
 // The browser sends a folder one file at a time. Don't announce every file
 // while the next one is still coming in.
@@ -525,24 +525,58 @@ static int can_publish(int fd, const char *name, bool overwrite) {
 	return errno == ENOENT ? 0 : file_status(errno);
 }
 
-static int upload(transfer_http_t *s, int client, const request_t *r, int dir, const char *name, bool overwrite) {
-	int status = can_publish(dir, name, overwrite);
-	if (status) return status;
+static uint64_t fnv1a64(const char *s) {
+	uint64_t h = UINT64_C(14695981039346656037);
+	for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+		h ^= (uint64_t)(*p);
+		h *= UINT64_C(1099511628211);
+	}
+	return h;
+}
+
+static int upload(transfer_http_t *s, int client, const request_t *r, int dir, const char *name,
+				  bool overwrite, bool chunked, uint64_t offset, bool is_final) {
+	int status = 0;
+	if (!chunked || offset == 0) {
+		status = can_publish(dir, name, overwrite);
+		if (status) return status;
+	}
+	if (chunked && (offset > UINT32_MAX || r->length > UINT32_MAX - offset)) return 413;
 	struct statvfs fs;
 	if (fstatvfs(dir, &fs) == 0 && fs.f_frsize > 0 &&
 		(r->length + fs.f_frsize - 1) / fs.f_frsize > fs.f_bavail) return 507;
 
 	// The staging file is on the same filesystem so publication is a rename.
-	// Exclusive creation also avoids following a pre-existing link (or a part
-	// file left behind by a sudden power loss). The listing never shows parts.
+	// The listing never shows files prefixed with TEMP_PREFIX.
 	char temp[60];
 	int fd = -1;
-	for (unsigned i = 0; i < 32 && fd < 0; i++) {
-		snprintf(temp, sizeof(temp), TEMP_PREFIX "%lx-%x.part", (unsigned long)getpid(), ++s->serial);
-		fd = openat(dir, temp, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
-		if (fd < 0 && errno != EEXIST) return file_status(errno);
+	if (!chunked) {
+		for (unsigned i = 0; i < 32 && fd < 0; i++) {
+			snprintf(temp, sizeof(temp), TEMP_PREFIX "%lx-%x.part", (unsigned long)getpid(), ++s->serial);
+			fd = openat(dir, temp, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
+			if (fd < 0 && errno != EEXIST) return file_status(errno);
+		}
+		if (fd < 0) return 500;
+	} else {
+		snprintf(temp, sizeof(temp), TEMP_PREFIX "%016" PRIx64 ".part", fnv1a64(name));
+		if (offset == 0) {
+			fd = openat(dir, temp, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0644);
+			if (fd < 0) return file_status(errno);
+		} else {
+			fd = openat(dir, temp, O_WRONLY | O_NOFOLLOW | O_CLOEXEC);
+			if (fd < 0) return errno == ENOENT ? 409 : file_status(errno);
+			struct stat st;
+			if (fstat(fd, &st) < 0 || !S_ISREG(st.st_mode) || st.st_dev != s->device ||
+				(uint64_t)st.st_size < offset) {
+				close(fd);
+				return 409;
+			}
+			if (lseek(fd, (off_t)offset, SEEK_SET) < 0) {
+				close(fd);
+				return 500;
+			}
+		}
 	}
-	if (fd < 0) return 500;
 
 	const char go[] = "HTTP/1.1 100 Continue\r\n\r\n";
 	if (r->expect && !send_all(s, client, go, sizeof(go) - 1)) status = 400;
@@ -560,12 +594,26 @@ static int upload(transfer_http_t *s, int client, const request_t *r, int dir, c
 		else left -= (uint64_t)n;
 	}
 	if (!status && atomic_load(&s->stopping)) status = 400;
+	if (chunked && !is_final) {
+		if (close(fd) < 0 && !status) status = file_status(errno);
+		if (status) {
+			if (offset == 0) unlinkat(dir, temp, 0);
+			return status;
+		}
+		return 200;
+	}
 	if (!status && fsync(fd) < 0) status = file_status(errno);
 	if (close(fd) < 0 && !status) status = file_status(errno);
 	if (!status && atomic_load(&s->stopping)) status = 400;
 	if (!status) status = can_publish(dir, name, overwrite);
-	if (!status && renameat(dir, temp, dir, name) == 0) return 201;
-	if (!status) status = file_status(errno);
+	if (!status) {
+		if (renameat(dir, temp, dir, name) == 0) return 201;
+		if (overwrite && (errno == EEXIST || errno == EACCES)) {
+			unlinkat(dir, name, 0);
+			if (renameat(dir, temp, dir, name) == 0) return 201;
+		}
+		status = file_status(errno);
+	}
 	unlinkat(dir, temp, 0);
 	return status;
 }
@@ -666,10 +714,34 @@ static int dispatch(transfer_http_t *s, int client, request_t *r) {
 	int status;
 	if (downloading) status = download(s, client, dir, leaf, head);
 	else if (uploading) {
-		const char *ov_val;
-		size_t ov_len;
+		const char *ov_val, *off_val, *fin_val;
+		size_t ov_len, off_len, fin_len;
 		bool overwrite = query_field(r->query, "overwrite", &ov_val, &ov_len) && ov_len == 1 && *ov_val == '1';
-		status = upload(s, client, r, dir, leaf, overwrite);
+		bool chunked = false;
+		uint64_t offset = 0;
+		if (query_field(r->query, "offset", &off_val, &off_len)) {
+			char off_buf[32];
+			if (off_len == 0 || off_len >= sizeof(off_buf)) {
+				close(dir);
+				return 400;
+			}
+			memcpy(off_buf, off_val, off_len);
+			off_buf[off_len] = '\0';
+			if (!decimal(off_buf, &offset)) {
+				close(dir);
+				return 400;
+			}
+			chunked = true;
+		}
+		bool is_final = !chunked;
+		if (query_field(r->query, "final", &fin_val, &fin_len)) {
+			if (fin_len != 1 || (*fin_val != '0' && *fin_val != '1')) {
+				close(dir);
+				return 400;
+			}
+			is_final = (*fin_val == '1');
+		}
+		status = upload(s, client, r, dir, leaf, overwrite, chunked, offset, is_final);
 		if (status == 201) {
 			// Publication, not a browser progress reading, is what counts.
 			unsigned due = (uint32_t)now_ms() + UPLOAD_QUIET_MS;
@@ -698,7 +770,7 @@ static void serve(transfer_http_t *s, int client) {
 		// coming in. Closing immediately with unread data can reset it.
 		shutdown(client, SHUT_WR);
 		char discard[2048];
-		int64_t until = now_ms() + 150;
+		int64_t until = now_ms() + 1500;
 		while (receive(s, client, discard, sizeof(discard), until) > 0) {}
 	}
 }
