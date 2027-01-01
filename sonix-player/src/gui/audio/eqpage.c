@@ -896,7 +896,53 @@ void eqpage_init(gui_config_t *cfg) {
 
 	settingsrow_toggle(container, "on", &eq.enable_sw, enable_cb);
 	settingsrow_toggle(container, "output_eq_enable", &eq.autoeq_sw, autoeq_toggle_cb);
-	eq.autoeq_row = settingsrow_add(container, "musicsettings_output_eq", &eq.autoeq_val, open_autoeq_cb, NULL);
+	eq.autoeq_row = lv_btn_create(container);
+	lv_obj_set_width(eq.autoeq_row, lv_pct(100));
+	lv_obj_set_height(eq.autoeq_row, LV_SIZE_CONTENT);
+	lv_obj_set_style_min_height(eq.autoeq_row, eq.compact ? 56 : 72, 0);
+	lv_obj_add_style(eq.autoeq_row, &theme_style_card, 0);
+	lv_obj_add_style(eq.autoeq_row, &theme_style_card_pressed, LV_STATE_PRESSED);
+	lv_obj_set_style_radius(eq.autoeq_row, 12, 0);
+	lv_obj_set_style_border_width(eq.autoeq_row, 0, 0);
+	lv_obj_set_style_shadow_width(eq.autoeq_row, 0, 0);
+	lv_obj_set_style_pad_hor(eq.autoeq_row, eq.compact ? 14 : 20, 0);
+	lv_obj_set_style_pad_ver(eq.autoeq_row, eq.compact ? 10 : 12, 0);
+	lv_obj_set_style_pad_column(eq.autoeq_row, 10, 0);
+	lv_obj_set_flex_flow(eq.autoeq_row, LV_FLEX_FLOW_ROW);
+	lv_obj_set_flex_align(eq.autoeq_row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_set_scrollable(eq.autoeq_row, false);
+	lv_obj_add_event_cb(eq.autoeq_row, open_autoeq_cb, LV_EVENT_CLICKED, NULL);
+	{
+		lv_obj_t *col = lv_obj_create(eq.autoeq_row);
+		lv_obj_remove_style_all(col);
+		lv_obj_set_flex_grow(col, 1);
+		lv_obj_set_height(col, LV_SIZE_CONTENT);
+		lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
+		lv_obj_set_style_pad_row(col, 2, 0);
+		lv_obj_set_clickable(col, false);
+
+		lv_obj_t *title = lv_label_create(col);
+		lv_label_set_text(title, tr("musicsettings_output_eq"));
+		lv_obj_set_width(title, lv_pct(100));
+		lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
+		lv_obj_add_style(title, &theme_style_text, 0);
+		lv_obj_set_style_text_font(title, eq.compact ? &font_ui_18 : &font_ui_22, 0);
+		lv_obj_set_clickable(title, false);
+
+		eq.autoeq_val = lv_label_create(col);
+		lv_label_set_text(eq.autoeq_val, "");
+		lv_obj_set_width(eq.autoeq_val, lv_pct(100));
+		lv_label_set_long_mode(eq.autoeq_val, LV_LABEL_LONG_DOT);
+		lv_obj_set_style_text_font(eq.autoeq_val, eq.compact ? &font_ui_14 : &font_ui_16, 0);
+		lv_obj_set_style_text_color(eq.autoeq_val, theme()->text_secondary, 0);
+		lv_obj_set_clickable(eq.autoeq_val, false);
+
+		lv_obj_t *chev = lv_image_create(eq.autoeq_row);
+		lv_image_set_src(chev, &icon_chevron_right);
+		lv_obj_add_style(chev, &theme_style_icon, 0);
+		lv_obj_set_style_image_opa(chev, LV_OPA_60, 0);
+		lv_obj_set_clickable(chev, false);
+	}
 
 	eq.autoeq_lock_banner = lv_obj_create(container);
 	lv_obj_set_width(eq.autoeq_lock_banner, lv_pct(100));

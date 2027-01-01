@@ -392,7 +392,7 @@ static void show_chooser(void) {
 	}
 	if (ver_label) {
 		const char *ver = ota_installed_version();
-		lv_label_set_text(ver_label, (ver && ver[0]) ? ver : "V3 Blade Nii 2.6.0");
+		lv_label_set_text(ver_label, (ver && ver[0]) ? ver : "V3 Blade Nii 2.6.1");
 	}
 	if (chooser_ota_lbl) {
 		lv_label_set_text(chooser_ota_lbl, t_or("system_update_ota", "OTA Update (V3 Blade Nii)"));

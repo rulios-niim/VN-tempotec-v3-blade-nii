@@ -38,6 +38,15 @@ void axpcharge_set_charging_enabled(bool enabled);
 // -1 if unavailable. This is a register setting, not current into the cell.
 int axpcharge_current_setting_ma(void);
 
+// Reads device temperature in degrees Celsius from sysfs thermal/battery nodes
+// or the AXP2101 internal die-temperature ADC (REG 0x3C/0x3D). Returns -1 if
+// unavailable or out of plausible range.
+int axpcharge_read_temp_c(void);
+
+// Thermal protection override: caps charging current at 500 mA (REG62h)
+// without altering the user's saved switch in device_config.ini.
+void axpcharge_set_thermal_current_limit(bool throttle_500ma);
+
 // Re-asserts the switches, at most every few seconds. Called from the power
 // tick.
 void axpcharge_tick(void);

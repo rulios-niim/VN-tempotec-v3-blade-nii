@@ -614,7 +614,8 @@ void btaudio_init(gui_config_t *cfg) {
 
 	// This one is never paused: the output can change while the user is on the
 	// player, which is exactly when they would like to keep hearing the music.
-	lv_timer_create(routing_watch_cb, ROUTING_WATCH_MS, NULL);
+	lv_timer_t *rt = lv_timer_create(routing_watch_cb, ROUTING_WATCH_MS, NULL);
+	power_slow_in_standby(rt, 2500);
 
 	lv_obj_add_event_cb(btaudio_screen, screen_loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
 	lv_obj_add_event_cb(btaudio_screen, screen_unloaded_cb, LV_EVENT_SCREEN_UNLOADED, NULL);

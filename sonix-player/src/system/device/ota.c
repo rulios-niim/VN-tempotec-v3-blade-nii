@@ -296,13 +296,14 @@ static ota_result_t do_check(void) {
 	}
 
 	char url[256];
-	snprintf(url, sizeof(url), "https://api.github.com/repos/%s/releases?per_page=20", repo);
+	snprintf(url, sizeof(url), "https://api.github.com/repos/%s/releases?per_page=5", repo);
 	printf("ota: checking %s, installed '%s', file %s.upt\n", url, ota_installed_version(), stem);
 
 	char *body = NULL;
 	size_t body_len = 0;
 	int status = 0;
-	if (!http_get_ex(url, API_HEADERS, false, &body, &body_len, LIST_LIMIT, LIST_TIMEOUT_SECS, &status)) {
+	http_req_t req = {.extra_headers = API_HEADERS, .accept_gzip = true};
+	if (!http_request(url, &req, &body, &body_len, LIST_LIMIT, LIST_TIMEOUT_SECS, &status)) {
 		const char *why = http_last_error();
 		printf("ota: release list not fetched (status %d%s%s)\n", status, why ? ", " : "", why ? why : "");
 		return OTA_CHECK_FAILED;

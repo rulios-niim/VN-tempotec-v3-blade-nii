@@ -116,6 +116,7 @@ static uint32_t auth_lockout_until_ms;
 static char peer_text[64];
 static char address_text[64];
 static uint32_t last_seen_ms;
+static uint32_t enabled_since_ms;
 
 static char db_path[600];
 static char thumbs_path[600];
@@ -333,11 +334,27 @@ void sonixlink_adopt_link(int fd) {
 	}
 }
 
+// Provided by src/system/device/power.c without pulling lvgl.h into src/system/.
+extern int power_get_temp_c(void);
+extern bool power_thermal_throttled(void);
+
 bool sonixlink_is_connected(void) {
 	pthread_mutex_lock(&lock);
 	bool recent = last_seen_ms != 0 && (uint32_t)(now_ms() - last_seen_ms) < PEER_ALIVE_MS;
 	pthread_mutex_unlock(&lock);
 	return recent;
+}
+
+uint32_t sonixlink_idle_ms(void) {
+	pthread_mutex_lock(&lock);
+	if (!enabled && !nii_enabled) {
+		pthread_mutex_unlock(&lock);
+		return 0;
+	}
+	uint32_t ref = last_seen_ms ? last_seen_ms : enabled_since_ms;
+	uint32_t idle = ref ? (uint32_t)(now_ms() - ref) : 0;
+	pthread_mutex_unlock(&lock);
+	return idle;
 }
 
 void sonixlink_peer(char *out, size_t out_size) {
@@ -491,6 +508,11 @@ void niihub_set_enabled(bool on) {
 	pthread_mutex_lock(&lock);
 	bool was = nii_enabled;
 	nii_enabled = on;
+	if (on && !was) {
+		enabled_since_ms = now_ms();
+	} else if (!on && !enabled) {
+		enabled_since_ms = 0;
+	}
 	auth_fail_count = 0;
 	auth_lockout_until_ms = 0;
 	if (on && allow_control && (!was || auth_code[0] == '\0')) {
@@ -520,7 +542,13 @@ void sonixlink_set_enabled(bool on) {
 	return;
 #endif
 	pthread_mutex_lock(&lock);
+	bool was = enabled;
 	enabled = on;
+	if (on && !was) {
+		enabled_since_ms = now_ms();
+	} else if (!on && !nii_enabled) {
+		enabled_since_ms = 0;
+	}
 	pthread_mutex_unlock(&lock);
 	config_set_int("wireless", "sonixlink", on ? 1 : 0);
 	config_save();
@@ -1060,10 +1088,10 @@ static void route_info(client_t *c) {
 	const char *model_name = sysinfo_device_name();
 	buf_json_field(&j, "model", (model_name && model_name[0]) ? model_name : "TempoTec V3 Blaze", true);
 	const char *os_ver = sysinfo_os_version();
-	buf_json_field(&j, "firmware", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.6.0", true);
-	buf_json_field(&j, "os_version", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.6.0", true);
+	buf_json_field(&j, "firmware", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.6.1", true);
+	buf_json_field(&j, "os_version", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.6.1", true);
 	const char *build_ver = sysinfo_build_version();
-	buf_json_field(&j, "build_version", (build_ver && build_ver[0]) ? build_ver : "2.6.0", true);
+	buf_json_field(&j, "build_version", (build_ver && build_ver[0]) ? build_ver : "2.6.1", true);
 	buf_json_field(&j, "serial", sysinfo_serial_number(), true);
 	const char *cur_lang = lang_current();
 	buf_json_field(&j, "language", (cur_lang && cur_lang[0]) ? cur_lang : "English", true);
@@ -3604,6 +3632,8 @@ static void route_settings_get(client_t *c) {
 	buf_fmt(&b, "\"log_auto_daily\":%s,", logging_auto_daily() ? "true" : "false");
 	buf_fmt(&b, "\"log_retention_days\":%d,", logging_retention_days());
 	buf_fmt(&b, "\"operating_mode\":%d,", (int)opmode_get());
+	buf_fmt(&b, "\"temp_c\":%d,", power_get_temp_c());
+	buf_fmt(&b, "\"thermal_throttled\":%s,", power_thermal_throttled() ? "true" : "false");
 	buf_json_field(&b, "log_path", logging_path() ? logging_path() : "", true);
 	buf_fmt(&b, "\"sd_writable\":%s,", sd_is_writable(root) ? "true" : "false");
 	buf_fmt(&b, "\"ram_total_kb\":%ld,", ram_total);
@@ -5969,6 +5999,7 @@ void sonixlink_init(void) {
 	pthread_mutex_lock(&lock);
 	enabled = config_get_int("wireless", "sonixlink", 0) != 0;
 	nii_enabled = config_get_int("wireless", "nii_hub", 0) != 0;
+	enabled_since_ms = (enabled || nii_enabled) ? now_ms() : 0;
 	allow_control = config_get_int("wireless", "sonixlink_allow_control", 0) != 0;
 	auth_fail_count = 0;
 	auth_lockout_until_ms = 0;

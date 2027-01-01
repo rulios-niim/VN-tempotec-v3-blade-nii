@@ -14,6 +14,7 @@
 
 #include "src/system/core/config.h"
 #include "src/system/core/json.h"
+#include "src/system/device/opmode.h"
 #include "src/system/net/http.h"
 
 // A system clock reading earlier than this cannot be right: it means nothing
@@ -58,11 +59,13 @@ static const char *const RTC_DEVICES[] = {"/dev/rtc0", "/dev/rtc", "/dev/misc/rt
 #define NTPDATE_BIN "/usr/bin/ntpdate"
 #define NTP_SERVERS "0.pool.ntp.org time.windows.com"
 
-// A successful sync only needs a half-hour refresh. Failed attempts are
+// A successful sync only needs an hourly refresh. Failed attempts are
 // retried sooner while Wi-Fi remains connected, so one transient DNS/route
 // startup failure does not leave the clock stale for the whole session.
-#define NTP_MIN_INTERVAL_SECONDS 1800
+#define NTP_MIN_INTERVAL_SECONDS 3600
 #define NTP_RETRY_INTERVAL_SECONDS 120
+#define TZ_BACKOFF_INITIAL_SECONDS 600
+#define TZ_BACKOFF_MAX_SECONDS 21600
 
 // ---------------------------------------------------------------------------
 // the timezone
@@ -303,6 +306,10 @@ static bool ntp_running;
 static bool ntp_attempted;
 static struct timespec ntp_last_attempt_mono;
 static atomic_bool network_sync_succeeded = ATOMIC_VAR_INIT(false);
+static bool tz_attempted;
+static struct timespec tz_last_attempt_mono;
+static int tz_backoff_secs = TZ_BACKOFF_INITIAL_SECONDS;
+static bool tz_force_requested;
 
 // The timezone endpoint returns an IANA name (for example Europe/Paris) and
 // the current UTC offset. Use the device's zoneinfo database when present so
@@ -443,22 +450,55 @@ static void *ntp_worker(void *unused) {
 			printf("clock: ntpdate agreed with the network (no step needed)\n");
 		}
 
-		// The RTC is what carries this across the next power-off, and it is
-		// the thing most likely to have been wrong in the first place.
-		write_rtc(after);
+		// Only rewrite the RTC and UBIFS config when the clock actually moved
+		// (or on the very first sync), avoiding flash wear on no-op refreshes.
+		if (!clock_set_flag || stepped >= 2 || stepped <= -2) {
+			write_rtc(after);
+			clock_set_flag = true;
+			config_set_bool("clock", "configured", true);
+			config_save();
+		}
 		mark_reference(after);
-
-		clock_set_flag = true;
-		config_set_bool("clock", "configured", true);
-		config_save();
 	} else {
 		printf("clock: ntpdate did not answer (%d)\n", rc);
 	}
 
 	// NTP supplies UTC; a separate public-IP lookup supplies the local IANA
-	// time zone, including daylight-saving rules where zoneinfo is installed.
-	bool timezone_ok = network_timezone_sync();
-	atomic_store(&network_sync_succeeded, rc == 0 && after >= CLOCK_PLAUSIBLE_FROM && timezone_ok);
+	// time zone, with exponential backoff on HTTP 429/network errors so it never
+	// drives a retry storm or heats the Wi-Fi radio.
+	bool do_tz = false;
+	struct timespec now_mono;
+	if (clock_gettime(CLOCK_MONOTONIC, &now_mono) == 0) {
+		pthread_mutex_lock(&ntp_lock);
+		time_t tz_elapsed = now_mono.tv_sec - tz_last_attempt_mono.tv_sec;
+		if (now_mono.tv_nsec < tz_last_attempt_mono.tv_nsec) {
+			tz_elapsed--;
+		}
+		if (tz_force_requested || !tz_attempted || tz_elapsed >= tz_backoff_secs) {
+			do_tz = true;
+			tz_attempted = true;
+			tz_force_requested = false;
+			tz_last_attempt_mono = now_mono;
+		}
+		pthread_mutex_unlock(&ntp_lock);
+	}
+	if (do_tz && opmode_allows_wifi()) {
+		bool timezone_ok = network_timezone_sync();
+		pthread_mutex_lock(&ntp_lock);
+		if (timezone_ok) {
+			tz_backoff_secs = TZ_BACKOFF_MAX_SECONDS;
+		} else {
+			tz_backoff_secs = tz_backoff_secs * 3;
+			if (tz_backoff_secs > TZ_BACKOFF_MAX_SECONDS) {
+				tz_backoff_secs = TZ_BACKOFF_MAX_SECONDS;
+			}
+		}
+		pthread_mutex_unlock(&ntp_lock);
+	}
+
+	// Decouple NTP success from the optional timezone lookup: an HTTP 429 from
+	// ipapi.co must never trigger the 2-minute ntpdate retry loop.
+	atomic_store(&network_sync_succeeded, rc == 0 && after >= CLOCK_PLAUSIBLE_FROM);
 
 	pthread_mutex_lock(&ntp_lock);
 	ntp_running = false;
@@ -467,7 +507,7 @@ static void *ntp_worker(void *unused) {
 }
 
 void clock_network_sync(void) {
-	if (!clock_automatic_enabled() || access(NTPDATE_BIN, X_OK) != 0) {
+	if (!clock_automatic_enabled() || !opmode_allows_wifi() || access(NTPDATE_BIN, X_OK) != 0) {
 		return;
 	}
 
@@ -511,6 +551,9 @@ static void clock_network_sync_force(void) {
 	pthread_mutex_lock(&ntp_lock);
 	if (!ntp_running) {
 		ntp_attempted = false;
+		tz_attempted = false;
+		tz_backoff_secs = TZ_BACKOFF_INITIAL_SECONDS;
+		tz_force_requested = true;
 		atomic_store(&network_sync_succeeded, false);
 	}
 	pthread_mutex_unlock(&ntp_lock);

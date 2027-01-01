@@ -111,7 +111,7 @@ static void build_host_api(gui_config_t *cfg) {
 	memset(&g_host_api, 0, sizeof(g_host_api));
 	const char *ver = sysinfo_build_version();
 	g_host_api.abi_version = SONIX_PLUGIN_ABI_VERSION;
-	g_host_api.firmware_version = (ver && ver[0]) ? ver : "2.6.0";
+	g_host_api.firmware_version = (ver && ver[0]) ? ver : "2.6.1";
 	g_host_api.screen_width = cfg ? (int)cfg->screen_width : 320;
 	g_host_api.screen_height = cfg ? (int)cfg->screen_height : 480;
 	g_host_api.sd_root = storage_sd_root;

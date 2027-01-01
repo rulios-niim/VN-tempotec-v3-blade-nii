@@ -210,7 +210,7 @@ static void kb_register_refresh(void) {
 }
 
 static bool kb_is_flat(void) {
-	return config_get_int("other", "keyboard_flat", 0) != 0;
+	return config_get_int("other", "keyboard_flat", 1) != 0;
 }
 
 // The tray the keys sit on. In the light theme both the page and the cards are
@@ -317,9 +317,12 @@ static void kb_apply_layout(keyboard_t *kb) {
 		lv_obj_set_hidden(kb->letter_btn[i], true);
 	}
 
-	// Shift brackets the letter rows whatever the re-parenting above left it
-	// behind.
+	// Shift and Backspace bracket row 2 regardless of layout re-parenting.
 	lv_obj_move_to_index(kb->shift_btn, 0);
+	if (kb->delete_btn) {
+		lv_obj_set_parent(kb->delete_btn, kb->rows[2]);
+		lv_obj_move_to_index(kb->delete_btn, -1);
+	}
 
 	kb_refresh_caps(kb);
 }
@@ -362,6 +365,89 @@ static void kb_screen_left_cb(lv_event_t *e) {
 	kb->symbols = false;
 	kb->symbols2 = false;
 	kb_apply_layout(kb);
+}
+
+static void kb_globe_toggle_type(void *user) {
+	(void)user;
+	bool t9 = config_get_int("other", "keyboard_t9", 0) != 0;
+	config_set_int("other", "keyboard_t9", t9 ? 0 : 1);
+	config_save();
+	keyboard_refresh_type();
+}
+
+static void kb_globe_toggle_style(void *user) {
+	(void)user;
+	bool flat = kb_is_flat();
+	config_set_int("other", "keyboard_flat", flat ? 0 : 1);
+	config_save();
+	keyboard_refresh_style();
+}
+
+static void kb_globe_cb(lv_event_t *e) {
+	keyboard_t *kb = lv_event_get_user_data(e);
+	if (!kb) {
+		return;
+	}
+	popover_item_t items[12];
+	int count = 0;
+
+	bool is_t9 = config_get_int("other", "keyboard_t9", 0) != 0;
+	bool is_flat = kb_is_flat();
+
+	static char type_lbl[64];
+	static char style_lbl[64];
+	snprintf(type_lbl, sizeof(type_lbl), "%s: %s", tr("kb_globe_type"), is_t9 ? "T9" : "QWERTY");
+	snprintf(style_lbl, sizeof(style_lbl), "%s: %s", tr("kb_globe_style"),
+			 is_flat ? tr("kb_style_flat") : tr("kb_style_rounded"));
+
+	items[count].label = type_lbl;
+	items[count].action = kb_globe_toggle_type;
+	items[count].user = kb;
+	items[count].checked = false;
+	items[count].verbatim = true;
+	count++;
+
+	items[count].label = style_lbl;
+	items[count].action = kb_globe_toggle_style;
+	items[count].user = kb;
+	items[count].checked = false;
+	items[count].verbatim = true;
+	count++;
+
+	// Add all in-use layouts first, then popular global layouts (incl. JA/KO/VI/EN)
+	// up to popover_show()'s 12-item capacity so every user can switch instantly.
+	bool seen[KB_LAYOUT_COUNT] = {false};
+	for (int i = 0; i < kblayout_in_use_count() && count < 12; i++) {
+		kblayout_t layout = kblayout_in_use_at(i);
+		if (layout < 0 || layout >= KB_LAYOUT_COUNT || seen[layout]) continue;
+		seen[layout] = true;
+		layout_choices[count - 2].kb = kb;
+		layout_choices[count - 2].layout = layout;
+		items[count].label = kblayout_name(layout);
+		items[count].action = kb_layout_pick;
+		items[count].user = (void *)(intptr_t)(count - 2);
+		items[count].checked = (layout == kb->layout);
+		items[count].verbatim = true;
+		count++;
+	}
+	static const kblayout_t QUICK_LANGS[] = {
+		KB_LAYOUT_ENGLISH, KB_LAYOUT_VIETNAMESE, KB_LAYOUT_JAPANESE, KB_LAYOUT_KOREAN,
+		KB_LAYOUT_RUSSIAN, KB_LAYOUT_FRENCH, KB_LAYOUT_GERMAN, KB_LAYOUT_SPANISH,
+	};
+	for (size_t i = 0; i < sizeof(QUICK_LANGS) / sizeof(QUICK_LANGS[0]) && count < 12; i++) {
+		kblayout_t layout = QUICK_LANGS[i];
+		if (seen[layout]) continue;
+		seen[layout] = true;
+		layout_choices[count - 2].kb = kb;
+		layout_choices[count - 2].layout = layout;
+		items[count].label = kblayout_name(layout);
+		items[count].action = kb_layout_pick;
+		items[count].user = (void *)(intptr_t)(count - 2);
+		items[count].checked = (layout == kb->layout);
+		items[count].verbatim = true;
+		count++;
+	}
+	popover_show(lv_event_get_current_target(e), items, count);
 }
 
 static void kb_layouts_cb(lv_event_t *e) {
@@ -1109,6 +1195,291 @@ static bool kb_telex_try_apply(keyboard_t *kb, char ch) {
 // keys
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Korean 2-Beolsik Hangul composer & Japanese Romaji -> Kana converter
+// ---------------------------------------------------------------------------
+
+static uint32_t kb_utf8_decode_last(const char *s, size_t *bytes_out) {
+	if (bytes_out) *bytes_out = 0;
+	if (!s || !s[0]) return 0;
+	size_t len = strlen(s);
+	size_t pos = len;
+	while (pos > 0 && ((unsigned char)s[pos - 1] & 0xC0) == 0x80) pos--;
+	if (pos == 0) return 0;
+	const unsigned char *p = (const unsigned char *)(s + pos - 1);
+	size_t n = len - (pos - 1);
+	uint32_t cp = 0;
+	if (n >= 1 && p[0] < 0x80) { cp = p[0]; n = 1; }
+	else if (n >= 2 && (p[0] & 0xE0) == 0xC0) { cp = ((uint32_t)(p[0] & 0x1F) << 6) | (p[1] & 0x3F); n = 2; }
+	else if (n >= 3 && (p[0] & 0xF0) == 0xE0) { cp = ((uint32_t)(p[0] & 0x0F) << 12) | ((uint32_t)(p[1] & 0x3F) << 6) | (p[2] & 0x3F); n = 3; }
+	else if (n >= 4 && (p[0] & 0xF8) == 0xF0) { cp = ((uint32_t)(p[0] & 0x07) << 18) | ((uint32_t)(p[1] & 0x3F) << 12) | ((uint32_t)(p[2] & 0x3F) << 6) | (p[3] & 0x3F); n = 4; }
+	else return 0;
+	if (bytes_out) *bytes_out = n;
+	return cp;
+}
+
+static const uint16_t KO_CHO[19] = {
+	0x3131,0x3132,0x3134,0x3137,0x3138,0x3139,0x3141,0x3142,0x3143,0x3145,
+	0x3146,0x3147,0x3148,0x3149,0x314A,0x314B,0x314C,0x314D,0x314E
+};
+static const uint16_t KO_JONG[28] = {
+	0,0x3131,0x3132,0x3133,0x3134,0x3135,0x3136,0x3137,0x3139,0x313A,
+	0x313B,0x313C,0x313D,0x313E,0x313F,0x3140,0x3141,0x3142,0x3144,0x3145,
+	0x3146,0x3147,0x3148,0x314A,0x314B,0x314C,0x314D,0x314E
+};
+
+static int ko_cho_idx(uint32_t cp) {
+	for (int i = 0; i < 19; i++) if (KO_CHO[i] == cp) return i;
+	return -1;
+}
+static int ko_jung_idx(uint32_t cp) {
+	return (cp >= 0x314F && cp <= 0x3163) ? (int)(cp - 0x314F) : -1;
+}
+static int ko_jong_idx(uint32_t cp) {
+	for (int i = 1; i < 28; i++) if (KO_JONG[i] == cp) return i;
+	return -1;
+}
+static int ko_combine_vowel(int a, int b) {
+	if (a == 8 && b == 0) return 9;   /* ㅗ+ㅏ=ㅘ */
+	if (a == 8 && b == 1) return 10;  /* ㅗ+ㅐ=ㅙ */
+	if (a == 8 && b == 20) return 11; /* ㅗ+ㅣ=ㅚ */
+	if (a == 13 && b == 4) return 14; /* ㅜ+ㅓ=ㅝ */
+	if (a == 13 && b == 5) return 15; /* ㅜ+ㅔ=ㅞ */
+	if (a == 13 && b == 20) return 16;/* ㅜ+ㅣ=ㅟ */
+	if (a == 18 && b == 20) return 19;/* ㅡ+ㅣ=ㅢ */
+	return -1;
+}
+static int ko_split_vowel(int v, int *first) {
+	switch (v) {
+		case 9: *first = 8; return 0;
+		case 10: *first = 8; return 1;
+		case 11: *first = 8; return 20;
+		case 14: *first = 13; return 4;
+		case 15: *first = 13; return 5;
+		case 16: *first = 13; return 20;
+		case 19: *first = 18; return 20;
+		default: return -1;
+	}
+}
+static int ko_combine_jong(int a, int b) {
+	if (a == 1 && b == 19) return 3;   /* ㄳ */
+	if (a == 4 && b == 22) return 5;   /* ㄵ */
+	if (a == 4 && b == 27) return 6;   /* ㄶ */
+	if (a == 8 && b == 1) return 9;    /* ㄺ */
+	if (a == 8 && b == 16) return 10;  /* ㄻ */
+	if (a == 8 && b == 17) return 11;  /* ㄼ */
+	if (a == 8 && b == 19) return 12;  /* ㄽ */
+	if (a == 8 && b == 25) return 13;  /* ㄾ */
+	if (a == 8 && b == 26) return 14;  /* ㄿ */
+	if (a == 8 && b == 27) return 15;  /* ㅀ */
+	if (a == 17 && b == 19) return 18; /* ㅄ */
+	return -1;
+}
+static bool ko_split_jong(int j, int *first, int *second) {
+	switch (j) {
+		case 3: *first = 1; *second = 19; return true;
+		case 5: *first = 4; *second = 22; return true;
+		case 6: *first = 4; *second = 27; return true;
+		case 9: *first = 8; *second = 1; return true;
+		case 10: *first = 8; *second = 16; return true;
+		case 11: *first = 8; *second = 17; return true;
+		case 12: *first = 8; *second = 19; return true;
+		case 13: *first = 8; *second = 25; return true;
+		case 14: *first = 8; *second = 26; return true;
+		case 15: *first = 8; *second = 27; return true;
+		case 18: *first = 17; *second = 19; return true;
+		default: return false;
+	}
+}
+static void kb_add_cp(lv_obj_t *field, uint32_t cp) {
+	char buf[5];
+	int n = vn_utf8_encode_one(cp, buf);
+	buf[n] = '\0';
+	if (n > 0) lv_textarea_add_text(field, buf);
+}
+static uint32_t ko_compose(int cho, int jung, int jong) {
+	return 0xAC00u + (uint32_t)((cho * 21 + jung) * 28 + jong);
+}
+
+static bool kb_korean_type(keyboard_t *kb, const char *text) {
+	size_t nb = 0;
+	uint32_t in_cp = kb_utf8_decode_last(text, &nb);
+	int in_cho = ko_cho_idx(in_cp);
+	int in_jung = ko_jung_idx(in_cp);
+	int in_jong = ko_jong_idx(in_cp);
+	if (in_cho < 0 && in_jung < 0) return false;
+
+	const char *cur = lv_textarea_get_text(kb->field);
+	uint32_t prev = kb_utf8_decode_last(cur, NULL);
+	if (prev == 0) return false;
+
+	/* Jamo + Vowel -> Syllable */
+	int p_cho = ko_cho_idx(prev);
+	if (p_cho >= 0 && in_jung >= 0) {
+		lv_textarea_delete_char(kb->field);
+		kb_add_cp(kb->field, ko_compose(p_cho, in_jung, 0));
+		return true;
+	}
+	/* Standalone vowel + vowel -> compound vowel */
+	int p_jung = ko_jung_idx(prev);
+	if (p_jung >= 0 && in_jung >= 0) {
+		int cv = ko_combine_vowel(p_jung, in_jung);
+		if (cv >= 0) {
+			lv_textarea_delete_char(kb->field);
+			kb_add_cp(kb->field, 0x314Fu + (uint32_t)cv);
+			return true;
+		}
+		return false;
+	}
+	/* Composed Hangul syllable */
+	if (prev >= 0xAC00u && prev <= 0xD7A3u) {
+		int idx = (int)(prev - 0xAC00u);
+		int jong = idx % 28;
+		int jung = (idx / 28) % 21;
+		int cho = idx / (28 * 21);
+		if (jong == 0) {
+			if (in_jung >= 0) {
+				int cv = ko_combine_vowel(jung, in_jung);
+				if (cv >= 0) {
+					lv_textarea_delete_char(kb->field);
+					kb_add_cp(kb->field, ko_compose(cho, cv, 0));
+					return true;
+				}
+			} else if (in_jong > 0) {
+				lv_textarea_delete_char(kb->field);
+				kb_add_cp(kb->field, ko_compose(cho, jung, in_jong));
+				return true;
+			}
+		} else {
+			if (in_jung >= 0) {
+				int j1 = 0, j2 = 0;
+				lv_textarea_delete_char(kb->field);
+				if (ko_split_jong(jong, &j1, &j2)) {
+					int ncho = ko_cho_idx(KO_JONG[j2]);
+					kb_add_cp(kb->field, ko_compose(cho, jung, j1));
+					kb_add_cp(kb->field, ko_compose(ncho >= 0 ? ncho : 11, in_jung, 0));
+				} else {
+					int ncho = ko_cho_idx(KO_JONG[jong]);
+					kb_add_cp(kb->field, ko_compose(cho, jung, 0));
+					kb_add_cp(kb->field, ko_compose(ncho >= 0 ? ncho : 11, in_jung, 0));
+				}
+				return true;
+			} else if (in_jong > 0) {
+				int cj = ko_combine_jong(jong, in_jong);
+				if (cj > 0) {
+					lv_textarea_delete_char(kb->field);
+					kb_add_cp(kb->field, ko_compose(cho, jung, cj));
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+}
+
+static bool kb_korean_backspace(keyboard_t *kb) {
+	if (kb->layout != KB_LAYOUT_KOREAN || kb->symbols) return false;
+	const char *cur = lv_textarea_get_text(kb->field);
+	uint32_t prev = kb_utf8_decode_last(cur, NULL);
+	if (prev < 0xAC00u || prev > 0xD7A3u) return false;
+	int idx = (int)(prev - 0xAC00u);
+	int jong = idx % 28;
+	int jung = (idx / 28) % 21;
+	int cho = idx / (28 * 21);
+	lv_textarea_delete_char(kb->field);
+	if (jong > 0) {
+		int j1 = 0, j2 = 0;
+		kb_add_cp(kb->field, ko_compose(cho, jung, ko_split_jong(jong, &j1, &j2) ? j1 : 0));
+	} else {
+		int v1 = 0;
+		if (ko_split_vowel(jung, &v1) >= 0) {
+			kb_add_cp(kb->field, ko_compose(cho, v1, 0));
+		} else {
+			kb_add_cp(kb->field, KO_CHO[cho]);
+		}
+	}
+	return true;
+}
+
+static const struct { const char *rom; uint16_t hira[2]; } JA_MAP[] = {
+	{"kya",{0x304D,0x3083}},{"kyu",{0x304D,0x3085}},{"kyo",{0x304D,0x3087}},
+	{"sha",{0x3057,0x3083}},{"shi",{0x3057,0}},{"shu",{0x3057,0x3085}},{"sho",{0x3057,0x3087}},
+	{"cha",{0x3061,0x3083}},{"chi",{0x3061,0}},{"chu",{0x3061,0x3085}},{"cho",{0x3061,0x3087}},
+	{"tsu",{0x3064,0}},
+	{"nya",{0x306B,0x3083}},{"nyu",{0x306B,0x3085}},{"nyo",{0x306B,0x3087}},
+	{"hya",{0x3072,0x3083}},{"hyu",{0x3072,0x3085}},{"hyo",{0x3072,0x3087}},
+	{"mya",{0x307F,0x3083}},{"myu",{0x307F,0x3085}},{"myo",{0x307F,0x3087}},
+	{"rya",{0x308A,0x3083}},{"ryu",{0x308A,0x3085}},{"ryo",{0x308A,0x3087}},
+	{"gya",{0x304E,0x3083}},{"gyu",{0x304E,0x3085}},{"gyo",{0x304E,0x3087}},
+	{"ja",{0x3058,0x3083}},{"ji",{0x3058,0}},{"ju",{0x3058,0x3085}},{"jo",{0x3058,0x3087}},
+	{"bya",{0x3073,0x3083}},{"byu",{0x3073,0x3085}},{"byo",{0x3073,0x3087}},
+	{"pya",{0x3074,0x3083}},{"pyu",{0x3074,0x3085}},{"pyo",{0x3074,0x3087}},
+	{"ka",{0x304B,0}},{"ki",{0x304D,0}},{"ku",{0x304F,0}},{"ke",{0x3051,0}},{"ko",{0x3053,0}},
+	{"sa",{0x3055,0}},{"si",{0x3057,0}},{"su",{0x3059,0}},{"se",{0x305B,0}},{"so",{0x305D,0}},
+	{"ta",{0x305F,0}},{"ti",{0x3061,0}},{"tu",{0x3064,0}},{"te",{0x3066,0}},{"to",{0x3068,0}},
+	{"na",{0x306A,0}},{"ni",{0x306B,0}},{"nu",{0x306C,0}},{"ne",{0x306D,0}},{"no",{0x306E,0}},
+	{"ha",{0x306F,0}},{"hi",{0x3072,0}},{"fu",{0x3075,0}},{"hu",{0x3075,0}},{"he",{0x3078,0}},{"ho",{0x307B,0}},
+	{"ma",{0x307E,0}},{"mi",{0x307F,0}},{"mu",{0x3080,0}},{"me",{0x3081,0}},{"mo",{0x3082,0}},
+	{"ya",{0x3084,0}},{"yu",{0x3086,0}},{"yo",{0x3088,0}},
+	{"ra",{0x3089,0}},{"ri",{0x308A,0}},{"ru",{0x308B,0}},{"re",{0x308C,0}},{"ro",{0x308D,0}},
+	{"wa",{0x308F,0}},{"wo",{0x3092,0}},{"nn",{0x3093,0}},{"n'",{0x3093,0}},
+	{"ga",{0x304C,0}},{"gi",{0x304E,0}},{"gu",{0x3050,0}},{"ge",{0x3052,0}},{"go",{0x3054,0}},
+	{"za",{0x3056,0}},{"zi",{0x3058,0}},{"zu",{0x305A,0}},{"ze",{0x305C,0}},{"zo",{0x305E,0}},
+	{"da",{0x3060,0}},{"di",{0x3062,0}},{"du",{0x3065,0}},{"de",{0x3067,0}},{"do",{0x3069,0}},
+	{"ba",{0x3070,0}},{"bi",{0x3073,0}},{"bu",{0x3076,0}},{"be",{0x3079,0}},{"bo",{0x307C,0}},
+	{"pa",{0x3071,0}},{"pi",{0x3074,0}},{"pu",{0x3077,0}},{"pe",{0x307A,0}},{"po",{0x307D,0}},
+	{"a",{0x3042,0}},{"i",{0x3044,0}},{"u",{0x3046,0}},{"e",{0x3048,0}},{"o",{0x304A,0}},
+};
+
+static bool kb_japanese_type(keyboard_t *kb, char ch) {
+	if (lv_textarea_get_password_mode(kb->field)) return false;
+	bool kata = kb->shift || kb->caps;
+	char lc = (ch >= 'A' && ch <= 'Z') ? (char)(ch - 'A' + 'a') : ch;
+	if (!((lc >= 'a' && lc <= 'z') || lc == '\'')) return false;
+
+	const char *cur = lv_textarea_get_text(kb->field);
+	size_t clen = cur ? strlen(cur) : 0;
+	char tail[5];
+	int tlen = 0;
+	int take = (clen >= 2) ? 2 : (int)clen;
+	for (int i = take; i > 0; i--) {
+		unsigned char c = (unsigned char)cur[clen - (size_t)i];
+		if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+			tail[tlen++] = (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : (char)c;
+		} else {
+			tlen = 0;
+		}
+	}
+	tail[tlen++] = lc;
+	tail[tlen] = '\0';
+
+	for (int start = 0; start < tlen; start++) {
+		const char *cand = tail + start;
+		size_t need = strlen(cand);
+		for (size_t i = 0; i < sizeof(JA_MAP) / sizeof(JA_MAP[0]); i++) {
+			if (strcmp(cand, JA_MAP[i].rom) == 0) {
+				for (size_t d = 0; d + 1 < need; d++) {
+					lv_textarea_delete_char(kb->field);
+				}
+				uint32_t off = kata ? 0x60u : 0u;
+				kb_add_cp(kb->field, JA_MAP[i].hira[0] + off);
+				if (JA_MAP[i].hira[1]) kb_add_cp(kb->field, JA_MAP[i].hira[1] + off);
+				return true;
+			}
+		}
+	}
+	/* Double consonant sokuon (e.g., kk -> っk, tt -> っt) */
+	if (tlen >= 2 && tail[tlen - 2] == lc && lc != 'n' &&
+		lc != 'a' && lc != 'i' && lc != 'u' && lc != 'e' && lc != 'o' && lc != '\'') {
+		lv_textarea_delete_char(kb->field);
+		kb_add_cp(kb->field, kata ? 0x30C3u : 0x3063u);
+		char one[2] = {lc, '\0'};
+		lv_textarea_add_text(kb->field, one);
+		return true;
+	}
+	return false;
+}
+
 // Writes one letter and consumes a one-shot shift.
 static void kb_type(keyboard_t *kb, const char *text) {
 	if (kb->symbols) {
@@ -1120,11 +1491,15 @@ static void kb_type(keyboard_t *kb, const char *text) {
 	if (kb->layout == KB_LAYOUT_VIETNAMESE && !lv_textarea_get_password_mode(kb->field) && text && text[0] &&
 		!text[1] && ((text[0] >= 'a' && text[0] <= 'z') || (text[0] >= 'A' && text[0] <= 'Z'))) {
 		handled = kb_telex_try_apply(kb, text[0]);
+	} else if (kb->layout == KB_LAYOUT_JAPANESE && text && text[0] && !text[1]) {
+		handled = kb_japanese_type(kb, text[0]);
+	} else if (kb->layout == KB_LAYOUT_KOREAN && !lv_textarea_get_password_mode(kb->field) && text && text[0]) {
+		handled = kb_korean_type(kb, text);
 	}
 	if (!handled) {
 		lv_textarea_add_text(kb->field, text);
 	}
-	if (kb->shift && !kb->caps) {
+	if (kb->shift && !kb->caps && kb->layout != KB_LAYOUT_JAPANESE) {
 		kb->shift = false; // one-shot, like every phone keyboard, unless caps lock
 		kb_refresh_caps(kb);
 	}
@@ -1192,7 +1567,9 @@ static void kb_delete_cb(lv_event_t *e) {
 		if (kb->t9_timer) {
 			lv_timer_pause(kb->t9_timer);
 		}
-		lv_textarea_delete_char(kb->field);
+		if (!kb_korean_backspace(kb)) {
+			lv_textarea_delete_char(kb->field);
+		}
 	}
 }
 
@@ -1770,14 +2147,17 @@ keyboard_t *keyboard_create(lv_obj_t *parent, int width, int height, lv_obj_t *f
 	lv_obj_t *row4 = kb_make_row(kb->qwerty, row_h);
 	lv_obj_t *mode = kb_make_key(row4, wide_key_w, kb_mode_cb, kb);
 	kb->mode_label = kb_key_label(mode);
-	// Held rather than tapped, the same key offers the other alphabets in use.
+	// Held rather than tapped, the same key also offers the other alphabets in use.
 	lv_obj_add_event_cb(mode, kb_layouts_cb, LV_EVENT_LONG_PRESSED, kb);
+	// Globe key immediately left of Space: opens quick menu for keyboard type,
+	// key style (flat square / rounded) and language layout.
+	lv_obj_t *globe = kb_make_key(row4, key_w + 14, kb_globe_cb, kb);
+	kb_key_icon(globe, &icon_radio_language_glyph);
 	lv_obj_t *space = kb_make_key(row4, 0, kb_space_cb, kb); // grows
 	kb_key_icon(space, &icon_space);
-	// Backspace lives on the bottom row, next to the accept key it pairs
-	// with, sharing the row with the space bar: a far bigger target on the
-	// tiny panel than the end key of the letter row was.
-	kb->delete_btn = kb_make_key(row4, 0, kb_delete_cb, kb);
+	// Backspace sits on row 2 directly next to M (same width as Shift),
+	// pinned at the end of row 2 by kb_apply_layout().
+	kb->delete_btn = kb_make_key(kb->rows[2], key_w + 14, kb_delete_cb, kb);
 	kb_key_icon(kb->delete_btn, &icon_delete);
 	// Holding delete keeps deleting.
 	lv_obj_add_event_cb(kb->delete_btn, kb_delete_cb, LV_EVENT_LONG_PRESSED_REPEAT, kb);
@@ -1834,6 +2214,8 @@ keyboard_t *keyboard_create(lv_obj_t *parent, int width, int height, lv_obj_t *f
 	// number table puts it.
 	// Space and backspace share the middle of the row, the same split as the
 	// QWERTY panel.
+	lv_obj_t *t9_globe = kb_make_key(t9_row4, key_w + 6, kb_globe_cb, kb);
+	kb_key_icon(t9_globe, &icon_radio_language_glyph);
 	lv_obj_t *t9_space = kb_make_key(t9_row4, 0, kb_t9_space_cb, kb); // grows
 	kb_key_icon(t9_space, &icon_space);
 	lv_obj_t *t9_del = kb_make_key(t9_row4, 0, kb_delete_cb, kb);

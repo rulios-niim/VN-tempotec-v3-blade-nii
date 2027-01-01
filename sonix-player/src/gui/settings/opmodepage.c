@@ -18,6 +18,32 @@ static lv_obj_t *mode_cards[OPMODE_COUNT];
 static lv_obj_t *mode_badges[OPMODE_COUNT];
 static lv_obj_t *mode_titles[OPMODE_COUNT];
 static lv_obj_t *mode_descs[OPMODE_COUNT];
+static const int SLEEP_CHOICES[] = {0, 15, 30, 45, 60, 90, 120};
+#define SLEEP_CHOICE_COUNT 7
+static lv_obj_t *sleep_pills[SLEEP_CHOICE_COUNT];
+static lv_obj_t *sleep_hdr;
+
+static void refresh_sleep_pills(void) {
+	int cur = opmode_sleep_minutes();
+	if (sleep_hdr) {
+		lv_label_set_text(sleep_hdr, tr("opmode_sleep_timer"));
+	}
+	for (int i = 0; i < SLEEP_CHOICE_COUNT; i++) {
+		if (!sleep_pills[i]) continue;
+		settingsrow_pill_active(sleep_pills[i], SLEEP_CHOICES[i] == cur);
+		lv_obj_t *lbl = lv_obj_get_child(sleep_pills[i], 0);
+		if (lbl && SLEEP_CHOICES[i] == 0) {
+			lv_label_set_text(lbl, tr("opmode_sleep_off"));
+		}
+	}
+}
+
+static void sleep_pill_cb(lv_event_t *e) {
+	int idx = (int)(intptr_t)lv_event_get_user_data(e);
+	if (idx < 0 || idx >= SLEEP_CHOICE_COUNT) return;
+	opmode_set_sleep_minutes(SLEEP_CHOICES[idx]);
+	refresh_sleep_pills();
+}
 
 static void refresh_cards(void) {
 	opmode_t active = opmode_get();
@@ -39,6 +65,7 @@ static void refresh_cards(void) {
 			lv_obj_set_style_border_color(mode_cards[i], theme()->accent, 0);
 		}
 	}
+	refresh_sleep_pills();
 }
 
 void opmodepage_refresh(void) {
@@ -115,6 +142,55 @@ void opmodepage_init(gui_config_t *cfg) {
 		mode_titles[i] = title;
 		mode_badges[i] = badge;
 		mode_descs[i] = desc;
+	}
+
+	// Configurable auto-stop timer card for Streaming Sleep & Focus & Sleep modes.
+	{
+		lv_obj_t *scard = lv_obj_create(container);
+		lv_obj_set_width(scard, lv_pct(100));
+		lv_obj_set_height(scard, LV_SIZE_CONTENT);
+		lv_obj_add_style(scard, &theme_style_card, 0);
+		lv_obj_set_style_radius(scard, bp_pick(bp_tile_radius(), 12), 0);
+		lv_obj_set_style_border_width(scard, 0, 0);
+		lv_obj_set_style_shadow_width(scard, 0, 0);
+		lv_obj_set_style_pad_all(scard, bp_pick(10, 14), 0);
+		lv_obj_set_style_pad_row(scard, 8, 0);
+		lv_obj_set_scrollable(scard, false);
+		lv_obj_set_flex_flow(scard, LV_FLEX_FLOW_COLUMN);
+		lv_obj_set_flex_align(scard, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+
+		sleep_hdr = lv_label_create(scard);
+		lv_label_set_text(sleep_hdr, tr("opmode_sleep_timer"));
+		lv_obj_add_style(sleep_hdr, &theme_style_text, 0);
+		lv_obj_set_style_text_font(sleep_hdr, bp_is_tempotec_v1() ? &font_ui_16 : &font_ui_18, 0);
+
+		lv_obj_t *wrap = lv_obj_create(scard);
+		lv_obj_remove_style_all(wrap);
+		lv_obj_set_width(wrap, lv_pct(100));
+		lv_obj_set_height(wrap, LV_SIZE_CONTENT);
+		lv_obj_set_flex_flow(wrap, LV_FLEX_FLOW_ROW_WRAP);
+		lv_obj_set_style_pad_gap(wrap, 6, 0);
+		lv_obj_set_scrollable(wrap, false);
+
+		for (int i = 0; i < SLEEP_CHOICE_COUNT; i++) {
+			char txt[16];
+			if (SLEEP_CHOICES[i] == 0) {
+				snprintf(txt, sizeof(txt), "%s", tr("opmode_sleep_off"));
+			} else {
+				snprintf(txt, sizeof(txt), "%dm", SLEEP_CHOICES[i]);
+			}
+			lv_obj_t *pill = settingsrow_pill(wrap, txt, i, sleep_pill_cb);
+			lv_obj_set_flex_grow(pill, 0);
+			lv_obj_set_width(pill, LV_SIZE_CONTENT);
+			lv_obj_set_height(pill, bp_pick(30, 38));
+			lv_obj_set_style_pad_hor(pill, bp_pick(10, 14), 0);
+			lv_obj_t *lbl = lv_obj_get_child(pill, 0);
+			if (lbl) {
+				lv_label_set_text(lbl, txt);
+				lv_obj_set_style_text_font(lbl, &font_ui_14, 0);
+			}
+			sleep_pills[i] = pill;
+		}
 	}
 
 	refresh_cards();

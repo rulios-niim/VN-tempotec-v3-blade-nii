@@ -20,6 +20,7 @@
 #include "src/system/device/clock.h"
 #include "src/gui/settings/ota_auto.h"
 #include "src/system/core/config.h"
+#include "src/system/device/opmode.h"
 #include "src/system/device/power.h"
 #include "src/system/device/sysserver.h"
 #include "src/system/core/utils.h"
@@ -59,12 +60,17 @@
 // fork, with the worker asleep in between.
 #define STATUS_POLL_MS 2000
 
+// Slower poll once stably connected with an IP address: cuts wpa_cli forks 4x
+// during normal screen-on browsing/playback without delaying connect transitions.
+#define STATUS_POLL_CONNECTED_MS 8000
+
 // The same poll with the screen off. poll_status() forks wpa_cli, plus a second
 // wpa_cli signal_poll while associated, so a two-second period is up to 3600
-// forks an hour to update an icon nobody is looking at. Ten seconds until
-// standby switches the radio off entirely. Commands do not come through here:
-// they arrive as jobs and wake the thread immediately.
+// forks an hour to update an icon nobody is looking at. Ten seconds while
+// connecting/disconnected, thirty seconds while stably connected. Commands do
+// not come through here: they arrive as jobs and wake the thread immediately.
 #define STATUS_POLL_STANDBY_MS 10000
+#define STATUS_POLL_STANDBY_CONNECTED_MS 30000
 
 // With the radio off there is nothing to ask anybody.
 #define IDLE_WAIT_MS 300000
@@ -1413,8 +1419,9 @@ static void poll_status(void) {
 		static int last_signal;
 		char signal_buf[512];
 		char rssi[16];
-		if (bluetooth_streaming()) {
-			// Not while either direction of A2DP is linked: see g_bt_streaming.
+		if (bluetooth_streaming() || !power_screen_is_on()) {
+			// Skip extra wpa_cli signal_poll fork while A2DP is linked or the
+			// screen is dark (nobody is watching the signal bars).
 			status.signal = last_signal;
 		} else if (wpa1("signal_poll", signal_buf, sizeof(signal_buf)) == 0 &&
 				   status_field(signal_buf, "RSSI", rssi, sizeof(rssi))) {
@@ -1527,9 +1534,20 @@ static void post_job(const job_t *job) {
 	pthread_mutex_unlock(&lock);
 }
 
-// How long the worker sleeps between two status reads.
+// How long the worker sleeps between two status reads. Caller must hold `lock`.
+static uint32_t status_poll_period_ms_locked(void) {
+	bool connected = (g_status.state == WIFI_STATE_CONNECTED && g_status.ip[0] != '\0');
+	if (power_screen_is_on() && !g_poll_slow && !bluetooth_streaming()) {
+		return connected ? STATUS_POLL_CONNECTED_MS : STATUS_POLL_MS;
+	}
+	return connected ? STATUS_POLL_STANDBY_CONNECTED_MS : STATUS_POLL_STANDBY_MS;
+}
+
 static uint32_t status_poll_period_ms(void) {
-	return (power_screen_is_on() && !g_poll_slow && !bluetooth_streaming()) ? STATUS_POLL_MS : STATUS_POLL_STANDBY_MS;
+	pthread_mutex_lock(&lock);
+	uint32_t period = status_poll_period_ms_locked();
+	pthread_mutex_unlock(&lock);
+	return period;
 }
 
 static void *wifi_worker(void *arg) {
@@ -1550,7 +1568,7 @@ static void *wifi_worker(void *arg) {
 			// tv_sec: a two-second poll is 2,000,000,000 ns, and adding that
 			// straight to tv_nsec overflows a 32-bit long.
 			struct timespec deadline;
-			deadline_in_ms(&deadline, !g_enabled ? IDLE_WAIT_MS : status_poll_period_ms());
+			deadline_in_ms(&deadline, !g_enabled ? IDLE_WAIT_MS : status_poll_period_ms_locked());
 			pthread_cond_timedwait(&wake, &lock, &deadline);
 			have_job = take_job(&job);
 		}
@@ -1662,6 +1680,10 @@ bool wifi_get_enabled(void) {
 
 static void set_enabled(bool on, bool remember) {
 	if (!worker_running) {
+		return;
+	}
+	if (on && !opmode_allows_wifi()) {
+		fprintf(stderr, "wifi: blocked by active operating mode\n");
 		return;
 	}
 

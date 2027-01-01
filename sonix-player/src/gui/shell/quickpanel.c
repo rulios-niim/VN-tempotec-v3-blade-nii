@@ -362,6 +362,7 @@ enum {
 	QP_BG_DLNA,
 	QP_BG_BTREC,
 	QP_BG_HIGHGAIN,
+	QP_BG_YT_KEEPALIVE,
 	QP_BG_COUNT,
 };
 
@@ -557,13 +558,15 @@ static const char *bg_pill_label_text(int idx) {
 		return tr("btreceiver_title");
 	case QP_BG_HIGHGAIN:
 		return qp_tr("qp_bg_high_gain", "High Gain", "High Gain");
+	case QP_BG_YT_KEEPALIVE:
+		return qp_tr("qp_bg_yt_keepalive", "YT Keep-Alive", "YT Keep-Alive");
 	default:
 		return "";
 	}
 }
 
 static bool bg_pill_is_warm(int idx) {
-	return idx == QP_BG_NIIHUB || idx == QP_BG_SONIXLINK || idx == QP_BG_TRANSFER || idx == QP_BG_HIGHGAIN;
+	return idx == QP_BG_NIIHUB || idx == QP_BG_SONIXLINK || idx == QP_BG_TRANSFER || idx == QP_BG_HIGHGAIN || idx == QP_BG_YT_KEEPALIVE;
 }
 
 static void refresh_sys_card_theme(void) {
@@ -626,15 +629,37 @@ static void refresh_sys_card(bool force) {
 		if (sys_ram_title) lv_label_set_text(sys_ram_title, qp_tr("qp_ram", "RAM", "RAM"));
 		unsigned long ram_used = 0, ram_total = 0;
 		int ram_pct = 0;
+		int temp_c = power_get_temp_c();
 		if (read_ram_usage_mb(&ram_used, &ram_total, &ram_pct)) {
-			if (sys_ram_val) lv_label_set_text_fmt(sys_ram_val, "%lu / %lu MB (%d%%)", ram_used, ram_total, ram_pct);
+			if (sys_ram_val) {
+				if (temp_c > 0) {
+					lv_label_set_text_fmt(sys_ram_val, "%lu / %lu MB (%d%%) · %d°C", ram_used, ram_total, ram_pct, temp_c);
+				} else {
+					lv_label_set_text_fmt(sys_ram_val, "%lu / %lu MB (%d%%)", ram_used, ram_total, ram_pct);
+				}
+			}
 			if (sys_ram_bar) {
 				lv_bar_set_value(sys_ram_bar, ram_pct, LV_ANIM_OFF);
 				lv_obj_set_style_bg_color(sys_ram_bar, usage_bar_color(ram_pct), LV_PART_INDICATOR);
 			}
 		} else {
-			if (sys_ram_val) lv_label_set_text(sys_ram_val, "--");
+			if (sys_ram_val) {
+				if (temp_c > 0) {
+					lv_label_set_text_fmt(sys_ram_val, "-- · %d°C", temp_c);
+				} else {
+					lv_label_set_text(sys_ram_val, "--");
+				}
+			}
 			if (sys_ram_bar) lv_bar_set_value(sys_ram_bar, 0, LV_ANIM_OFF);
+		}
+		if (sys_ram_val) {
+			lv_color_t tcol = theme()->text_primary;
+			if (temp_c >= 56) {
+				tcol = lv_color_make(239, 68, 68);
+			} else if (temp_c >= 48) {
+				tcol = lv_color_make(245, 158, 11);
+			}
+			lv_obj_set_style_text_color(sys_ram_val, tcol, 0);
 		}
 		if (sys_sd_title) lv_label_set_text(sys_sd_title, qp_tr("qp_storage", "Bộ nhớ", "Storage"));
 		char sd_txt[64];
@@ -668,6 +693,7 @@ static void refresh_sys_card(bool force) {
 	active[QP_BG_DLNA] = dlna_get_enabled();
 	active[QP_BG_BTREC] = btreceiver_is_active();
 	active[QP_BG_HIGHGAIN] = musicsettings_high_gain();
+	active[QP_BG_YT_KEEPALIVE] = ytmusic_keepalive_get_enabled();
 
 	int count = 0;
 	for (int i = 0; i < QP_BG_COUNT; i++) {
@@ -1739,7 +1765,7 @@ static void order_load(void) {
 		// always opened with, in the order it always had them, and the second
 		// holds the parametric equaliser and the toggles of the second page.
 		// Everything else waits in Settings.
-		static const uint8_t shipped[QP_SLOT_COUNT] = {
+		static const uint8_t shipped[] = {
 			QP_BTN_WIFI,		QP_BTN_BLUETOOTH,	QP_BTN_SONIXLINK,
 			QP_BTN_EQ,			QP_BTN_MSEB,		QP_BTN_GAIN,
 			QP_BTN_LINEOUT,		QP_BTN_PEQ,			QP_BTN_AIRPLAY,
@@ -1747,10 +1773,11 @@ static void order_load(void) {
 			QP_BTN_CROSSFEED,	QP_BTN_REPLAYGAIN,	QP_BTN_MONO,
 			QP_BTN_KEYLOCK,		QP_BTN_SCREEN_OFF,	QP_BTN_POWER,
 		};
+		const int shipped_n = (int)(sizeof(shipped) / sizeof(shipped[0]));
 		bool taken[QP_BTN_COUNT] = {false};
 		line_n = 0;
 		hidden_n = 0;
-		for (int i = 0; i < QP_SLOT_COUNT; i++) {
+		for (int i = 0; i < shipped_n && i < QP_SLOT_COUNT; i++) {
 			line[line_n++] = shipped[i];
 			taken[shipped[i]] = true;
 		}
@@ -1760,7 +1787,7 @@ static void order_load(void) {
 			}
 		}
 		saved_version = QP_LAYOUT_VERSION;
-		grid = QP_SLOT_COUNT;
+		grid = shipped_n;
 	}
 
 	// Into the grid. From version 3 on the list already carries the empty
@@ -2745,7 +2772,7 @@ static void airplay_clicked_cb(lv_event_t *e) {
 	bool want = !airplay_get_enabled();
 
 	if (want) {
-		if (!opmode_allows_wifi()) {
+		if (!opmode_allows_wifi() || !opmode_allows_net_daemons()) {
 			gui_notify_popup("opmode_wifi_blocked");
 			return;
 		}
@@ -2804,7 +2831,7 @@ static void sonixlink_clicked_cb(lv_event_t *e) {
 	}
 
 	bool want = !sonixlink_get_enabled();
-	if (want && !opmode_allows_wifi()) {
+	if (want && (!opmode_allows_wifi() || !opmode_allows_net_daemons())) {
 		gui_notify_popup("opmode_wifi_blocked");
 		return;
 	}
@@ -2894,7 +2921,7 @@ static void dlna_clicked_cb(lv_event_t *e) {
 	bool want = !dlna_get_enabled();
 
 	if (want) {
-		if (!opmode_allows_wifi()) {
+		if (!opmode_allows_wifi() || !opmode_allows_net_daemons()) {
 			gui_notify_popup("opmode_wifi_blocked");
 			return;
 		}
@@ -2944,7 +2971,7 @@ static void wifi_transfer_clicked_cb(lv_event_t *e) {
 		gui_notify_popup("wifitransfer_unavailable");
 		return;
 	}
-	if (!opmode_allows_wifi()) {
+	if (!opmode_allows_wifi() || !opmode_allows_net_daemons()) {
 		gui_notify_popup("opmode_wifi_blocked");
 		return;
 	}
@@ -3406,6 +3433,10 @@ static void bg_pill_click_cb(lv_event_t *e) {
 		return;
 	case QP_BG_HIGHGAIN:
 		gain_clicked_cb(NULL);
+		break;
+	case QP_BG_YT_KEEPALIVE:
+		ytmusic_keepalive_set_enabled(false);
+		toast_success(tr("ytmusic_keepalive"));
 		break;
 	default:
 		return;
@@ -4095,7 +4126,7 @@ void quickpanel_init(gui_config_t *cfg) {
 		lv_obj_add_event_cb(pill, circle_guard_cb, LV_EVENT_CLICKED, NULL);
 		lv_obj_add_event_cb(pill, circle_guard_cb, LV_EVENT_LONG_PRESSED, NULL);
 		lv_obj_add_event_cb(pill, bg_pill_click_cb, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-		if (i != QP_BG_HIGHGAIN) {
+		if (i != QP_BG_HIGHGAIN && i != QP_BG_YT_KEEPALIVE) {
 			lv_obj_add_event_cb(pill, bg_pill_hold_cb, LV_EVENT_LONG_PRESSED, (void *)(intptr_t)i);
 		}
 		lv_obj_t *lbl = lv_label_create(pill);

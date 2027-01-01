@@ -75,6 +75,8 @@ static lv_obj_t *explore_title;
 static lv_obj_t *settings_screen;
 static lv_obj_t *sign_out_row;
 static lv_obj_t *verify_session_row;
+static lv_obj_t *keepalive_row;
+static lv_obj_t *keepalive_sw;
 static lv_obj_t *source_screen;
 static lv_obj_t *source_list;
 static lv_obj_t *source_value_label;
@@ -783,6 +785,14 @@ static void home_refresh_session_rows(void) {
 	bool attached = ytmusic_session_cookie_attached();
 	if (sign_out_row) lv_obj_set_hidden(sign_out_row, !attached);
 	if (verify_session_row) lv_obj_set_hidden(verify_session_row, !attached);
+	if (keepalive_row) lv_obj_set_hidden(keepalive_row, !attached);
+	if (keepalive_sw) lv_obj_set_state(keepalive_sw, LV_STATE_CHECKED, ytmusic_keepalive_get_enabled());
+}
+
+static void keepalive_toggle_cb(lv_event_t *e) {
+	lv_obj_t *sw = lv_event_get_target(e);
+	bool want = lv_obj_has_state(sw, LV_STATE_CHECKED);
+	ytmusic_keepalive_set_enabled(want);
 }
 
 // ---------------------------------------------------------------------------
@@ -3622,6 +3632,8 @@ static void build_settings_page(gui_config_t *cfg) {
 	source_refresh();
 	verify_session_row = settingsrow_action(container, "ytmusic_verify_session", verify_session_cb, NULL);
 	settingsrow_add_icon(verify_session_row, &icon_check, THEME_SEMANTIC_GREEN);
+	keepalive_row = settingsrow_toggle(container, "ytmusic_keepalive", &keepalive_sw, keepalive_toggle_cb);
+	settingsrow_add_caption(keepalive_row, "ytmusic_keepalive_note");
 	sign_out_row = settingsrow_action(container, "ytmusic_sign_out", logout_cb, NULL);
 	settingsrow_add_icon(sign_out_row, &icon_log_out, THEME_SEMANTIC_RED);
 	lv_obj_t *import_row = settingsrow_action(container, "ytmusic_import_session", import_session_cb, NULL);

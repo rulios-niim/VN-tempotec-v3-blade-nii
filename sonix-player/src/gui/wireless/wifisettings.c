@@ -763,6 +763,13 @@ static void screen_loaded_cb(lv_event_t *e) {
 static void screen_unloaded_cb(lv_event_t *e) {
 	(void)e;
 	lv_timer_pause(poll_timer);
+	if (first_boot_setup) {
+		first_boot_setup = false;
+		if (first_setup_note) lv_obj_set_hidden(first_setup_note, true);
+		if (first_setup_manual_btn) lv_obj_set_hidden(first_setup_manual_btn, true);
+		config_set_bool("setup", "wifi_pending", false);
+		config_save();
+	}
 }
 
 static lv_obj_t *corner_button(lv_obj_t *screen, gui_config_t *cfg, const lv_image_dsc_t *glyph, lv_obj_t **icon_out) {
@@ -1136,7 +1143,7 @@ void wifisettings_start_first_boot(void) {
 		return;
 	}
 	first_boot_setup = true;
-	config_set_bool("setup", "wifi_pending", true);
+	config_set_bool("setup", "wifi_pending", false);
 	config_save();
 	lv_obj_set_hidden(first_setup_note, false);
 	lv_obj_set_hidden(first_setup_manual_btn, false);

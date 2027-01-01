@@ -256,6 +256,13 @@ void power_bluetooth_off(void);
 // back on itself): a radio off for that reason is not the user's choice.
 bool power_radios_parked(void);
 
+// Cached device temperature in degrees Celsius (from sysfs or AXP2101 die ADC),
+// or -1 when unavailable.
+int power_get_temp_c(void);
+
+// True while Tier-3 thermal protection (>= 68 C, clears <= 58 C) is active.
+bool power_thermal_throttled(void);
+
 // Snapshot the live configuration (reflects any runtime changes).
 void power_get_config(power_config_t *out);
 

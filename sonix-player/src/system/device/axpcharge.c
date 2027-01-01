@@ -30,6 +30,8 @@ void axpcharge_set_charging_enabled(bool enabled) { (void)enabled; }
 void axpcharge_tick(void) {}
 bool axpcharge_holding(void) { return false; }
 int axpcharge_current_setting_ma(void) { return -1; }
+int axpcharge_read_temp_c(void) { return -1; }
+void axpcharge_set_thermal_current_limit(bool throttle_500ma) { (void)throttle_500ma; }
 
 #else
 
@@ -64,6 +66,13 @@ int axpcharge_current_setting_ma(void) { return -1; }
 #define AXP_VOLTAGE_CAP 3u
 #define AXP_VOLTAGE_STOCK 5u
 
+// REG30h[4], internal die temperature ADC enable; REG3Ch[5:0]/REG3Dh[7:0],
+// 14-bit AXP2101 die temperature reading: T(C) = 22 + (7274 - raw) / 20.
+#define AXP_REG_ADC_ENABLE 0x30
+#define AXP_ADC_TDIE_MASK 0x10u
+#define AXP_REG_TDIE_HI 0x3C
+#define AXP_REG_TDIE_LO 0x3D
+
 // How often the tick re-asserts the switches, and retries after a failure.
 #define REASSERT_MS 30000
 
@@ -83,6 +92,7 @@ static bool vbus_online(void) {
 
 static bool configured;
 static bool want_voltage, want_current;
+static bool thermal_limit_current;
 static bool charging_enabled = true;
 static bool holding;
 static long long next_ms;
@@ -182,7 +192,7 @@ static bool apply_current(void) {
 	unsigned field = v & AXP_CURRENT_MASK;
 	long saved = config_get_int("power", CURRENT_KEY, -1);
 
-	if (want_current) {
+	if (want_current || thermal_limit_current) {
 		if (field <= AXP_CURRENT_CAP) {
 			return true;
 		}
@@ -258,12 +268,91 @@ void axpcharge_set_charging_enabled(bool enabled) {
 	}
 }
 
+static int read_sysfs_temp_c(const char *path) {
+	FILE *f = fopen(path, "r");
+	if (!f) {
+		return -1;
+	}
+	long raw = 0;
+	int ok = fscanf(f, "%ld", &raw);
+	fclose(f);
+	if (ok != 1 || raw <= 0) {
+		return -1;
+	}
+	int tc;
+	if (raw >= 1000) {
+		tc = (int)((raw + 500) / 1000);
+	} else if (raw >= 100) {
+		tc = (int)((raw + 5) / 10);
+	} else {
+		tc = (int)raw;
+	}
+	return (tc >= 5 && tc <= 95) ? tc : -1;
+}
+
+static int read_axp_die_temp_c(void) {
+	if (!axpcharge_applies()) {
+		return -1;
+	}
+	static bool tdie_enabled;
+	if (!tdie_enabled) {
+		tdie_enabled = set_field(AXP_REG_ADC_ENABLE, AXP_ADC_TDIE_MASK, AXP_ADC_TDIE_MASK);
+		if (!tdie_enabled) {
+			return -1;
+		}
+		usleep(25 * 1000); // allow the first ADC conversion to settle
+	}
+	uint8_t hi = 0, lo = 0;
+	if (!axp_read(AXP_REG_TDIE_HI, &hi) || !axp_read(AXP_REG_TDIE_LO, &lo)) {
+		return -1;
+	}
+	int raw = ((int)(hi & 0x3Fu) << 8) | (int)lo;
+	if (raw == 0 || raw == 0x3FFF) {
+		return -1;
+	}
+	int diff = 7274 - raw;
+	int tc = 22 + (diff >= 0 ? (diff + 10) / 20 : (diff - 10) / 20);
+	return (tc >= 5 && tc <= 95) ? tc : -1;
+}
+
+int axpcharge_read_temp_c(void) {
+	// Prefer direct AXP2101 die-temperature ADC on PMIC-charged boards (V3 Blaze/V1):
+	// stock 1.3 kernel axp_battery nodes can expose hard-coded constants.
+	int tc = read_axp_die_temp_c();
+	if (tc > 0) {
+		return tc;
+	}
+	static const char *const nodes[] = {
+		"/sys/class/power_supply/battery/temp",
+		"/sys/class/power_supply/axp_battery/temp",
+		"/sys/class/thermal/thermal_zone0/temp",
+		NULL,
+	};
+	for (int i = 0; nodes[i]; i++) {
+		tc = read_sysfs_temp_c(nodes[i]);
+		if (tc > 0) {
+			return tc;
+		}
+	}
+	return -1;
+}
+
+void axpcharge_set_thermal_current_limit(bool throttle_500ma) {
+	if (!axpcharge_applies() || thermal_limit_current == throttle_500ma) {
+		return;
+	}
+	thermal_limit_current = throttle_500ma;
+	configured = true;
+	apply_current();
+	printf("axpcharge: thermal 500 mA charge limit %s\n", throttle_500ma ? "on" : "off");
+}
+
 void axpcharge_tick(void) {
 	if (!configured || now_ms() < next_ms) {
 		return;
 	}
 	next_ms = now_ms() + REASSERT_MS;
-	if (!want_voltage && !want_current && charging_enabled) {
+	if (!want_voltage && !want_current && !thermal_limit_current && charging_enabled) {
 		return;
 	}
 	if (charging_enabled && !vbus_online()) {

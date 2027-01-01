@@ -327,4 +327,11 @@ bool ytmusic_region_select(const char *region, const char *language);
 bool ytmusic_quality_high(void);
 void ytmusic_quality_set(bool high);
 
+// Optional background cookie keep-alive worker (off by default to save battery/heat).
+// Periodically rotates Google/YouTube Music session cookies while Wi-Fi is connected.
+bool ytmusic_keepalive_get_enabled(void);
+void ytmusic_keepalive_set_enabled(bool enabled);
+bool ytmusic_keepalive_is_running(void);
+void ytmusic_keepalive_shutdown(void);
+
 #endif /* YTMUSIC_H */

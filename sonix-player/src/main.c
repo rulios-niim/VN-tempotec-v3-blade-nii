@@ -2973,8 +2973,11 @@ int main(int argc, char **argv) {
 		// like that is not something to have on by default.
 		.screen_off_timeout_ms = 60000,
 	};
-	// Whatever was chosen in Settings last time.
-	power_cfg.screen_off_timeout_ms = (uint32_t)config_get_int("power", "screen_off_seconds", 0) * 1000;
+	// Whatever was chosen in Settings last time. On devices with double-tap wake
+	// (TempoTec V3 Blaze), default to 30 s so leaving the screen on does not
+	// drain the battery or warm the chassis unnecessarily.
+	power_cfg.screen_off_timeout_ms =
+		(uint32_t)config_get_int("power", "screen_off_seconds", power_double_tap_wake_supported() ? 30 : 0) * 1000;
 	power_cfg.screen_off_enabled = (power_cfg.screen_off_timeout_ms > 0);
 	// The brightness picked in Settings > Screen; -1 (not set yet) keeps
 	// the adopt-the-panel's-level behaviour above.

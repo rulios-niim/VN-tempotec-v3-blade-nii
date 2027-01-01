@@ -704,7 +704,8 @@ static void opmode_ui_apply_cb(void *data) {
 	int saved_layout = msg->saved_layout;
 	free(msg);
 
-	if (next == OPMODE_OFFLINE || next == OPMODE_POWER_SAVER) {
+	if (next == OPMODE_OFFLINE || next == OPMODE_POWER_SAVER ||
+		next == OPMODE_FOCUS || next == OPMODE_STREAMING_SLEEP) {
 		player_layout_set(PLAYER_LAYOUT_STANDARD);
 	} else if (next == OPMODE_NORMAL && saved_layout >= 0 && saved_layout <= PLAYER_LAYOUT_PUNCH) {
 		player_layout_set((player_layout_t)saved_layout);
@@ -1193,23 +1194,15 @@ void gui_init(gui_config_t *cfg) {
 	// Ahead of everything else, and only on a device that has never been booted:
 	// the greeting. Its button opens the language picker; confirming that starts
 	// Wi-Fi time setup, with manual clock entry available as a fallback.
-	bool start_first_wifi_setup = false;
 	if (language_needed()) {
 		welcome_show_first_boot();
 	} else if (config_get_bool("setup", "wifi_pending", false)) {
-		// Consume the one-shot onboarding flag immediately so subsequent reboots
-		// never hijack boot back to the Wi-Fi setup screen (even if RTC lost time
-		// before NTP sync completes in the background).
+		// Consume and clear any leftover onboarding flag immediately so
+		// reboots never hijack boot back to the Wi-Fi setup screen.
 		config_set_bool("setup", "wifi_pending", false);
 		config_save();
-		if (clock_automatic_enabled()) {
-			start_first_wifi_setup = true;
-		}
 	}
 
 	opmode_register_cb();
 	switch_screen(homescreen_enabled() ? homescreen_screen : main_menu_screen);
-	if (start_first_wifi_setup) {
-		wifisettings_start_first_boot();
-	}
 }

@@ -17,7 +17,8 @@ typedef enum {
 	OPMODE_DAC_ONLY = 2,
 	OPMODE_POWER_SAVER = 3,
 	OPMODE_FOCUS = 4,
-	OPMODE_COUNT = 5,
+	OPMODE_STREAMING_SLEEP = 5,
+	OPMODE_COUNT = 6,
 } opmode_t;
 
 typedef void (*opmode_ui_cb_t)(opmode_t prev, opmode_t next, bool is_boot, int saved_player_layout);
@@ -42,6 +43,7 @@ const char *opmode_desc_key(opmode_t mode);
 // Policy query helpers used across system and GUI modules.
 bool opmode_allows_wifi(void);
 bool opmode_allows_bluetooth(void);
+bool opmode_allows_net_daemons(void);
 bool opmode_allows_streaming(void);
 bool opmode_allows_audiobooks(void);
 bool opmode_allows_more(void);
@@ -49,5 +51,12 @@ bool opmode_allows_games(void);
 bool opmode_allows_extplugins(void);
 bool opmode_is_dac_locked(void);
 bool opmode_is_focus(void);
+bool opmode_is_minimal_ui(void);
+bool opmode_is_streaming_sleep(void);
+
+// Configurable auto-stop timer duration (minutes) used by Streaming Sleep and Focus modes.
+// 0 disables auto-arming the sleep timer when entering those modes.
+int opmode_sleep_minutes(void);
+void opmode_set_sleep_minutes(int minutes);
 
 #endif /* OPMODE_H */

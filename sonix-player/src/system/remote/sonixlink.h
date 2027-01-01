@@ -239,6 +239,9 @@ void sonixlink_get_code(char *out, size_t out_size);
 // Whether a phone has asked for anything recently, and what to show on the
 // page: the address it should be pointed at, and who last spoke.
 bool sonixlink_is_connected(void);
+// Milliseconds since the last client request (or since the server was enabled
+// if no client has connected yet). Returns 0 when both servers are off.
+uint32_t sonixlink_idle_ms(void);
 void sonixlink_peer(char *out, size_t out_size);
 void sonixlink_address(char *out, size_t out_size);
 

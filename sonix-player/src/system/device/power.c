@@ -177,19 +177,19 @@ static uint32_t since(uint32_t mark, uint32_t now) {
 // same long wait as no answer at all. The fallback is short because the panel
 // has had its settle and the fresh frame by then -- it stands in for the two
 // scan-outs, not for the wake.
-#define WAKE_PANEL_SETTLE_MS 120
-#define WAKE_PANEL_MARGIN_MS 60
+#define WAKE_PANEL_SETTLE_MS 70
+#define WAKE_PANEL_MARGIN_MS 20
 // Two credible vsync waits already prove that the freshly drawn frame has
 // reached the panel. Keep a short minimum total hold around that check, but
 // avoid the old 90 ms minimum on the normal page-flipping path; unsupported or
 // untrusted vsync still gets the longer fallback below.
-#define WAKE_HOLD_MIN_MS 50
-#define WAKE_HOLD_FALLBACK_MS 150
+#define WAKE_HOLD_MIN_MS 20
+#define WAKE_HOLD_FALLBACK_MS 65
 #define WAKE_HOLD_STEP_MS 15
-#define WAKE_VSYNC_FRAMES 2
-// Faster than two frames could physically be scanned out: a vsync wait that
+#define WAKE_VSYNC_FRAMES 1
+// Faster than one frame could physically be scanned out: a vsync wait that
 // returns within this time was not waiting on any frame.
-#define WAKE_VSYNC_PLAUSIBLE_MS 25
+#define WAKE_VSYNC_PLAUSIBLE_MS 10
 
 // Bluetooth. A firmware whose /etc/init.d/S80_bt_init has not been replaced
 // still powers the chip up at every boot -- rfkill on, patchram, bluetoothd,
@@ -606,6 +606,46 @@ static bool g_charging_suspended;
 // must not undo a choice the user made.
 static bool g_charging_blocked;
 
+// Thermal protection state (updated by thermal_guard_tick(), read across threads
+// via g_lock). Tier 1 caps charging current to 500 mA, Tier 2 pauses charging,
+// Tier 3 dims backlight and stops background network servers on any power source.
+#define THERMAL_POLL_MS 15000u
+#define THERMAL_T1_ON_C 52
+#define THERMAL_T1_OFF_C 46
+#define THERMAL_T2_ON_C 60
+#define THERMAL_T2_OFF_C 50
+#define THERMAL_T3_ON_C 68
+#define THERMAL_T3_OFF_C 58
+
+static int g_temp_c = -1;
+static bool g_thermal_charge_paused;
+static bool g_thermal_throttled;
+
+int power_get_temp_c(void) {
+	pthread_mutex_lock(&g_lock);
+	int tc = g_temp_c;
+	pthread_mutex_unlock(&g_lock);
+	return tc;
+}
+
+bool power_thermal_throttled(void) {
+	pthread_mutex_lock(&g_lock);
+	bool t = g_thermal_throttled;
+	pthread_mutex_unlock(&g_lock);
+	return t;
+}
+
+static long effective_brightness(long requested) {
+	if (!power_thermal_throttled()) {
+		return requested;
+	}
+	long cap = brightness_max() / 4;
+	if (cap < BRIGHTNESS_MIN) {
+		cap = BRIGHTNESS_MIN;
+	}
+	return requested > cap ? cap : requested;
+}
+
 
 static void find_charge_node(void) {
 	static bool searched;
@@ -694,6 +734,9 @@ static void apply_charge_limit(void) {
 		// Do not leave the charger disabled when the cable is removed: its
 		// enable bit survives unplugging on both charger implementations.
 		allow = true;
+	} else if (g_thermal_charge_paused) {
+		// Thermal Tier 2 (>= 60 C, clears <= 50 C): pause charging to cool down.
+		allow = false;
 	} else if (g_charge_limit >= 100) {
 		allow = true;
 	} else {
@@ -721,7 +764,7 @@ static void apply_charge_limit(void) {
 	}
 	g_charging_suspended = !allow;
 	printf("power: charging %s%s\n", allow ? "on" : "held off",
-		   allow ? "" : (g_charging_blocked ? " (forbidden)" : " at the limit"));
+		   allow ? "" : (g_charging_blocked ? " (forbidden)" : (g_thermal_charge_paused ? " (thermal protection)" : " at the limit")));
 }
 
 // Forbids or allows charging outright, on top of whatever the percentage limit
@@ -1038,6 +1081,7 @@ static void bt_afh_follow_wifi(uint32_t now, bool a2dp_link) {
 }
 
 #define WIFI_DISCONN_PARK_AFTER_MS (90 * 1000)
+#define SONIXLINK_BATTERY_IDLE_OFF_MS (30u * 60u * 1000u)
 
 static void park_radios_if_idle(uint32_t now) {
 	// Held at now for as long as there is a reason to keep them, so `since`
@@ -1059,6 +1103,17 @@ static void park_radios_if_idle(uint32_t now) {
 	}
 	if (g_screen_on) {
 		return;
+	}
+
+	// Auto-stop forgotten idle SonixLink / Nii Web Hub servers on battery so
+	// they cannot keep Wi-Fi awake forever and block suspend-to-RAM.
+	if (!g_usb_now && (sonixlink_get_enabled() || niihub_get_enabled()) && !sonixlink_is_connected()) {
+		uint32_t idle_ms = sonixlink_idle_ms();
+		if (idle_ms >= SONIXLINK_BATTERY_IDLE_OFF_MS) {
+			fprintf(stderr, "power: auto-stopping idle SonixLink/Nii Web Hub on battery after %u ms\n", idle_ms);
+			niihub_set_enabled(false);
+			sonixlink_set_enabled(false);
+		}
 	}
 
 	// One radio per pass. Switching a radio off is a job posted to its worker,
@@ -2009,18 +2064,6 @@ void power_screen_on(void) {
 	// reboot -- which reads the setting and never passes through here -- would
 	// honour it.
 
-	// The clock first: the screen is about to show it, and a screen-off spell
-	// may well have included a suspend the system clock did not count.
-	clock_resync();
-
-	// Before anything is drawn: whatever wants to own the first frame of the
-	// wake (the screensaver) is raised here, while the panel is still blank.
-	// Called after the wake repaint, it would show the page underneath for a
-	// split second before appearing.
-	if (g_wake_hook) {
-		(void)g_wake_hook();
-	}
-
 	// --- The wake, in the order this panel needs it -----------------------
 	//
 	// The backlight goes down first and stays down until the picture has
@@ -2036,6 +2079,32 @@ void power_screen_on(void) {
 		backlight_black();
 	} else {
 		backlight_hold();
+	}
+
+	// For a blanked panel, kick off unblank FIRST so the panel's own settle
+	// window overlaps with clock/wake-hook/repaint CPU work below instead of
+	// stalling idly before rendering begins.
+	uint32_t unblank_at = 0;
+	if (!panel_was_held) {
+		screen_power(true);
+		unblank_at = monotonic_ms();
+		if (g_cfg.brightness_path) {
+			long lit = read_long_from_file(g_cfg.brightness_path);
+			if (lit > g_wake_hold_level) {
+				printf("power: wake: the unblank left the backlight at %ld (hold %ld)\n", lit, g_wake_hold_level);
+			}
+		}
+		backlight_hold();
+	}
+
+	// The clock first: the screen is about to show it, and a screen-off spell
+	// may well have included a suspend the system clock did not count.
+	clock_resync();
+
+	// Before anything is drawn: whatever wants to own the first frame of the
+	// wake (the screensaver) is raised here, while the panel is still blank.
+	if (g_wake_hook) {
+		(void)g_wake_hook();
 	}
 
 	// Resume the timers first, so the one frame we draw below has the right
@@ -2055,49 +2124,21 @@ void power_screen_on(void) {
 		lv_timer_resume(anim_timer);
 	}
 
-	// Unblank: the panel resets to white, re-initialises and re-arms the
-	// controller's scan-out. Keep the backlight held down through that init;
-	// unlike an ordinary refresh, the frame has to be pushed after the panel
-	// is listening or the SLCD silently loses it.
-	//
-	// A panel that was never blanked needs none of that, and must not be given
-	// it: see the note over panel_hold_wanted(). Its glass still holds the frame
-	// the screen went dark on, so the wake is one repaint -- the page underneath
-	// may have changed while nobody was watching -- and then the light.
 	if (panel_was_held) {
 		g_panel_held = false;
-		// No wake kick: the mode and the scan-out were never torn down, and
-		// re-arming them on a panel that is still running is a change to the
-		// timing of a live display for no reason.
 		repaint_now();
-		// One scan-out, so the level comes up over the frame just drawn rather
-		// than over the one it replaced. One and not the blanked path's two:
-		// this panel never stopped scanning, and nothing was reset to be waited
-		// out.
 		(void)display_wait_vsync(1);
 	} else {
-		screen_power(true);
-
-		// Say so if the unblank lit the backlight on its way through. The read is
-		// taken before the hold below overwrites it, and it is the one part of the
-		// wake that cannot be seen from the outside: a level restored here is what
-		// a white flash under the protection used to be.
-		if (g_cfg.brightness_path) {
-			long lit = read_long_from_file(g_cfg.brightness_path);
-			if (lit > g_wake_hold_level) {
-				printf("power: wake: the unblank left the backlight at %ld (hold %ld)\n", lit, g_wake_hold_level);
+		wake_repaint();
+		// Wait only whatever portion of the panel settle window did not
+		// already elapse during wake preparation and repaint.
+		if (g_cfg.blank_path) {
+			uint32_t settle_total = WAKE_PANEL_SETTLE_MS + WAKE_PANEL_MARGIN_MS;
+			uint32_t elapsed = monotonic_ms() - unblank_at;
+			if (elapsed < settle_total) {
+				backlight_hold_for(settle_total - elapsed);
 			}
 		}
-
-		// The hold again at once -- then leave the panel dark through its full
-		// init window and a small safety margin. Drawing once, after that window,
-		// avoids spending two full-screen renders on the single-core audio path
-		// while still ensuring the SLCD gets a frame after it is ready.
-		if (g_cfg.blank_path) {
-			backlight_hold_for(WAKE_PANEL_SETTLE_MS + WAKE_PANEL_MARGIN_MS);
-		}
-		wake_repaint();
-
 		// Hold at zero until the controller has carried the fresh frame out to
 		// the panel -- the moment before this is when the reset white could show.
 		backlight_hold_until_panel_shows();
@@ -2105,7 +2146,7 @@ void power_screen_on(void) {
 	// The picture is on the glass. Restore brightness in one write rather than
 	// adding a visible fade to every wake. Do not shorten the guarded panel
 	// initialization above: that would expose its white reset frame.
-	backlight_write(g_cfg.brightness);
+	backlight_write(effective_brightness(g_cfg.brightness));
 #ifdef HOST_WEB_EMU
 	webemu_notify_screen(true);
 #endif
@@ -2277,6 +2318,95 @@ static void low_battery_wake_expire(uint32_t now, uint32_t input_idle) {
 	}
 }
 
+// LVGL 9 calls lv_anim_start() inside label updates (such as long-scroll
+// track titles), which silently wakes lv_anim_get_timer() at 30 Hz even after
+// power_screen_off() paused it. Re-assert standby quiescence on the 250 ms
+// power tick whenever the screen is dark.
+static void enforce_standby_quiescence(void) {
+	if (g_refr_timer && !lv_timer_get_paused(g_refr_timer)) {
+		lv_timer_pause(g_refr_timer);
+	}
+	lv_timer_t *anim_timer = lv_anim_get_timer();
+	if (anim_timer && !lv_timer_get_paused(anim_timer)) {
+		lv_timer_pause(anim_timer);
+	}
+	for (int i = 0; i < g_standby_timer_count; i++) {
+		lv_timer_t *t = g_standby_timers[i];
+		if (t && g_standby_timer_slow_ms[i] == 0 && !lv_timer_get_paused(t)) {
+			g_standby_timer_was_running[i] = true;
+			lv_timer_pause(t);
+		}
+	}
+}
+
+static void thermal_guard_tick(uint32_t now) {
+	static bool inited;
+	static uint32_t last_ms;
+	static bool t1_active;
+	if (inited && since(last_ms, now) < THERMAL_POLL_MS) {
+		return;
+	}
+	inited = true;
+	last_ms = now;
+
+	int tc = axpcharge_read_temp_c();
+	pthread_mutex_lock(&g_lock);
+	g_temp_c = tc;
+	pthread_mutex_unlock(&g_lock);
+	if (tc <= 0) {
+		return;
+	}
+
+	// Tier 1: cap charging current at 500 mA on USB/VBUS.
+	if (!t1_active && tc >= THERMAL_T1_ON_C) {
+		t1_active = true;
+		fprintf(stderr, "power: thermal tier 1 (%d C) -> capping charge current to 500 mA\n", tc);
+		axpcharge_set_thermal_current_limit(true);
+	} else if (t1_active && tc <= THERMAL_T1_OFF_C) {
+		t1_active = false;
+		fprintf(stderr, "power: thermal tier 1 cleared (%d C)\n", tc);
+		axpcharge_set_thermal_current_limit(false);
+	}
+
+	// Tier 2: pause charging completely (via g_thermal_charge_paused in apply_charge_limit()).
+	if (!g_thermal_charge_paused && tc >= THERMAL_T2_ON_C) {
+		g_thermal_charge_paused = true;
+		fprintf(stderr, "power: thermal tier 2 (%d C) -> pausing battery charging\n", tc);
+	} else if (g_thermal_charge_paused && tc <= THERMAL_T2_OFF_C) {
+		g_thermal_charge_paused = false;
+		fprintf(stderr, "power: thermal tier 2 cleared (%d C) -> charging allowed again\n", tc);
+	}
+
+	// Tier 3: on any power state, dim screen <= 25% and stop background network servers.
+	bool was_t3;
+	pthread_mutex_lock(&g_lock);
+	was_t3 = g_thermal_throttled;
+	pthread_mutex_unlock(&g_lock);
+	if (!was_t3 && tc >= THERMAL_T3_ON_C) {
+		pthread_mutex_lock(&g_lock);
+		g_thermal_throttled = true;
+		pthread_mutex_unlock(&g_lock);
+		fprintf(stderr, "power: thermal tier 3 (%d C) -> dimming backlight and stopping network servers\n", tc);
+		long eff = effective_brightness(g_cfg.brightness);
+		if (g_screen_on && eff < g_cfg.brightness) {
+			backlight_write(eff);
+		}
+		if (niihub_get_enabled()) niihub_set_enabled(false);
+		if (sonixlink_get_enabled()) sonixlink_set_enabled(false);
+		if (dlna_running() || config_get_int("wireless", "dlna", 0) != 0) dlna_set_enabled(false);
+		if (airplay_running() || config_get_int("wireless", "airplay", 0) != 0) airplay_set_enabled(false);
+		if (wifitransfer_running()) wifitransfer_release_card();
+	} else if (was_t3 && tc <= THERMAL_T3_OFF_C) {
+		pthread_mutex_lock(&g_lock);
+		g_thermal_throttled = false;
+		pthread_mutex_unlock(&g_lock);
+		fprintf(stderr, "power: thermal tier 3 cleared (%d C)\n", tc);
+		if (g_screen_on) {
+			backlight_write(g_cfg.brightness);
+		}
+	}
+}
+
 static void power_timer_cb(lv_timer_t *timer) {
 	(void)timer;
 	uint32_t now = lv_tick_get();
@@ -2360,6 +2490,9 @@ static void power_timer_cb(lv_timer_t *timer) {
 			   g_cfg.screen_off_timeout_ms);
 		power_screen_off();
 	}
+	if (!g_screen_on) {
+		enforce_standby_quiescence();
+	}
 
 	// 4a-ter-pre. the panel a warning woke, once it has been read
 	low_battery_wake_expire(now, input_idle);
@@ -2408,8 +2541,9 @@ static void power_timer_cb(lv_timer_t *timer) {
 	//           halt.
 	suspend_if_idle(now, audio_busy);
 
-	// 4b. enforce the percentage limit: through the MP2731 control node or the
-	//     V1 PMIC's charge-enable bit. Reassert PMIC voltage/current options too.
+	// 4b. sample temperature / run 3-tier thermal guard, then enforce charge
+	//     limit and reassert PMIC voltage/current options.
+	thermal_guard_tick(now);
 	apply_charge_limit();
 	axpcharge_tick();
 
@@ -2448,7 +2582,7 @@ void power_set_brightness(long value) {
 	}
 	g_cfg.brightness = value;
 	if (g_screen_on) {
-		backlight_write(value); // instant (no fade) for a live settings adjustment
+		backlight_write(effective_brightness(value)); // instant (no fade) for a live settings adjustment
 	}
 }
 

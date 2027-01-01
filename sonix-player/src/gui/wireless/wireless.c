@@ -421,24 +421,24 @@ static void tokyo_panel_build(gui_config_t *cfg) {
 
 static void wireless_refresh_theme(void) {
 	bool tokyo_v1 = bp_is_tempotec_v1() && theme_uses_compact_layout();
+	bool wifi_ok = opmode_allows_wifi();
+	bool bt_ok = opmode_allows_bluetooth();
+	bool daemons_ok = opmode_allows_net_daemons();
 	if (wireless_grid) {
 		lv_obj_set_hidden(wireless_grid, tokyo_v1);
-		bool wifi_ok = opmode_allows_wifi();
-		bool bt_ok = opmode_allows_bluetooth();
 		for (int i = 0; i < 6; i++) {
 			lv_obj_t *tile = lv_obj_get_child(wireless_grid, i);
 			if (!tile) continue;
-			bool show = (i == 1) ? bt_ok : wifi_ok;
+			bool show = (i == 0) ? wifi_ok : (i == 1) ? bt_ok : (wifi_ok && daemons_ok);
 			lv_obj_set_hidden(tile, !show);
 		}
 	}
 	if (tokyo_wireless_panel) {
 		lv_obj_set_hidden(tokyo_wireless_panel, !tokyo_v1);
-		bool wifi_ok = opmode_allows_wifi();
 		lv_obj_t *wifi_card_obj = lv_obj_get_child(tokyo_wireless_panel, 0);
 		lv_obj_t *actions_card_obj = lv_obj_get_child(tokyo_wireless_panel, 2);
 		if (wifi_card_obj) lv_obj_set_hidden(wifi_card_obj, !wifi_ok);
-		if (actions_card_obj) lv_obj_set_hidden(actions_card_obj, !wifi_ok);
+		if (actions_card_obj) lv_obj_set_hidden(actions_card_obj, !(wifi_ok && daemons_ok));
 	}
 	for (int i = 0; i < WIRELESS_ACTION_COUNT; i++) {
 		if (action_icons[i].icon) {

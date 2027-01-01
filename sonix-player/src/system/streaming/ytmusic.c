@@ -13,6 +13,8 @@
 static const char *playback_cache_dir(void);
 static bool ensure_cache_dir(void);
 #include "src/system/net/http.h"
+#include "src/system/net/wifi.h"
+#include "src/system/device/opmode.h"
 #include "src/system/streaming/streamkeys.h"
 #include "src/system/streaming/ytlikes.h"
 #include "src/system/streaming/ytpodcastplayed.h"
@@ -189,6 +191,13 @@ static void load_session(void) {
 	fclose(f);
 }
 
+static pthread_mutex_t keepalive_lock = PTHREAD_MUTEX_INITIALIZER;
+static bool keepalive_enabled = false;
+static bool keepalive_stop = false;
+static bool keepalive_running = false;
+static pthread_t keepalive_tid;
+static void keepalive_start_locked(void);
+
 void ytmusic_init(void) {
 	pthread_mutex_lock(&session_lock);
 	load_session();
@@ -198,6 +207,12 @@ void ytmusic_init(void) {
 	// heart has to answer at once -- it cannot wait for a page.
 	ytlikes_init();
 	ytpodcastplayed_init();
+	pthread_mutex_lock(&keepalive_lock);
+	keepalive_enabled = config_get_bool("ytmusic", "keepalive", false);
+	if (keepalive_enabled && opmode_allows_wifi()) {
+		keepalive_start_locked();
+	}
+	pthread_mutex_unlock(&keepalive_lock);
 }
 
 bool ytmusic_configured(void) {
@@ -840,7 +855,7 @@ static bool is_managed_cookie_name(const char *name) {
 	static const char *const managed[] = {
 		"__Secure-1PSIDTS", "__Secure-3PSIDTS",
 		"__Secure-1PSIDCC", "__Secure-3PSIDCC",
-		"SIDCC", "SAPISID",
+		"SIDCC", "SAPISID", "HSID", "SSID", "APISID", "SID",
 		"__Secure-1PAPISID", "__Secure-3PAPISID",
 		"__Secure-1PSID", "__Secure-3PSID",
 		"LOGIN_INFO", "VISITOR_INFO1_LIVE", "YSC", "PREF",
@@ -885,7 +900,7 @@ static void yt_on_response_header(const char *hname, const char *hval, void *use
 				if (dlen >= sizeof(dom)) dlen = sizeof(dom) - 1;
 				memcpy(dom, attr + 7, dlen);
 				dom[dlen] = '\0';
-				if (!strcasestr(dom, "youtube.com")) return;
+				if (!strcasestr(dom, "youtube.com") && !strcasestr(dom, "google.com")) return;
 			}
 			if (!next) break;
 			attr = next + 1;
@@ -1462,12 +1477,12 @@ bool ytmusic_relay_stream_url(const char *base, const char *video_id, long itag,
 // of these fail, the player fetches a fresh list from api.invidious.io.
 static const char *const builtin_instances[] = {
 	// Invidious: /api/v1/videos endpoint + /latest_version?local=true proxy
+	"https://yt.chocolatemoo53.com",
 	"https://invidious.ritoge.com",
+	"https://invidious.tiekoetter.com",
 	"https://iv.catgirl.cloud",
-	"https://inv.thepixora.com",
 	"https://inv.nadeko.net",
 	"https://invidious.nerdvpn.de",
-	"https://yt.chocolatemoo53.com",
 	// Piped: /streams endpoint with audioStreams[].url on same host
 	"https://api.piped.private.coffee",
 	"https://pipedapi.ducks.party",
@@ -4831,4 +4846,182 @@ bool ytmusic_stream_for_playback(const ytmusic_track_t *track, char *path, size_
 	progress_expected = 0;
 	progress_percent = -1;
 	return ok;
+}
+
+// ---------------------------------------------------------------------------
+// Optional background cookie keep-alive worker
+// ---------------------------------------------------------------------------
+
+#define YTMUSIC_KEEPALIVE_INTERVAL_SECS 600
+
+static bool yt_wifi_connected(void) {
+	wifi_status_t st;
+	wifi_get_status(&st);
+	return st.state == WIFI_STATE_CONNECTED && st.ip[0] != '\0';
+}
+
+static void keepalive_rotate_once(void) {
+	if (!yt_wifi_connected() || !opmode_allows_wifi() || !ytmusic_session_cookie_attached()) {
+		return;
+	}
+	char *cookie = calloc(YTMUSIC_COOKIE_MAX, 1);
+	char *headers = calloc(YTMUSIC_COOKIE_MAX + 512, 1);
+	yt_cookie_jar_t *jar = calloc(1, sizeof(*jar));
+	if (!cookie || !headers || !jar) {
+		free(cookie);
+		free(headers);
+		free(jar);
+		return;
+	}
+	pthread_mutex_lock(&session_lock);
+	snprintf(cookie, YTMUSIC_COOKIE_MAX, "%s", session_cookie);
+	pthread_mutex_unlock(&session_lock);
+	if (!cookie[0] || !has_session_cookie(cookie)) {
+		memset(cookie, 0, YTMUSIC_COOKIE_MAX);
+		free(cookie);
+		free(headers);
+		free(jar);
+		return;
+	}
+
+	// 1. Rotate Google session cookies (__Secure-1PSIDTS / __Secure-3PSIDTS).
+	snprintf(headers, YTMUSIC_COOKIE_MAX + 512,
+			 "Origin: https://accounts.google.com\r\n"
+			 "Referer: https://accounts.google.com/\r\n"
+			 "Cookie: %s\r\n",
+			 cookie);
+	static const char rotate_body[] = "[000,\"-0000000000000000000\"]";
+	http_req_t req = {
+		.method = "POST",
+		.user_agent = YTMUSIC_CHROME_UA,
+		.extra_headers = headers,
+		.body = rotate_body,
+		.content_type = "application/json",
+		.want_error_body = false,
+		.no_https_downgrade = true,
+		.on_header = yt_on_response_header,
+		.on_header_user = jar,
+	};
+	char *body = NULL;
+	int status = 0;
+	if (http_request("https://accounts.google.com/RotateCookies", &req, &body, NULL,
+					 64 * 1024, 12, &status)) {
+		yt_apply_cookie_updates(jar);
+	}
+	free(body);
+	body = NULL;
+	memset(cookie, 0, YTMUSIC_COOKIE_MAX);
+	memset(headers, 0, YTMUSIC_COOKIE_MAX + 512);
+	free(cookie);
+	free(headers);
+	memset(jar, 0, sizeof(*jar));
+	free(jar);
+
+	// 2. Touch lightweight YouTube Music account_menu so YT-domain cookies also rotate.
+	static const char menu_req[] =
+		"{\"context\":{\"client\":{\"clientName\":\"WEB_REMIX\",\"clientVersion\":\"1.20250101.00.00\",\"hl\":\"en\",\"gl\":\"US\"}}}";
+	char err[96] = "";
+	(void)youtubei_post_ex("account/account_menu", menu_req, true, false, &body, &status,
+						   err, sizeof(err));
+	free(body);
+}
+
+#ifndef __EMSCRIPTEN__
+static void *keepalive_thread_main(void *arg) {
+	(void)arg;
+	// Wait briefly after startup/toggle before first ping.
+	for (int s = 0; s < 10; s++) {
+		pthread_mutex_lock(&keepalive_lock);
+		bool stop = keepalive_stop;
+		pthread_mutex_unlock(&keepalive_lock);
+		if (stop) goto done;
+		sleep(1);
+	}
+	for (;;) {
+		pthread_mutex_lock(&keepalive_lock);
+		bool stop = keepalive_stop;
+		pthread_mutex_unlock(&keepalive_lock);
+		if (stop) break;
+
+		keepalive_rotate_once();
+
+		for (int s = 0; s < YTMUSIC_KEEPALIVE_INTERVAL_SECS; s += 2) {
+			pthread_mutex_lock(&keepalive_lock);
+			stop = keepalive_stop;
+			pthread_mutex_unlock(&keepalive_lock);
+			if (stop) break;
+			sleep(2);
+		}
+	}
+done:
+	pthread_mutex_lock(&keepalive_lock);
+	keepalive_running = false;
+	pthread_mutex_unlock(&keepalive_lock);
+	return NULL;
+}
+#endif
+
+static void keepalive_start_locked(void) {
+#ifndef __EMSCRIPTEN__
+	if (keepalive_running) return;
+	keepalive_stop = false;
+	keepalive_running = true;
+	if (pthread_create(&keepalive_tid, NULL, keepalive_thread_main, NULL) != 0) {
+		keepalive_running = false;
+	}
+#endif
+}
+
+bool ytmusic_keepalive_get_enabled(void) {
+	pthread_mutex_lock(&keepalive_lock);
+	bool en = keepalive_enabled;
+	pthread_mutex_unlock(&keepalive_lock);
+	return en;
+}
+
+bool ytmusic_keepalive_is_running(void) {
+	pthread_mutex_lock(&keepalive_lock);
+	bool run = keepalive_running;
+	pthread_mutex_unlock(&keepalive_lock);
+	return run;
+}
+
+void ytmusic_keepalive_shutdown(void) {
+#ifndef __EMSCRIPTEN__
+	bool need_join = false;
+	pthread_t tid;
+	pthread_mutex_lock(&keepalive_lock);
+	if (keepalive_running) {
+		keepalive_stop = true;
+		tid = keepalive_tid;
+		need_join = true;
+	}
+	pthread_mutex_unlock(&keepalive_lock);
+	if (need_join) {
+		pthread_join(tid, NULL);
+	}
+#endif
+}
+
+void ytmusic_keepalive_set_enabled(bool enabled) {
+	config_set_bool("ytmusic", "keepalive", enabled);
+	config_save();
+#ifndef __EMSCRIPTEN__
+	if (enabled && opmode_allows_wifi()) {
+		pthread_mutex_lock(&keepalive_lock);
+		keepalive_enabled = true;
+		keepalive_start_locked();
+		pthread_mutex_unlock(&keepalive_lock);
+	} else {
+		pthread_mutex_lock(&keepalive_lock);
+		keepalive_enabled = enabled;
+		keepalive_stop = true;
+		pthread_mutex_unlock(&keepalive_lock);
+		ytmusic_keepalive_shutdown();
+	}
+#else
+	pthread_mutex_lock(&keepalive_lock);
+	keepalive_enabled = enabled;
+	pthread_mutex_unlock(&keepalive_lock);
+#endif
 }

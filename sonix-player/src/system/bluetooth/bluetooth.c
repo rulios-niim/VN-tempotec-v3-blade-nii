@@ -29,6 +29,7 @@
 #include "src/system/bluetooth/btstack.h"
 #include "src/system/bluetooth/btvolume.h"
 #include "src/system/core/config.h"
+#include "src/system/device/opmode.h"
 #include "src/system/device/power.h"
 #include "src/system/device/sysserver.h" // only for the notification socket now
 #include "src/system/remote/sonixlink_bt.h"
@@ -5155,6 +5156,10 @@ bool bluetooth_get_enabled(void) {
 
 static void set_enabled(bool on, bool remember) {
 	if (!worker_running) {
+		return;
+	}
+	if (on && !opmode_allows_bluetooth()) {
+		fprintf(stderr, "bluetooth: blocked by active operating mode\n");
 		return;
 	}
 

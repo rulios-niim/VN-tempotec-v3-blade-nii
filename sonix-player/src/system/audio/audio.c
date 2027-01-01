@@ -423,6 +423,19 @@ static bool output_is_usb(void) {
 	return strncmp(device, "plughw:", 7) == 0 || strncmp(device, "hw:", 3) == 0;
 }
 
+// Powers down the AK4493SEQ analog output route when playback pauses long enough
+// to release the PCM handle or stops completely. The next play or resume calls
+// auto_set_output() before reopening the stream.
+static void audio_park_output_idle(void) {
+	if (!alsa_board_is_ak4493() || output_is_bluetooth() || output_is_usb()) {
+		return;
+	}
+#ifndef HOST_BUILD
+	alsa_set_control("Output Port Switch", 0);
+	alsa_controls_note_output(0);
+#endif
+}
+
 // ...and over Bluetooth the wait is zero.
 //
 // bluealsa's PCM is not a sound card. The A2DP transport is acquired when the
@@ -3669,6 +3682,7 @@ static void play_wav_file(const char *filepath) {
 				snd_pcm_close(pcm_handle);
 				pcm_handle = NULL;
 				pcm_device_open = false;
+				audio_park_output_idle();
 				fprintf(stderr, "audio[%ld]: device released while paused (DAC powered down)\n", log_ms());
 			}
 
@@ -4489,6 +4503,7 @@ static void play_decoded_file(const char *filepath, decode_format_t format) {
 				snd_pcm_close(pcm_handle);
 				pcm_handle = NULL;
 				pcm_device_open = false;
+				audio_park_output_idle();
 				fprintf(stderr, "audio[%ld]: device released while paused (DAC powered down)\n", log_ms());
 			}
 
@@ -5085,7 +5100,10 @@ static void *playback_thread_func(void *arg) {
 				// card to finish, and the interface must not queue behind that.
 				pthread_mutex_unlock(&audio_mutex);
 				gapless_release();
-				if (!atomic_load(&power_sound_active)) alsa_track_unmute(); // nothing is queued: do not leave the DAC down
+				if (!atomic_load(&power_sound_active)) {
+					alsa_track_unmute(); // nothing is queued: do not leave the DAC down
+					audio_park_output_idle();
+				}
 				pthread_mutex_lock(&audio_mutex);
 			}
 		}
@@ -5134,6 +5152,9 @@ static void *playback_thread_func(void *arg) {
 		// skip keeps it held across the open, which is the point of it.
 		if (!replacing && !atomic_load(&power_sound_active)) {
 			alsa_track_unmute();
+			if (!gapless_holding() && !pcm_device_open) {
+				audio_park_output_idle();
+			}
 		}
 	}
 	return NULL;

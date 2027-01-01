@@ -2,12 +2,12 @@
 
 <img src="docs/assets/v3-blade-nii-logo.png" alt="V3 Blade Nii" width="420" />
 
-# V3 Blade Nii 2.6.0
+# V3 Blade Nii 2.6.1
 
 **Custom Open-Source Firmware exclusively for TempoTec V3 Blaze**  
 *(3.2" `320×480` LCD · Dual AK4493SEQ · Ingenic X1600E MIPS32r2 · 64 MB RAM)*
 
-[![Version](https://img.shields.io/badge/version-2.6.0-ffb000?style=flat-square)](https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases)
+[![Version](https://img.shields.io/badge/version-2.6.1-ffb000?style=flat-square)](https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases)
 [![Device](https://img.shields.io/badge/ONLY%20FOR-TempoTec%20V3%20Blaze-ef4444?style=flat-square)](https://www.tempotec.net/products/tempotec-v3-blaze)
 [![UI](https://img.shields.io/badge/UI-LVGL%209.6-3584e4?style=flat-square)](https://lvgl.io/)
 [![License](https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square)](LICENSE)
@@ -20,7 +20,7 @@
 
 ---
 
-> **Tiếng Việt bên dưới:** **V3 Blade Nii 2.6.0** là bản firmware mã nguồn mở (GPL-3.0) phát triển từ [Sonix Player](https://github.com/Jepl4r/sonix-player), xây dựng và kiểm thử **DUY NHẤT cho TempoTec V3 Blaze (`V3_ANALOG_2025`, `320×480`, Dual AK4493SEQ)**. Tuyệt đối **KHÔNG** cài lên TempoTec V1, V3 thường hoặc máy khác. Không kèm sẵn file firmware gốc `.upt` hay khóa Tidal/Qobuz. **[Đọc bản Tiếng Việt đầy đủ bên dưới ↓](#tieng-viet)**
+> **Tiếng Việt bên dưới:** **V3 Blade Nii 2.6.1** là bản firmware mã nguồn mở (GPL-3.0) phát triển từ [Sonix Player](https://github.com/Jepl4r/sonix-player), xây dựng và kiểm thử **DUY NHẤT cho TempoTec V3 Blaze (`V3_ANALOG_2025`, `320×480`, Dual AK4493SEQ)**. Tuyệt đối **KHÔNG** cài lên TempoTec V1, V3 thường hoặc máy khác. Không kèm sẵn file firmware gốc `.upt` hay khóa Tidal/Qobuz. **[Đọc bản Tiếng Việt đầy đủ bên dưới ↓](#tieng-viet)**
 
 ---
 
@@ -45,7 +45,7 @@
 
 ## 📸 Real Device Showcase
 
-*All **11 real 320×480 screenshots** captured directly on **TempoTec V3 Blaze** running **V3 Blade Nii 2.6.0** — unlocking the full potential of the 3.2" display and Dual AK4493SEQ DAC, paired with streaming, retro emulators, and virtual pets.*
+*All **11 real 320×480 screenshots** captured directly on **TempoTec V3 Blaze** running **V3 Blade Nii 2.6.1** — unlocking the full potential of the 3.2" display and Dual AK4493SEQ DAC, paired with streaming, retro emulators, and virtual pets.*
 
 ### 🎧 Player Themes, Lock Screen & Hi-Res Audio
 
@@ -90,7 +90,7 @@
     </td>
     <td align="center" width="33%">
       <img src="tools/v1-emulator/public/showcase/en/showcase-about.png" width="210" alt="System Info V3 Blade Nii" /><br />
-      <strong>V3 Blade Nii 2.6.0 About Page</strong><br />
+      <strong>V3 Blade Nii 2.6.1 About Page</strong><br />
       <sub>Bold branding banner, accurate TempoTec V3 Blaze &amp; Dual AKM AK4493SEQ info, microSD usage bar &amp; Wi-Fi OTA updates.</sub>
     </td>
   </tr>
@@ -150,7 +150,7 @@ Features **newly built, expanded, or deeply upgraded** compared to upstream Soni
   | White | DSD decoding (DSD64 – DSD512) |
   | Deep Blue | MQA decoding |
 - 🎨 **13 Synced Player Themes & 7 System Themes (New: Colorful)** — adds **Aura (Light/Dark)**, **Halo**, **CD Wave**, **Gallery**, **Punch**, **Vinyl** (smooth 30 FPS disc spin); introduces **Colorful** (macOS Multicolor-inspired multi-color tiles), refines **Dark & Light** contrast, while keeping the **classic default layered icons & centered layout** (with **Minimal Line** separated as its own built-in Icon Set under *Settings → Appearance → Icon Set*); the **About** brand logo now renders full-bleed with no white frame. Switching the Player layout syncs to the **Home mini-player (`58px`)**, **Lock Screen / Screensaver**, and **Nii Web Hub**. Includes a full **Color Picker** for accent hues.
-- 🎛️ **Redesigned 3.2" Control Centre** — **3 buttons per page** (6 pages, up to 18 slots) with **auto-scrolling looping labels**; replaces the old mini-player with a live **System, Source & Background / Heat Card** showing **RAM**, **microSD**, **active source**, built-in background services (*Wi-Fi, BT, SonixLink, Nii Web, File Transfer, AirPlay, DLNA, BT Receiver, High Gain*), and **currently running external SD plugins** (tapping asks for confirmation before stopping them).
+- 🎛️ **Redesigned 3.2" Control Centre** — **3 buttons per page** (up to **27 slots / 9 pages**, zero extra RAM overhead) with **auto-scrolling looping labels**; replaces the old mini-player with a live **System, Source & Background / Heat Card** showing **RAM**, **microSD**, **active source**, built-in background services (*Wi-Fi, BT, SonixLink, Nii Web, File Transfer, AirPlay, DLNA, BT Receiver, High Gain, YT Keep-Alive*), and **currently running external SD plugins** (tapping asks for confirmation before stopping them).
 - 🎚️ **10-Band EQ Quick Presets, Per-Output Auto-EQ & 2/3/4-Col Library Grid** — 10 instant presets directly on the EQ screen (*Flat, Rock, Pop, Jazz, Classical, Dance, Bass, Treble, Vocal, Acoustic*), automatic EQ switching between `3.5mm SE`, `4.4mm BAL`, Bluetooth, and USB DAC (locks manual controls while active), plus **Library Grid view with 2, 3, or 4 columns** for **Albums**, **All Tracks**, and **File Browser**.
 - 🔊 **Global Volume Popup, 4-Way Rotation & Dedicated Firmware Update Screen** — volume popup across **every screen**, **`0° / 90° / 180° / 270°`** rotation, customizable one-hand swipe actions (default swipe-down for detailed EQ), **double-tap empty space on Home/Lock Screen to sleep**, and a **dedicated full-screen Firmware Update page** styled to match the **active system theme** with **swipe-right back** (two centered OTA / microSD buttons, full-height scrollable release notes up to `6000` chars when a release is found, and pinned **Update / Back** buttons at the bottom).
 - 🔤 **Built-in Google Noto Sans + Pixel (VT323) & Handwritten Clock Fonts in ROM** — unconditional CJK (MiSans), Korean, Thai, Arabic & Vietnamese fallback regardless of UI language or missing SD card, plus built-in Pixel and Handwritten clock fonts.
@@ -162,7 +162,7 @@ Features **newly built, expanded, or deeply upgraded** compared to upstream Soni
 - 🧩 **External microSD Plugin Loader (`dlopen` `.so` + Lazy Mode + 7-Layer Safety Shield + SDK)** — **Lazy / on-demand by default** (`0 KB RAM` until opened) with per-plugin **Autostart at boot** toggle on the V3 device (device overrides manifest default); protected against corrupt/truncated/crashing `.so` files by a **7-layer safety shield**: **optional `sha256` checksum verification** (auto-generated by SDK `Makefile` and checked on both SD and `/tmp`), **full 64-byte ELF `ET_DYN`/endianness/arch/table-bounds check** (`64 B .. 4 MB`), **isolated `fork()` pre-flight probe** (`alarm(3)` + `dlopen` + `dlsym` + ABI check so crashing constructors only kill the disposable child process), **persistent `.loading` sentinel** across Autostart, Lazy mode & `on_open()` (auto-disables offending plugins), **duplicate-`id` rejection**, `/tmp/sonix-plugins/` staging (bypasses FAT32/exFAT `noexec`, `4 MB` cap), and **`/Plugins/.disable` emergency bypass**. Build the optional pack via `./build-ubuntu.sh --plugins` (`dist/V3_Blade_Nii_Plugins_Pack.zip`) with pure C ABI v1 header, `lunar-calendar`, **`sd_photo_gallery`**, `hello-plugin`, and AI-ready guide in [`sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md`](sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md).
 - 🕹️ **Native GBA (`gpSP`) & Built-in Java J2ME (`nano_j2me`) with Safe microSD Saves** — V3 hardware button mapping and toggleable/repositionable touch pads; FAT32/exFAT-safe `fsync` + periodic flush + direct write fallback across GBA, Gearboy, Java RMS (`/Games/J2ME/Saves/`), and `config.c`.
 - 🧩 **New Mini-Games & Utilities** — **Sudoku** (5 difficulties + unlimited-mistakes heart toggle), **swipe-steered Snake**, **HD/Pixel Virtual Pet engine** (e.g., Kanna `222×240`) with custom static/animated rooms from `/Pets/bg/`, C-synthesized **Ambient / Sleep Soundscapes**, **Pomodoro / Focus Timer** with auto volume ducking, and **Analog VU Meter / Spectrum Visualizer**.
-- 🛡️ **Special Operating Modes (5 modes)** — switch anytime via *Settings → Operating Modes*, *Control Centre*, or *Nii Web Hub*: **Normal**, **Pure Offline Music** (turns off Wi-Fi, web services, games & external plugins while **keeping Bluetooth available** for wireless headphones and switching once to lightweight Standard player), **Pure USB DAC** (dedicated DAC lock screen with Exit button), **Ultra Power Saver** (Wi-Fi/BT/LED/plugins off, 15s timeout, low brightness), and **Focus & Sleep** (offline + LED off + Music/EQ/Ambient/Pomodoro/Sleep Timer). Automatically snapshots and restores Normal settings on return.
+- 🛡️ **Special Operating Modes (6 modes)** — switch anytime via *Settings → Operating Modes*, *Control Centre*, or *Nii Web Hub*: **Normal** (full restore), **Pure Offline Music** (hard-blocks Wi-Fi, web servers/Nii Hub, streaming, games, LED visualizer & plugins; enables standby and 30s screen-off if disabled while **keeping Bluetooth** & Standard player), **Pure USB DAC** (Wi-Fi/BT/LED visualizer/double-tap wake off, ≤40% dim, 30s off, dedicated DAC lock screen with Exit button), **Ultra Power Saver** (Wi-Fi/BT/servers/plugins/LED/crossfade/**double-tap wake** off, ≤20% dim, 15s off, standby + 15m idle auto-off, minimal Music + Settings UI), **Focus & Sleep** (offline, LED/double-tap wake off, ≤25% dim, 20s off, standby + 15m idle auto-off, Music/EQ/Ambient/Pomodoro/Sleep Timer + BT & Standard player), and **Streaming Sleep** (keeps **Wi-Fi, Bluetooth & Streaming** on for bedtime YouTube/Podcasts/Tidal while stopping background servers/plugins/LED/crossfade/double-tap wake, dimming ≤25%, 20s off, standby + 15m idle auto-off & configurable auto-stop timer). Cleanly snapshots and restores Normal settings on return or when hopping between special modes.
 - 🗂️ **Daily Auto-Rotating Logs & Stability Hardening** — **OFF by default** for normal users (**zero continuous microSD writes**, zero ROM/RAM wear); automatically enabled only when **Developer Mode** is unlocked (or toggled manually), writing lightweight daily logs at `.local/logs/sonix_YYYY-MM-DD.log` (**auto-deletes files older than 2 days**, lazy 10s sync, `2 MB`/day cap; `last_crash.log` is written once only on actual crash); preserves smooth **30 FPS spinning disc with anti-aliasing & Aura drop shadow**, replaces 48 MB `system()` forks in USB gadget sysfs handling with direct C writes, guards `FBIOPAN_DISPLAY` when the panel is off, auto-parks disconnected Wi-Fi after 90s dark to prevent roam/DHCP storms, dispatches WebUI mode switches safely onto the LVGL thread, cancels orphaned OTA downloads on screen unload, prevents queue thumbnail leaks, unlocks ALSA mutex on unpause, and serializes artwork/lyrics workers.
 - 🌏 **Reordered Streaming Hub** — **SoundCloud → YouTube Music → Qobuz → Tidal** (+ Jellyfin, Subsonic, Podcasts, Radio) with **13 UI languages** (defaults to English).
 
@@ -369,8 +369,10 @@ The TempoTec V3 Blaze packs **Dual AKM AK4493SEQ** DACs inside a compact chassis
 | **Developer Mode (`Write log to microSD`)** | 🟡 Light (SD wear) | **OFF by default** for regular users to avoid continuous SD writes. Enable only while debugging (auto-rotates daily and prunes after 2 days). |
 
 **Quick tips to keep your V3 Blaze cool:**
+- **Firmware optimizations built in:** Dark-screen standby strictly re-pauses LVGL's 30 Hz animation/refresh timers (even across track changes); the **AK4493SEQ analog output route automatically parks (`Output Port Switch = 0`)** when stopped or paused past the release timeout; connected Wi-Fi status polling slows to **8 s (screen on) / 30 s (screen off, skipping `signal_poll`)**; forgotten idle **SonixLink / Nii Web Hub** servers auto-stop after **30 min on battery**; **screen-off defaults to 30 s** on V3 Blaze (double-tap to wake); `ntpdate` runs hourly with `ipapi.co` backoff (up to 6 h on HTTP 429); and OTA checks use `HTTP/1.1` + `gzip`. A **3-tier thermal guard** monitors sysfs / **AXP2101 die temperature** every 15 s (shown live in Control Centre & `/api/system`): **52 °C** caps charging to 500 mA (clears ≤ 46 °C), **60 °C** pauses charging (≤ 50 °C), and **68 °C** dims backlight ≤ 25% and stops background network servers (≤ 58 °C). Continuous 96 kHz/24-bit playback on the **Dual AK4493SEQ** analog stage still generates mild natural warmth even with no headphones connected.
 - Swipe up to **Control Centre → Background / Heat sources** to see active warm services/plugins and tap to turn them off instantly.
 - Open **Settings → Operating Mode** and switch to **Pure Offline Music** (disables Wi-Fi, background servers, games & plugins while keeping Bluetooth & EQ) or **Ultra Power Saver** for the coolest, longest listening sessions.
+- **Migrating from `carmine-bin/sonix-player-tempotec-v3-blaze`:** Both ports keep the stock v1.3 kernel untouched and share `/usr/data/device_config.ini`. Flashing V3 Blade Nii directly is safe for kernel/rootfs; however, if legacy settings such as `screen_off=off` or random config quirks carry over, reset settings from *Settings → System* or re-select an Operating Mode once after flashing.
 
 ---
 
@@ -439,7 +441,7 @@ Licensed under **[GPL-3.0](LICENSE)**, same as the original project.
 
 ## 🇻🇳 Phiên bản Tiếng Việt
 
-> **V3 Blade Nii 2.6.0** — Custom Open-Source Firmware dành riêng cho **TempoTec V3 Blaze**  
+> **V3 Blade Nii 2.6.1** — Custom Open-Source Firmware dành riêng cho **TempoTec V3 Blaze**  
 > *(3.2" `320×480` LCD · Dual AK4493SEQ · Ingenic X1600E MIPS32r2 · 64 MB RAM)*
 
 [↑ Back to English](#v3-blade-nii-260) · [Cảnh báo](#vi-warnings) · [Showcase](#vi-showcase) · [Điểm mới](#diem-moi) · [Kế thừa](#vi-shared) · [Firmware gốc](#vi-stock) · [Cài đặt & OTA](#vi-install) · [Tự Build](#vi-build) · [Hướng dẫn](#vi-guides) · [Plugin SDK](sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md) · [Credits](#vi-credits)
@@ -467,7 +469,7 @@ Licensed under **[GPL-3.0](LICENSE)**, same as the original project.
 
 ### 📸 Hình ảnh thực tế (Showcase)
 
-*Toàn bộ **11 ảnh chụp màn hình 320×480** trực tiếp trên **TempoTec V3 Blaze** chạy **V3 Blade Nii 2.6.0** — khai thác trọn vẹn màn hình 3.2" và cụm DAC kép AK4493SEQ, kết hợp giải trí đa năng từ nhạc trực tuyến đến game cổ điển & thú cưng ảo.*
+*Toàn bộ **11 ảnh chụp màn hình 320×480** trực tiếp trên **TempoTec V3 Blaze** chạy **V3 Blade Nii 2.6.1** — khai thác trọn vẹn màn hình 3.2" và cụm DAC kép AK4493SEQ, kết hợp giải trí đa năng từ nhạc trực tuyến đến game cổ điển & thú cưng ảo.*
 
 #### 🎧 Trình phát nhạc, Giao diện & Âm thanh Hi-Res
 
@@ -512,7 +514,7 @@ Licensed under **[GPL-3.0](LICENSE)**, same as the original project.
     </td>
     <td align="center" width="33%">
       <img src="tools/v1-emulator/public/showcase/showcase-about.png" width="210" alt="System Info V3 Blade Nii" /><br />
-      <strong>Thông tin V3 Blade Nii 2.6.0</strong><br />
+      <strong>Thông tin V3 Blade Nii 2.6.1</strong><br />
       <sub>Logo thương hiệu nổi bật, nhận diện chuẩn TempoTec V3 Blaze · Dual AKM AK4493SEQ, thanh dung lượng microSD &amp; cập nhật OTA.</sub>
     </td>
   </tr>
@@ -570,7 +572,7 @@ Các tính năng được **làm mới, mở rộng hoặc nâng cấp sâu** so
   | Trắng | Giải mã DSD (DSD64 – DSD512) |
   | Xanh dương đậm | Giải mã MQA |
 - 🎨 **13 Player Themes đồng bộ toàn hệ thống & 7 System Themes (mới: Colorful / Sặc sỡ)** — thêm **Aura (Sáng/Tối)**, **Halo**, **CD Wave**, **Gallery**, **Punch**, **Vinyl** (đĩa xoay 30 FPS mượt); bổ sung theme **Colorful (Sặc sỡ)** phối nhiều màu lấy cảm hứng từ macOS Multicolor, tinh chỉnh lại độ tương phản **Sáng / Tối** vẫn giữ **bố cục & bộ biểu tượng nhiều lớp mặc định** (tách riêng kiểu nét mảnh **Tối giản (Nét mảnh) / Minimal Line** thành một bộ biểu tượng có sẵn trong *Cài đặt → Giao diện → Bộ biểu tượng*); logo thương hiệu **Giới thiệu** hiển thị tràn viền không khung trắng. Đổi theme Player tự đồng bộ sang **mini-player Trang chủ (`58px`)**, **Màn hình chờ / khóa** và **Nii Web Hub**. Bổ sung **Color Picker** tự kéo chọn màu nhấn.
-- 🎛️ **Trung tâm điều khiển thiết kế lại cho màn 3.2"** — bố cục **3 nút/trang** (6 trang, tối đa 18 slot) kèm **tên nút tự cuộn ngang lặp lại** nếu dài; thay mini-player cũ bằng thẻ theo dõi **RAM**, **microSD**, **nguồn phát**, các tác vụ **chạy ngầm/gây nóng máy** (*Wi-Fi, BT, SonixLink, Nii Web, Truyền tệp, AirPlay, DLNA, Bộ thu BT, High Gain*) và cả **plugin ngoài đang chạy** (chạm sẽ hỏi xác nhận trước khi dừng).
+- 🎛️ **Trung tâm điều khiển thiết kế lại cho màn 3.2"** — bố cục **3 nút/trang** (lên tới **27 nút / 9 trang**, không tốn thêm RAM) kèm **tên nút tự cuộn ngang lặp lại** nếu dài; thay mini-player cũ bằng thẻ theo dõi **RAM**, **microSD**, **nguồn phát**, các tác vụ **chạy ngầm/gây nóng máy** (*Wi-Fi, BT, SonixLink, Nii Web, Truyền tệp, AirPlay, DLNA, Bộ thu BT, High Gain, YT Keep-Alive*) và cả **plugin ngoài đang chạy** (chạm sẽ hỏi xác nhận trước khi dừng).
 - 🎚️ **EQ 10 dải có Preset nhanh & Auto-EQ theo cổng ra** — dải 10 Preset chọn ngay trên màn EQ (*Phẳng, Rock, Pop, Jazz, Cổ điển, Dance, Âm trầm, Âm cao, Giọng hát, Acoustic*) và **Per-Output Auto-EQ** tự chuyển preset khi đổi giữa `3.5mm SE`, `4.4mm BAL`, Bluetooth và USB DAC (khi bật sẽ tự khóa bảng chỉnh tay). Bổ sung **Dạng lưới Thư viện 2 / 3 / 4 cột** cho **Album**, **Tất cả bài hát** và **Duyệt tệp**.
 - 🔊 **Popup âm lượng toàn cục, Tùy biến một tay & Trang cập nhật FW toàn màn hình** — popup âm lượng hiển thị trên **mọi màn hình**, xoay màn hình **4 chiều (`0° / 90° / 180° / 270°`)**, cấu hình hướng vuốt (mặc định vuốt từ trên xuống mở EQ chi tiết), **chạm 2 lần vùng trống trên màn hình chính / khóa để tắt màn**, cùng **trang cập nhật firmware riêng toàn màn hình** theo đúng màu **theme hệ thống**, hỗ trợ **vuốt phải để quay lại** (hai nút kiểm tra OTA / Thẻ SD đặt giữa màn hình, release notes đầy đủ lên tới `6000` ký tự cuộn dọc mượt mà và ghim cố định nút **Đồng ý cập nhật / Quay lại** ở cạnh dưới).
 - 🔤 **Phông chữ mặc định Google Noto Sans + Pixel (VT323) & Viết tay tích hợp trong ROM** — hiển thị chuẩn tiếng Trung, Nhật, Hàn, Thái, Ả Rập, Việt ngay cả khi chọn giao diện Tiếng Việt hay không gắn thẻ nhớ; thêm 2 phông đồng hồ **Pixel (VT323)** và **Viết tay** sẵn trong FW.
@@ -582,7 +584,7 @@ Các tính năng được **làm mới, mở rộng hoặc nâng cấp sâu** so
 - 🧩 **Plugin ngoài trên thẻ nhớ microSD (`dlopen` `.so` + Lazy Mode + Khiên bảo vệ 7 lớp + SDK)** — mặc định nạp theo yêu cầu (**Lazy**, `0 KB RAM` khi chưa mở) và cho phép bật/tắt **Tự khởi động cùng máy** ngay trên V3 (cài đặt trên máy luôn ưu tiên hơn manifest); được bảo vệ trước file `.so` hỏng/cụt/lỗi crash nhờ **khiên bảo vệ 7 lớp**: **xác thực `sha256` tùy chọn** (được `Makefile` của SDK tự động sinh và kiểm tra cả trên thẻ lẫn `/tmp`), **kiểm tra ELF 64-byte đầy đủ (`ET_DYN`, endianness, kiến trúc, giới hạn bảng header, `64 B .. 4 MB`)**, **chạy thử cách ly bằng tiến trình con `fork()`** (`alarm(3)` + `dlopen` + `dlsym` + kiểm tra ABI — nếu `.so` lỗi/segfault chỉ tiến trình con chết, máy không bị sập), **cờ `.loading` xuyên suốt** cho cả Autostart, Lazy mode & `on_open()` (tự động tắt nếu crash), **từ chối trùng `id`**, chép qua `/tmp/sonix-plugins/` tránh giới hạn `noexec` FAT32/exFAT (`4 MB`), và **nút thoát khẩn cấp `/Plugins/.disable`**. Build gói plugin tùy chọn bằng `./build-ubuntu.sh --plugins` (`dist/V3_Blade_Nii_Plugins_Pack.zip`) gồm bộ SDK thuần C ABI v1, `lunar-calendar`, **`sd_photo_gallery`**, `hello-plugin` và hướng dẫn cho AI tại [`sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md`](sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md).
 - 🕹️ **Giả lập GBA (`gpSP`) & Java J2ME (`nano_j2me`) tích hợp sẵn + Lưu an toàn ra thẻ nhớ** — gán phím cứng V3, tùy chỉnh ẩn/hiện/vị trí phím ảo; ghi file an toàn cho FAT32/exFAT (`fsync` + flush định kỳ + fallback trực tiếp) trên cả GBA, Gearboy, Java RMS (`/Games/J2ME/Saves/`) và `config.c`.
 - 🧩 **Mini-game & Tiện ích mới** — **Sudoku** (5 độ khó + nút trái tim thử sai không giới hạn), **Rắn săn mồi vuốt để rẽ hướng**, **Thú cưng ảo (Virtual Pet)** hỗ trợ cả **Pixel Art** lẫn **HD RGBA** (vd. Kanna `222×240`) + nền phòng tĩnh/động từ `/Pets/bg/`, **Ambient / Sleep Soundscapes** (tổng hợp bằng code C), **Pomodoro / Focus Timer** tự giảm âm lượng, **Analog VU Meter / Spectrum Visualizer**.
-- 🛡️ **Chế độ hoạt động đặc thù (5 mode)** — chuyển nhanh tại *Cài đặt → Chế độ hoạt động đặc thù*, *Trung tâm điều khiển* hoặc *Nii Web Hub*: **Bình thường**, **Chỉ nghe nhạc Offline** (tắt Wi-Fi, dịch vụ mạng, game & plugin nhưng **vẫn cho bật Bluetooth** cho tai nghe không dây; tự chọn 1 lần theme Standard nhẹ), **Chỉ USB DAC** (khóa giao diện chuyên DAC kèm nút thoát), **Siêu tiết kiệm pin** (tắt Wi-Fi/BT/LED/plugin, màn hình 15s, độ sáng thấp) và **Tập trung & Ngủ** (offline + tắt LED + Nhạc/EQ/Ambient/Pomodoro/Hẹn giờ tắt). Tự lưu & khôi phục cấu hình cũ khi quay về chế độ Bình thường.
+- 🛡️ **Chế độ hoạt động đặc thù (6 mode)** — chuyển nhanh tại *Cài đặt → Chế độ hoạt động đặc thù*, *Trung tâm điều khiển* hoặc *Nii Web Hub*: **Bình thường** (khôi phục toàn bộ), **Chỉ nghe nhạc Offline** (khóa cứng Wi-Fi, server ngầm/Nii Hub, streaming, game, LED nháy nhạc & plugin; bật standby & tắt màn 30s nếu đang tắt nhưng **giữ Bluetooth** & theme Standard), **Chỉ USB DAC** (tắt Wi-Fi/BT/LED nháy nhạc/chạm 2 lần, sáng ≤40%, tắt màn 30s, giao diện chuyên DAC kèm nút thoát), **Siêu tiết kiệm pin** (tắt Wi-Fi/BT/server/plugin/LED/crossfade/**chạm 2 lần mở màn**, sáng ≤20%, tắt màn 15s, standby + tự tắt 15p, giao diện gọn chỉ Nhạc & Cài đặt), **Tập trung & Ngủ** (offline, tắt LED/chạm 2 lần, sáng ≤25%, tắt màn 20s, standby + tự tắt 15p, Nhạc/EQ/Ambient/Pomodoro/Hẹn giờ + BT & Standard) và **Ngủ kèm Streaming** (giữ **Wi-Fi, Bluetooth & Streaming** cho YouTube/Podcast/Tidal khi ngủ, tắt server ngầm/plugin/LED/crossfade/chạm 2 lần, sáng ≤25%, tắt màn 20s, standby + tự tắt 15p kèm hẹn giờ tự tắt tùy chỉnh). Tự lưu & khôi phục cấu hình cũ khi quay về Bình thường hoặc chuyển chéo giữa các mode.
 - 🗂️ **Log xoay vòng theo ngày & Gia cố độ ổn định** — mặc định **TẮT hoàn toàn** cho người dùng thường (**không ghi liên tục lên thẻ nhớ microSD**, không hại ROM/RAM); chỉ tự động bật log gọn theo ngày tại `.local/logs/sonix_YYYY-MM-DD.log` khi mở **Chế độ nhà phát triển** (hoặc tự bật tay; **tự xóa file cũ quá 2 ngày**, đồng bộ chậm 10s, giới hạn `2 MB`/ngày, riêng `last_crash.log` chỉ ghi 1 lần khi thực sự crash); giữ nguyên **đĩa xoay 30 FPS mượt mà kèm khử răng cưa & bóng đổ Aura**, loại bỏ `system()` fork 48 MB ở USB gadget sysfs, chặn `FBIOPAN_DISPLAY` khi màn hình đang tắt, tự park Wi-Fi mất kết nối sau 90s màn hình tối tránh bão roam/DHCP, xếp hàng đổi chế độ từ WebUI về luồng LVGL chính, hủy OTA khi rời màn hình đột ngột, giải phóng đúng ảnh bìa hàng chờ, mở khóa ALSA mutex khi unpause và tuần tự hóa luồng vẽ lời/bìa nhạc.
 - 🌏 **Sắp xếp lại Streaming** — theo thứ tự ưu tiên **SoundCloud → YouTube Music → Qobuz → Tidal** (+ Jellyfin, Subsonic, Podcasts, Radio), hỗ trợ **13 ngôn ngữ** (mặc định Tiếng Anh).
 
@@ -788,8 +790,10 @@ TempoTec V3 Blaze sử dụng chip DAC đôi **AK4493SEQ** trong thân máy nh�
 | **Chế độ nhà phát triển (`Ghi log ra microSD`)** | 🟡 Nhẹ (ghi thẻ nhớ) | Đã **tắt mặc định** cho người dùng thường để tránh ghi thẻ liên tục. Chỉ bật khi cần bắt lỗi (tự chia file theo ngày và xóa log cũ hơn 2 ngày). |
 
 **Mẹo giúp máy luôn mát & tối ưu pin:**
+- **Tối ưu sẵn trong firmware:** Khi màn hình tắt, hệ thống cưỡng chế tạm dừng timer đồ họa/hoạt ảnh 30 Hz của LVGL (ngay cả khi tự chuyển bài); **tầng analog AK4493SEQ tự ngắt tuyến (`Output Port Switch = 0`)** khi tạm dừng lâu hoặc dừng hẳn; poll trạng thái Wi-Fi đã kết nối giãn lên **8 giây (sáng màn) / 30 giây (tắt màn, bỏ qua `signal_poll`)**; **SonixLink / Nii Web Hub** tự tắt sau **30 phút không dùng khi chạy pin**; **mặc định tắt màn hình 30 giây** trên V3 Blaze (chạm đúp để đánh thức); `ntpdate` giãn 1 giờ kèm backoff `ipapi.co` tối đa 6 giờ (HTTP 429); OTA dùng `HTTP/1.1` + `gzip`. Cơ chế **bảo vệ nhiệt 3 tầng** đọc nhiệt độ sysfs / **ADC chip AXP2101** mỗi 15 giây (hiện trong Trung tâm điều khiển & `/api/system`): **52 °C** hạ dòng sạc 500 mA (nhả ở ≤ 46 °C), **60 °C** tạm ngưng sạc (≤ 50 °C), **68 °C** hạ độ sáng ≤ 25% và dừng các server mạng nền (≤ 58 °C). Lưu ý tầng analog **Dual AK4493SEQ** vẫn ấm nhẹ tự nhiên khi phát Hi-Res 96 kHz/24-bit liên tục dù chưa cắm tai nghe.
 - Vuốt từ cạnh dưới mở **Trung tâm điều khiển → Chạy ngầm / Nguồn gây nóng** để xem nhanh các dịch vụ/plugin đang chạy và nhấn tắt trực tiếp.
 - Vào **Cài đặt → Chế độ hoạt động** và chọn **Chỉ nghe nhạc offline** (ngắt Wi-Fi/dịch vụ/game/plugin nhưng vẫn giữ Bluetooth & EQ) hoặc **Siêu tiết kiệm pin** cho những buổi nghe dài.
+- **Chuyển từ `carmine-bin/sonix-player-tempotec-v3-blaze`:** Cả hai bản đều giữ nguyên kernel gốc v1.3 và dùng chung `/usr/data/device_config.ini`. Cài đè V3 Blade Nii hoàn toàn an toàn cho kernel/rootfs; tuy nhiên nếu còn cài đặt cũ (như `screen_off=off`), bạn nên đặt lại cài đặt trong *Cài đặt → Hệ thống* hoặc chọn lại một Chế độ hoạt động sau khi flash.
 
 ---
 

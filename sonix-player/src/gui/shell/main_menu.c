@@ -656,6 +656,7 @@ void main_menu_init(gui_config_t *cfg) {
 	lv_image_set_src(mini_player_icon, &icon_music2);
 	fit_menu_icon(mini_player_icon, &icon_music2, 15);
 	lv_obj_add_style(mini_player_icon, &theme_style_icon, 0);
+	lv_obj_set_clickable(mini_player_icon, false);
 
 	mini_player_copy = lv_obj_create(mini_player);
 	lv_obj_t *copy = mini_player_copy;
@@ -666,6 +667,7 @@ void main_menu_init(gui_config_t *cfg) {
 	lv_obj_set_style_pad_all(copy, 0, 0);
 	lv_obj_set_style_pad_gap(copy, 0, 0);
 	lv_obj_set_scrollable(copy, false);
+	lv_obj_set_clickable(copy, false);
 	lv_obj_set_flex_flow(copy, LV_FLEX_FLOW_COLUMN);
 	lv_obj_set_flex_align(copy, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER);
 	lv_obj_set_flex_grow(copy, 0);
@@ -674,18 +676,21 @@ void main_menu_init(gui_config_t *cfg) {
 	lv_obj_set_width(mini_player_title, lv_pct(100));
 	lv_obj_add_style(mini_player_title, &theme_style_text, 0);
 	lv_obj_set_style_text_font(mini_player_title, &font_ui_14, 0);
+	lv_obj_set_clickable(mini_player_title, false);
 	scrolltext_apply(mini_player_title);
 
 	mini_player_subtitle = lv_label_create(copy);
 	lv_obj_set_width(mini_player_subtitle, lv_pct(100));
 	lv_obj_add_style(mini_player_subtitle, &theme_style_text_dim, 0);
 	lv_obj_set_style_text_font(mini_player_subtitle, &font_ui_14, 0);
+	lv_obj_set_clickable(mini_player_subtitle, false);
 	scrolltext_apply(mini_player_subtitle);
 
 	lv_obj_t *mini_chevron = lv_image_create(mini_player);
 	lv_image_set_src(mini_chevron, &icon_chevron_right);
 	fit_menu_icon(mini_chevron, &icon_chevron_right, 14);
 	lv_obj_add_style(mini_chevron, &theme_style_icon, 0);
+	lv_obj_set_clickable(mini_chevron, false);
 
 	lv_obj_add_event_cb(main_menu_screen, main_menu_screen_loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
 	mini_player_timer = lv_timer_create(mini_player_timer_cb, 1000, NULL);

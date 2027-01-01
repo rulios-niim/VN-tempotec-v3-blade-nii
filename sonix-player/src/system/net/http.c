@@ -781,11 +781,11 @@ static bool source_read_line(source_t *src, char *out, size_t out_size) {
 // The API's own answers are not chunked, but a proxy in front of one of the
 // mirrors may chunk a long reply -- and a long reply is exactly what a list of
 // stations is.
-static void read_chunked(source_t *src, body_t *b) {
+static bool read_chunked(source_t *src, body_t *b) {
 	char line[64];
 	for (;;) {
 		if (!source_read_line(src, line, sizeof(line))) {
-			return;
+			return false;
 		}
 
 		// The length may carry chunk extensions after a ';'.
@@ -793,9 +793,13 @@ static void read_chunked(source_t *src, body_t *b) {
 		if (semi) {
 			*semi = '\0';
 		}
-		long len = strtol(line, NULL, 16);
-		if (len <= 0) {
-			return; // the last chunk (trailers, if any, are of no interest)
+		char *end = NULL;
+		long len = strtol(line, &end, 16);
+		if (end == line || len < 0) {
+			return false;
+		}
+		if (len == 0) {
+			return true; // the last chunk (trailers, if any, are of no interest)
 		}
 
 		char buf[8192];
@@ -803,17 +807,18 @@ static void read_chunked(source_t *src, body_t *b) {
 		while (left > 0) {
 			size_t want = left > sizeof(buf) ? sizeof(buf) : left;
 			if (!source_read_exact(src, buf, want)) {
-				return;
+				return false;
 			}
 			if (!body_append(b, buf, want)) {
-				return;
+				// Deliberate cap at caller's limit.
+				return true;
 			}
 			left -= want;
 		}
 
 		char crlf[2];
 		if (!source_read_exact(src, crlf, 2)) {
-			return;
+			return false;
 		}
 	}
 }
@@ -1055,7 +1060,7 @@ static bool get_once(const url_t *u, const http_req_t *req, char **out, size_t *
 		return false;
 	}
 	int n = snprintf(request, req_cap,
-					 "%s %s HTTP/1.0\r\n"
+					 "%s %s HTTP/1.1\r\n"
 					 "Host: %s\r\n"
 					 "User-Agent: %s\r\n"
 					 "Accept: */*\r\n"
@@ -1133,7 +1138,12 @@ static bool get_once(const url_t *u, const http_req_t *req, char **out, size_t *
 
 	if (chunked) {
 		source_t src = {.conn = &conn, .lead = lead, .lead_len = (size_t)lead_len, .lead_pos = 0};
-		read_chunked(&src, &body);
+		if (!read_chunked(&src, &body)) {
+			fprintf(stderr, "http: %s%.*s -> chunked body cut short\n", u->host, (int)strcspn(u->path, "?"), u->path);
+			conn_close(&conn);
+			free(body.data);
+			return false;
+		}
 	} else {
 		if (lead_len > 0 && !body_append(&body, lead, (size_t)lead_len)) {
 			conn_close(&conn);

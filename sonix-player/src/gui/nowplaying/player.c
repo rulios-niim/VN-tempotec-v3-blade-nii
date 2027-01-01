@@ -7252,7 +7252,10 @@ static void update_progress(void) {
 
 	device_state_t state;
 	device_state_get(&state);
-	lv_obj_set_clickable(progress_slider, !subsonicstream_owns(state.current_file));
+	bool screen_on = power_screen_is_on();
+	if (screen_on) {
+		lv_obj_set_clickable(progress_slider, !subsonicstream_owns(state.current_file));
+	}
 
 	// The live source moves under the player: the station's own name comes
 	// with the connection, the on-air title arrives later and keeps changing,
@@ -7270,22 +7273,24 @@ static void update_progress(void) {
 			// In or out of live: the whole display changes hands.
 			refresh_now_playing();
 			device_state_get(&state);
-		} else if (state.live && serial != last_serial) {
+		} else if (screen_on && state.live && serial != last_serial) {
 			last_serial = serial;
 			refresh_live_texts(&state);
 		}
 	}
 
-	// Asked on every poll and not only at a track change, for the routes that
-	// are not one: a phone claiming the output over AirPlay does not change the
-	// track -- it takes the DAC away under the one that is loaded -- and the
-	// answer here has to follow it. Two string compares and a struct copy,
-	// twice a second.
-	update_layout(&state);
-	// Likewise the transport: radio.txt can be reloaded under a station, which
-	// decides whether previous and next are there for it.
-	apply_live_mode(state.live);
-	apply_connecting();
+	if (screen_on) {
+		// Asked on every poll and not only at a track change, for the routes that
+		// are not one: a phone claiming the output over AirPlay does not change the
+		// track -- it takes the DAC away under the one that is loaded -- and the
+		// answer here has to follow it. Two string compares and a struct copy,
+		// twice a second.
+		update_layout(&state);
+		// Likewise the transport: radio.txt can be reloaded under a station, which
+		// decides whether previous and next are there for it.
+		apply_live_mode(state.live);
+		apply_connecting();
+	}
 
 	// The bar itself is set by set_progress_label() below, which knows
 	// whether it stands for the file or for the chapter.
@@ -7301,26 +7306,28 @@ static void update_progress(void) {
 	progress_running = state.status == AUDIO_STATUS_PLAYING && state.progress_total_secs > 0;
 	if (smooth_timer) {
 		lv_timer_set_period(smooth_timer, cover_spin_active() ? 33 : SMOOTH_PERIOD_MS);
-		if (progress_running && power_screen_is_on()) {
+		if (progress_running && screen_on) {
 			lv_timer_resume(smooth_timer);
 		} else {
 			lv_timer_pause(smooth_timer);
 		}
 	}
 
-	set_progress_label(state.progress_current_secs, current_total_length);
-	update_ab_markers();
-	// Album Art Max: the two clocks are not on the page, and come up over the
-	// dimmed picture while a scrub is running. This poll can only see half of
-	// that -- a held skip key, which the playback side reports -- because a
-	// finger on the band pauses this very timer while it is down; that half is
-	// the slider's own callbacks (progress_slider_event_cb).
-	if (layout_aam_now) {
-		aam_scrub_apply(aam_scrub_touch || device_state_scrub_active(NULL));
+	if (screen_on) {
+		set_progress_label(state.progress_current_secs, current_total_length);
+		update_ab_markers();
+		// Album Art Max: the two clocks are not on the page, and come up over the
+		// dimmed picture while a scrub is running. This poll can only see half of
+		// that -- a held skip key, which the playback side reports -- because a
+		// finger on the band pauses this very timer while it is down; that half is
+		// the slider's own callbacks (progress_slider_event_cb).
+		if (layout_aam_now) {
+			aam_scrub_apply(aam_scrub_touch || device_state_scrub_active(NULL));
+		}
+		wave_refresh(cover_shown_path, state.progress_current_secs);
+		lyrics_request(&state);
+		lyrics_follow(state.progress_current_secs);
 	}
-	wave_refresh(cover_shown_path, state.progress_current_secs);
-	lyrics_request(&state);
-	lyrics_follow(state.progress_current_secs);
 	apply_playback_status(state.status);
 	// Asked every poll rather than only on a track change: the answer comes
 	// from the audiobook index, which a scan finishing can change under a
@@ -7330,7 +7337,9 @@ static void update_progress(void) {
 	// player dressed as a podcast over a song.
 	apply_audiobook_mode(!state.live && audiobook_is_playing(),
 						 !state.live && podcastcache_is_episode(state.current_file));
-	update_format_label(&state); // the rate/bits settle shortly after the start
+	if (screen_on) {
+		update_format_label(&state); // the rate/bits settle shortly after the start
+	}
 
 	// Where the book got to. Not the same thing as "remember track" below and
 	// not subject to its switch: that setting is about which track comes back
@@ -7944,7 +7953,11 @@ static void smooth_timer_cb(lv_timer_t *timer) {
 	// Nothing is drawn for a screen nobody is looking at, or for a page that is
 	// not the one on show. Drawing a dark panel is work this device cannot
 	// spare and has paid for before.
-	if (!sheet_open || !power_screen_is_on()) {
+	if (!power_screen_is_on()) {
+		lv_timer_pause(timer);
+		return;
+	}
+	if (!sheet_open) {
 		return;
 	}
 
@@ -9739,7 +9752,7 @@ void player_init(gui_config_t *cfg) {
 	// until the screen came back on and consumed the completion left waiting.
 	// The period is still apply_playback_status's to decide (fast while
 	// playing, slow when stopped), in the dark too.
-	power_slow_in_standby(progress_slider_timer, POLL_PERIOD_PLAYING_MS);
+	power_slow_in_standby(progress_slider_timer, 1000);
 
 	// The sleep timer's own tick. Slowed in standby and not stopped, because
 	// the screen being dark is the normal case for it -- and slowing it costs

@@ -95,7 +95,7 @@ void quickpanel_drag_end(void);
 // as two lists (see quickpanel_move_in_use).
 // ---------------------------------------------------------------------------
 
-#define QP_SLOT_COUNT 18
+#define QP_SLOT_COUNT 27
 #define QP_SLOT_VISIBLE 3 // 3 labeled tiles per page
 #define QP_PAGE_COUNT (QP_SLOT_COUNT / QP_SLOT_VISIBLE)
 

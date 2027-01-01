@@ -256,6 +256,7 @@
       set_opmode: "Chế độ hoạt động đặc thù",
       opmode_0: "Bình thường (Đầy đủ)", opmode_1: "Chỉ nghe nhạc Offline (Tắt Wi-Fi, giữ BT)",
       opmode_2: "Chỉ USB DAC", opmode_3: "Siêu tiết kiệm pin", opmode_4: "Tập trung & Ngủ",
+      opmode_5: "Ngủ kèm Streaming (Wi-Fi/BT bật)",
       log_auto_daily: "Log xoay vòng theo ngày (tự xóa sau 2 ngày)",
       opmode_warn_off: "Chuyển sang chế độ này sẽ tắt Wi-Fi và ngắt kết nối Nii Web Hub. Tiếp tục?",
       extp_title: "Plugin ngoài (microSD /Plugins/)", extp_rescan: "Quét lại",
@@ -357,6 +358,7 @@
       set_opmode: "Special Operating Mode",
       opmode_0: "Normal (Full)", opmode_1: "Pure Offline Music (Wi-Fi off, BT allowed)",
       opmode_2: "Pure USB DAC", opmode_3: "Ultra Power Saver", opmode_4: "Focus & Sleep",
+      opmode_5: "Streaming Sleep (Wi-Fi/BT on)",
       log_auto_daily: "Daily auto-rotating log (auto-delete after 2 days)",
       opmode_warn_off: "Switching to this mode turns off Wi-Fi and disconnects Nii Web Hub. Continue?",
       extp_title: "External Plugins (microSD /Plugins/)", extp_rescan: "Rescan",
@@ -1215,7 +1217,7 @@
     try {
       const info = await apiGet("/api/info");
       el.devName.textContent = info.brand || "V3 Blade Nii";
-      if (el.infoOs) el.infoOs.textContent = info.os_version || info.firmware || "V3 Blade Nii 2.6.0";
+      if (el.infoOs) el.infoOs.textContent = info.os_version || info.firmware || "V3 Blade Nii 2.6.1";
       el.infoModel.textContent = info.model || "TempoTec V3 Blaze";
       if (info.webui_source) {
         webuiSource = info.webui_source;
@@ -1844,23 +1846,116 @@
         fillSelect(sel, opts, curVal);
       }
     }
-    el.eqSliders.innerHTML = (eq.bands || [])
-      .map((b) => {
-        const fl = b.freq >= 1000 ? `${(b.freq / 1000).toFixed(b.freq % 1000 === 0 ? 0 : 1)} kHz` : `${b.freq} Hz`;
-        const db = (b.tenths / 10).toFixed(1);
-        return `<div class="slider-row">
-          <span>${fl}</span>
-          <input type="range" min="-120" max="120" step="5" value="${b.tenths}" data-eq="${b.index}">
-          <strong id="eq-v-${b.index}">${b.tenths > 0 ? "+" : ""}${db}</strong>
-        </div>`;
-      })
-      .join("");
-    el.eqSliders.querySelectorAll("[data-eq]").forEach((inp) => {
-      const idx = inp.dataset.eq;
-      inp.addEventListener("input", () => {
-        const v = Number(inp.value);
-        $(`eq-v-${idx}`).textContent = `${v > 0 ? "+" : ""}${(v / 10).toFixed(1)}`;
-        debouncedAudioBand({ eq_band: idx, eq_tenths: v });
+    const bands = (eq.bands || []).slice();
+    const eqState = bands.map((b) => Number(b.tenths || 0));
+    const shortFreq = (f) => (f >= 1000 ? `${f / 1000}k` : `${f}`);
+    const fmtDb = (t) => {
+      if (t === 0) return "0";
+      const s = t > 0 ? "+" : "";
+      return t % 10 === 0 ? `${s}${t / 10}` : `${s}${(t / 10).toFixed(1)}`;
+    };
+
+    const drawEqCurve = () => {
+      const svg = el.eqSliders.querySelector(".eq-curve-svg");
+      if (!svg || !bands.length) return;
+      const W = 1000, H = 180, padY = 10, usable = H - padY * 2;
+      const pts = eqState.map((v, i) => ({
+        x: ((i + 0.5) / bands.length) * W,
+        y: padY + ((120 - v) / 240) * usable,
+      }));
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1] || pts[i];
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const p3 = pts[i + 2] || p2;
+        const c1x = p1.x + (p2.x - p0.x) / 6;
+        const c1y = Math.max(padY, Math.min(H - padY, p1.y + (p2.y - p0.y) / 6));
+        const c2x = p2.x - (p3.x - p1.x) / 6;
+        const c2y = Math.max(padY, Math.min(H - padY, p2.y - (p3.y - p1.y) / 6));
+        d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+      }
+      const midY = (H / 2).toFixed(1);
+      const areaD = `${d} L ${pts[pts.length - 1].x.toFixed(1)} ${midY} L ${pts[0].x.toFixed(1)} ${midY} Z`;
+      const stroke = eq.enabled ? "var(--accent)" : "var(--dim)";
+      svg.querySelector(".eq-area").setAttribute("d", areaD);
+      svg.querySelector(".eq-line").setAttribute("d", d);
+      svg.querySelector(".eq-line").setAttribute("stroke", stroke);
+      svg.querySelector(".eq-area").setAttribute("fill", stroke);
+    };
+
+    const yPct = (v) => `${(6 + ((120 - v) / 240) * 88).toFixed(2)}%`;
+
+    el.eqSliders.innerHTML = `
+      <div class="eq-vals-row">${bands.map((b, i) => `<span id="eq-v-${b.index}">${fmtDb(eqState[i])}</span>`).join("")}</div>
+      <div class="eq-axis-col"><span>+12</span><span>+6</span><span>0</span><span>-6</span><span>-12</span></div>
+      <div class="eq-plot-wrap">
+        <svg class="eq-curve-svg" viewBox="0 0 1000 180" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" y1="10" x2="1000" y2="10" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+          <line x1="0" y1="50" x2="1000" y2="50" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+          <line x1="0" y1="90" x2="1000" y2="90" stroke="currentColor" stroke-opacity="0.38" stroke-width="1.5"/>
+          <line x1="0" y1="130" x2="1000" y2="130" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+          <line x1="0" y1="170" x2="1000" y2="170" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+          <path class="eq-area" fill="var(--accent)" fill-opacity="0.18"></path>
+          <path class="eq-line" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <div class="eq-cols">${bands.map((b, i) => `
+          <div class="eq-col" data-eq-pos="${i}" data-eq-idx="${b.index}" role="slider" aria-label="${shortFreq(b.freq)} Hz" aria-valuemin="-12" aria-valuemax="12" aria-valuenow="${(eqState[i] / 10).toFixed(1)}">
+            <div class="eq-rail"></div>
+            <div class="eq-knob" style="top:${yPct(eqState[i])}"></div>
+          </div>`).join("")}
+        </div>
+      </div>
+      <div class="eq-freqs-row">${bands.map((b) => `<span>${shortFreq(b.freq)}</span>`).join("")}</div>`;
+
+    drawEqCurve();
+
+    const plotWrap = el.eqSliders.querySelector(".eq-plot-wrap");
+    el.eqSliders.querySelectorAll(".eq-col").forEach((col) => {
+      const pos = Number(col.dataset.eqPos);
+      const idx = col.dataset.eqIdx;
+      const knob = col.querySelector(".eq-knob");
+      const updateAt = (clientY) => {
+        if (!plotWrap || eqLocked) return;
+        const r = plotWrap.getBoundingClientRect();
+        const pad = r.height * 0.06;
+        const usable = Math.max(1, r.height - pad * 2);
+        const norm = Math.max(0, Math.min(1, (clientY - r.top - pad) / usable));
+        const raw = 120 - norm * 240;
+        const snapped = Math.round(raw / 5) * 5;
+        if (snapped === eqState[pos]) return;
+        eqState[pos] = snapped;
+        if (knob) knob.style.top = yPct(snapped);
+        const valEl = $(`eq-v-${idx}`);
+        if (valEl) valEl.textContent = fmtDb(snapped);
+        col.setAttribute("aria-valuenow", (snapped / 10).toFixed(1));
+        drawEqCurve();
+        debouncedAudioBand({ eq_band: idx, eq_tenths: snapped });
+      };
+      col.addEventListener("pointerdown", (ev) => {
+        if (eqLocked) return;
+        ev.preventDefault();
+        col.classList.add("is-dragging");
+        try { col.setPointerCapture(ev.pointerId); } catch {}
+        updateAt(ev.clientY);
+      });
+      col.addEventListener("pointermove", (ev) => {
+        if (!col.classList.contains("is-dragging")) return;
+        ev.preventDefault();
+        updateAt(ev.clientY);
+      });
+      const stopDrag = () => col.classList.remove("is-dragging");
+      col.addEventListener("pointerup", stopDrag);
+      col.addEventListener("pointercancel", stopDrag);
+      col.addEventListener("dblclick", () => {
+        if (eqLocked) return;
+        eqState[pos] = 0;
+        if (knob) knob.style.top = yPct(0);
+        const valEl = $(`eq-v-${idx}`);
+        if (valEl) valEl.textContent = "0";
+        col.setAttribute("aria-valuenow", "0.0");
+        drawEqCurve();
+        debouncedAudioBand({ eq_band: idx, eq_tenths: 0 });
       });
     });
 
@@ -2156,7 +2251,7 @@
   let otaPollTimer = null;
   function renderOtaStatus(res) {
     if (!el.otaMsg) return false;
-    const cur = res.current || "2.6.0";
+    const cur = res.current || "2.6.1";
     const st = Number(res.state ?? 0);
     const rcode = Number(res.result ?? 0);
     const tag = (res.latest_tag || "").trim();

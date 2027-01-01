@@ -649,7 +649,7 @@ static void build_other_page(gui_config_t *cfg) {
 	theme_register_refresh(refresh_kbtype_buttons);
 
 	settingsrow_toggle(container, "settings_keyboard_flat", &kb_flat_switch, kb_flat_toggled_cb);
-	if (config_get_int("other", "keyboard_flat", 0) != 0) {
+	if (config_get_int("other", "keyboard_flat", 1) != 0) {
 		lv_obj_add_state(kb_flat_switch, LV_STATE_CHECKED);
 	}
 
