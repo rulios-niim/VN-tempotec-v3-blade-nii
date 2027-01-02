@@ -702,10 +702,12 @@
               <details class="yt-guide" id="yt-oauth-setup" style="margin-top:10px">
                 <summary data-i18n="yt_oauth_setup_sum">Thiết lập Google TV OAuth Client (1 lần)</summary>
                 <div class="yt-guide-body">
-                  <ol style="margin-top:0">
-                    <li data-i18n="yt_oauth_s1">Mở <code>console.cloud.google.com</code> → bật <strong>YouTube Data API v3</strong>.</li>
-                    <li data-i18n="yt_oauth_s2">Tạo <strong>OAuth Client ID</strong> loại <strong>TVs and Limited Input devices</strong>.</li>
-                    <li data-i18n="yt_oauth_s3">Dán Client ID và Client Secret bên dưới rồi nhấn Lưu (không bao giờ chia sẻ secret công khai).</li>
+                  <ol style="margin-top:0" data-i18n-html="yt_oauth_steps_html">
+                    <li>Tạo Project mới tại <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud &rarr; New Project</a> (đặt tên bất kỳ, ví dụ <code>V3-Blade-Nii</code> &rarr; nhấn <strong>Create</strong>).</li>
+                    <li>Mở <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a>, chọn đúng project vừa tạo &rarr; nhấn <strong>Enable</strong>.</li>
+                    <li>Thiết lập màn hình đồng ý (OAuth Consent) tại <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth &rarr; Overview</a> (chọn <strong>External</strong>), rồi vào <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">Audience / Test users</a> thêm Gmail dùng YouTube Music.</li>
+                    <li>Mở <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Google Auth &rarr; Clients</a> &rarr; <strong>Create client</strong> &rarr; chọn loại <strong>TVs and Limited Input devices</strong> &rarr; nhấn <strong>Create</strong>.</li>
+                    <li>Dán <strong>Client ID</strong> và <strong>Client Secret</strong> vào bên dưới rồi nhấn <strong>Lưu</strong> (không bao giờ chia sẻ secret công khai).</li>
                   </ol>
                   <label class="yt-label" for="yt-oauth-cid">OAuth Client ID</label>
                   <input class="yt-input" id="yt-oauth-cid" type="text" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com">
@@ -736,7 +738,7 @@
                 <summary data-i18n="yt_guide_sum">Hướng dẫn lấy Cookie / cURL nhanh</summary>
                 <div class="yt-guide-body">
                   <ol>
-                    <li>Mở <strong>Cửa sổ Ẩn danh (Incognito / Private)</strong> và đăng nhập <code>https://music.youtube.com</code>.</li>
+                    <li>Mở <strong>Cửa sổ Ẩn danh (Incognito / Private)</strong> và đăng nhập <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a>.</li>
                     <li>Nhấn F12 → tab <strong>Network</strong> → chọn bất kỳ request nào của <code>music.youtube.com</code> → chuột phải → <strong>Copy → Copy as cURL</strong> (hoặc xuất <code>cookies.txt</code>).</li>
                     <li>Dán nguyên vào ô bên trên — V3 Blade Nii tự động lọc cookie/token!</li>
                     <li><strong>Đóng ngay cửa sổ ẩn danh — KHÔNG bấm Đăng xuất!</strong></li>

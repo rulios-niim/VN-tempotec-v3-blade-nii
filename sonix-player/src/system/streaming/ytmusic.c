@@ -863,8 +863,34 @@ bool ytmusic_oauth_start(ytmusic_oauth_login_t *out, char *error, size_t error_s
 	int status = 0;
 	bool got = oauth_post_form("https://oauth2.googleapis.com/device/code", form, &body, &status);
 	if (!got || !body || status < 200 || status >= 300) {
+		char err_code[96] = "", err_desc[192] = "";
+		if (body && body[0]) {
+			json_doc_t edoc;
+			if (json_parse_limited(body, &edoc, 128)) {
+				int eroot = json_root(&edoc);
+				if (eroot >= 0) {
+					json_obj_str(&edoc, eroot, "error", err_code, sizeof(err_code));
+					json_obj_str(&edoc, eroot, "error_description", err_desc, sizeof(err_desc));
+				}
+				json_free(&edoc);
+			}
+		}
+		if (got) {
+			fprintf(stderr, "ytmusic: oauth device/code HTTP %d: %s%s%s\n",
+					status, err_code[0] ? err_code : "no_error",
+					err_desc[0] ? " - " : "", err_desc);
+		}
 		wipe_free(body);
-		set_error(error, error_size, got ? "ytmusic_request_refused" : "ytmusic_no_reply");
+		if (got && (err_code[0] || err_desc[0])) {
+			char msg[256];
+			if (err_code[0] && err_desc[0])
+				snprintf(msg, sizeof(msg), "%s: %s", err_code, err_desc);
+			else
+				snprintf(msg, sizeof(msg), "%s", err_code[0] ? err_code : err_desc);
+			set_error(error, error_size, msg);
+		} else {
+			set_error(error, error_size, got ? "ytmusic_request_refused" : "ytmusic_no_reply");
+		}
 		return false;
 	}
 	json_doc_t doc;

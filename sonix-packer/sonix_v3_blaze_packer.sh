@@ -205,7 +205,7 @@ if needle in txt:
     txt = txt.replace(needle, tuning + needle, 1)
 else:
     txt = txt.replace("/usr/bin/sonix_player", tuning + "/usr/bin/sonix_player", 1)
-p.write_text(txt, encoding='utf-8', newline='\n')
+p.write_bytes(txt.replace('\r\n', '\n').encode('utf-8'))
 PY
 fi
 
@@ -258,7 +258,7 @@ for old, new in [
         assert txt.count(old) == 1, f"main.conf: expected '{old}' once, got {txt.count(old)}"
         txt = txt.replace(old, new, 1)
         print(f"    main.conf: '{old}' -> '{new}'")
-p.write_text(txt, encoding='utf-8', newline='\n')
+p.write_bytes(txt.replace('\r\n', '\n').encode('utf-8'))
 PY
 
 # 3. UBIFS sync -> noatime fix
@@ -274,7 +274,7 @@ if new in txt and old not in txt:
 else:
     assert txt.count(old) == 1, f"mount_ubifs.sh: expected exact sync line once, got {txt.count(old)}"
     txt = txt.replace(old, new, 1)
-    p.write_text(txt, encoding='utf-8', newline='\n')
+    p.write_bytes(txt.replace('\r\n', '\n').encode('utf-8'))
     print("    mount_ubifs.sh: sync -> noatime")
 PY
 
@@ -345,7 +345,7 @@ assert data.get("device-name") == model, f"Unexpected device-name: {data.get('de
 data["OS_version"] = "V3 Blade Nii 2.6.2"
 data["build_version"] = stamp
 data["base_build_version"] = base
-p.write_text(json.dumps(data, indent=4, ensure_ascii=False) + "\n", encoding='utf-8', newline='\n')
+p.write_bytes((json.dumps(data, indent=4, ensure_ascii=False) + "\n").encode('utf-8'))
 print(f"    device-name={model} build_version={stamp} base={base}")
 PY
 
@@ -398,7 +398,7 @@ fi
 '''
 if anchor in txt:
     txt = txt.replace(anchor, block + '    ' + anchor, 1)
-    p.write_text(txt, encoding='utf-8', newline='\n')
+    p.write_bytes(txt.replace('\r\n', '\n').encode('utf-8'))
     print("    S11jpeg_display_shell: custom boot logo hook installed")
 PY
     chmod 755 "$BOOT_SCRIPT"
@@ -407,9 +407,18 @@ fi
 step "Packing SquashFS 4.0 LZO (matching V3 Blaze parameters)"
 find "$SQUASH_DIR" -name '.DS_Store' -o -name '._*' -o -name '*.packer.tmp' | xargs -r rm -f
 ROOTFS_NEW="$OTA_DIR/rootfs.squashfs"
+MKSQ_HELP="$(mksquashfs -help 2>&1 || true)"
+MKSQ_COMP_OPTS=()
+printf '%s\n' "$MKSQ_HELP" | grep -Eq '(^|[[:space:]])-Xalgorithm([[:space:]]|$)' && \
+    MKSQ_COMP_OPTS+=(-Xalgorithm lzo1x_999 -Xcompression-level 8)
+MKSQ_EXTRA=()
+printf '%s\n' "$MKSQ_HELP" | grep -Eq '(^|[[:space:]])-exports([[:space:]]|$)' && \
+    MKSQ_EXTRA+=(-exports)
+printf '%s\n' "$MKSQ_HELP" | grep -Eq '(^|[[:space:]])-no-tailends([[:space:]]|$)' && \
+    MKSQ_EXTRA+=(-no-tailends)
 mksquashfs "$SQUASH_DIR" "$ROOTFS_NEW" \
-    -comp lzo -Xalgorithm lzo1x_999 -Xcompression-level 8 \
-    -b 131072 -exports -no-tailends -all-root -noappend >/dev/null
+    -comp lzo ${MKSQ_COMP_OPTS[@]+"${MKSQ_COMP_OPTS[@]}"} \
+    -b 131072 ${MKSQ_EXTRA[@]+"${MKSQ_EXTRA[@]}"} -all-root -noappend >/dev/null
 
 SIZE="$(stat -c%s "$ROOTFS_NEW")"
 ROOTFS_MD5="$(md5sum "$ROOTFS_NEW" | awk '{print $1}')"

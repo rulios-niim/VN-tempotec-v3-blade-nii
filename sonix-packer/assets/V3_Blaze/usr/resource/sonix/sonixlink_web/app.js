@@ -378,9 +378,7 @@
       yt_oauth_open_btn: "Mở google.com/device ↗",
       yt_oauth_waiting: "Đang chờ xác nhận trên Google...",
       yt_oauth_setup_sum: "Thiết lập Google TV OAuth Client (1 lần)",
-      yt_oauth_s1: "Mở console.cloud.google.com → bật YouTube Data API v3.",
-      yt_oauth_s2: "Tạo OAuth Client ID loại TVs and Limited Input devices.",
-      yt_oauth_s3: "Dán Client ID và Client Secret bên dưới rồi nhấn Lưu (không bao giờ chia sẻ secret công khai).",
+      yt_oauth_steps_html: `<li>Tạo Project mới tại <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud &rarr; New Project</a> (đặt tên bất kỳ, ví dụ <code>V3-Blade-Nii</code> &rarr; nhấn <strong>Create</strong>).</li><li>Mở <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a>, chọn đúng project vừa tạo &rarr; nhấn <strong>Enable</strong>.</li><li>Thiết lập màn hình đồng ý (OAuth Consent) tại <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth &rarr; Overview</a> (chọn <strong>External</strong>), rồi vào <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">Audience / Test users</a> thêm Gmail dùng YouTube Music.</li><li>Mở <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Google Auth &rarr; Clients</a> &rarr; <strong>Create client</strong> &rarr; chọn loại <strong>TVs and Limited Input devices</strong> &rarr; nhấn <strong>Create</strong>.</li><li>Dán <strong>Client ID</strong> và <strong>Client Secret</strong> vào bên dưới rồi nhấn <strong>Lưu</strong> (không bao giờ chia sẻ secret công khai).</li>`,
       sys_health_title: "Sức khỏe thiết bị", sys_ver: "Phiên bản", sys_hw: "Phần cứng",
       sys_tracks: "Bài hát đã quét", sys_bat: "Pin", sys_temp: "Nhiệt độ", temp_throttled: "Đang hạ nhiệt", sys_mode: "Chế độ phát",
       sys_uptime: "Thời gian hoạt động", sys_sd: "Thẻ nhớ microSD", sys_webui_src: "Nguồn giao diện WebUI",
@@ -513,9 +511,7 @@
       yt_oauth_open_btn: "Open google.com/device ↗",
       yt_oauth_waiting: "Waiting for Google approval...",
       yt_oauth_setup_sum: "One-time Google TV OAuth Client Setup",
-      yt_oauth_s1: "Open console.cloud.google.com → enable YouTube Data API v3.",
-      yt_oauth_s2: "Create an OAuth Client ID of type TVs and Limited Input devices.",
-      yt_oauth_s3: "Paste Client ID and Client Secret below and click Save (never share secrets publicly).",
+      yt_oauth_steps_html: `<li>Create a new project at <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud &rarr; New Project</a> (any name, e.g. <code>V3-Blade-Nii</code> &rarr; click <strong>Create</strong>).</li><li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a>, select that project &rarr; click <strong>Enable</strong>.</li><li>Configure the OAuth Consent Screen at <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth &rarr; Overview</a> (choose <strong>External</strong>), then open <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">Audience / Test users</a> and add your YouTube Music Gmail address.</li><li>Open <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Google Auth &rarr; Clients</a> &rarr; <strong>Create client</strong> &rarr; select <strong>TVs and Limited Input devices</strong> &rarr; click <strong>Create</strong>.</li><li>Paste your <strong>Client ID</strong> and <strong>Client Secret</strong> below and click <strong>Save</strong> (never share secrets publicly).</li>`,
       sys_health_title: "Device Health", sys_ver: "Version", sys_hw: "Hardware",
       sys_tracks: "Indexed tracks", sys_bat: "Battery", sys_temp: "Temperature", temp_throttled: "Thermal guard", sys_mode: "Playback mode",
       sys_uptime: "Uptime", sys_sd: "microSD Card", sys_webui_src: "WebUI Source",
@@ -566,6 +562,10 @@
     document.querySelectorAll("[data-i18n]").forEach((node) => {
       const k = node.getAttribute("data-i18n");
       if (k && I18N[uiLang][k]) node.textContent = I18N[uiLang][k];
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach((node) => {
+      const k = node.getAttribute("data-i18n-html");
+      if (k && I18N[uiLang][k]) node.innerHTML = I18N[uiLang][k];
     });
     document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
       const k = node.getAttribute("data-i18n-placeholder");
@@ -3058,7 +3058,12 @@
           showYtMsg(el.ytMsg, uiLang === "en" ? "OAuth Client saved! Click Start Google Sign-In." : "Đã lưu OAuth Client! Nhấn Bắt đầu đăng nhập Google.", true);
           loadYtStatus();
         } else {
-          showYtMsg(el.ytMsg, data.error || "Failed to save OAuth client.", false);
+          const msg = r.status === 404
+            ? (uiLang === "en"
+              ? "API /api/ytmusic/oauth/config returned 404 — your V3 firmware binary (sonix_player) is older than this WebUI. Please clean rebuild and reflash."
+              : "Lỗi 404 (/api/ytmusic/oauth/config) — file chạy sonix_player trên máy V3 cũ hơn giao diện WebUI này. Hãy build sạch lại và flash lại firmware mới.")
+            : (data.error || "Failed to save OAuth client.");
+          showYtMsg(el.ytMsg, msg, false);
         }
       } catch {
         showYtMsg(el.ytMsg, uiLang === "en" ? "Connection lost." : "Mất kết nối tới V3 Blaze.", false);

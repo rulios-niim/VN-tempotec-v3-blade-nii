@@ -2704,7 +2704,7 @@ static void export_web_ui_to_sd_ex(const char *root, bool force, bool *wrote_ind
 	if (snprintf(dir, sizeof(dir), "%s/SonixLink", root) >= (int)sizeof(dir)) return;
 	mkdir(dir, 0755);
 	bool refresh = force;
-	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v23", dir) < (int)sizeof(marker)) {
+	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v24", dir) < (int)sizeof(marker)) {
 		if (access(marker, F_OK) != 0) refresh = true;
 	}
 	bool have_index = false;

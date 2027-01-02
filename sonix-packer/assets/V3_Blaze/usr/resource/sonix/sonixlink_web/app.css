@@ -892,6 +892,7 @@ input[type="range"]::-webkit-slider-thumb {
 .yt-guide-body ol { margin: 6px 0 10px; padding-left: 18px; }
 .yt-guide-body li { margin-bottom: 4px; }
 .yt-guide-body code, .hint code { color: var(--text); background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 5px; }
+.yt-guide-body a, .hint a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-weight: 600; word-break: break-word; }
 .yt-note { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: rgba(53, 132, 228, 0.12); border: 1px solid rgba(53, 132, 228, 0.3); }
 
 .hint { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--dim); }

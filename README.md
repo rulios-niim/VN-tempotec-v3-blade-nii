@@ -296,9 +296,11 @@ Output: `dist/V3_Blade_Nii_Plugins_Pack.zip`
 
 ### 2. YouTube Music Login & Playback (OAuth QR, Smart Import & Fallbacks)
 - **Option A — Direct Google OAuth 2.0 Device Code (QR, recommended):**
-  1. Provide your own Google Cloud TV/Limited-Input OAuth Client ID & Secret in **Nii Web Hub → YouTube Music → Direct OAuth** (or copy `/ytmusic_oauth.ini` to the root of your microSD card for auto-import — zero secrets are hardcoded in firmware).
-  2. Start sign-in on V3 or from Nii Web Hub → scan the on-device **QR code** (`google.com/device`) on your phone/PC and enter the large displayed code.
-  3. V3 automatically polls, stores the token, and **renews it via `refresh_token`** (no cookie rotation drop-offs!).
+  1. Create a new Google Cloud project at [console.cloud.google.com/projectcreate](https://console.cloud.google.com/projectcreate) (any name, e.g. `V3-Blade-Nii` → **Create**).
+  2. Enable **YouTube Data API v3** at [console.cloud.google.com/apis/library/youtube.googleapis.com](https://console.cloud.google.com/apis/library/youtube.googleapis.com) (select that project → **Enable**).
+  3. Configure the OAuth Consent Screen at [console.cloud.google.com/auth/overview](https://console.cloud.google.com/auth/overview) (**External**), then add your YouTube Music Gmail under [Audience / Test users](https://console.cloud.google.com/auth/audience).
+  4. Create an **OAuth Client ID** at [console.cloud.google.com/auth/clients](https://console.cloud.google.com/auth/clients) → **Create client** → choose **TVs and Limited Input devices** → **Create**.
+  5. Paste your Client ID & Secret into **Nii Web Hub → YouTube Music → Direct OAuth** (or copy `/ytmusic_oauth.ini` to the root of your microSD card — zero secrets are hardcoded in firmware), start sign-in, scan the on-device **QR code** (`google.com/device`), and enter the displayed code. Tokens automatically renew via `refresh_token`.
 - **Option B — Quick Session Import (cURL / fetch / `oauth.json` / Incognito `cookies.txt`):**
   1. Open an **Incognito / Private window** on your desktop (avoid exporting from your daily browser, which rotates `__Secure-1PSIDTS` every 10–20 minutes and invalidates V3's copy).
   2. Sign in at `https://music.youtube.com`, then either copy any `music.youtube.com` request via DevTools (**`Copy as cURL`** bash or Windows `cmd.exe`, or **`Copy as fetch`**), use a `ytmusicapi` **`oauth.json`**, or switch to `https://www.youtube.com/robots.txt` and export **`cookies.txt`** (Netscape format) with **Get cookies.txt LOCALLY**.
@@ -724,9 +726,11 @@ Kết quả: `dist/V3_Blade_Nii_Plugins_Pack.zip`
 
 #### 2. Đăng nhập & dùng YouTube Music (OAuth QR, Nhập thông minh & Đa dự phòng)
 - **Cách A — Đăng nhập trực tiếp Google OAuth 2.0 Device Code (mã QR, khuyên dùng):**
-  1. Nhập Client ID & Secret Google Cloud (loại TV / Limited-Input) của riêng bạn tại **Nii Web Hub → YouTube Music → Direct OAuth** (hoặc chép `/ytmusic_oauth.ini` vào gốc thẻ microSD để tự nạp — firmware không gán cứng secret nào).
-  2. Bắt đầu đăng nhập trên V3 hoặc từ Nii Web Hub → quét **mã QR** (`google.com/device`) bằng điện thoại/PC và nhập mã hiển thị trên màn hình.
-  3. V3 tự động xác nhận, lưu token và **tự gia hạn qua `refresh_token`** (không lo rớt phiên do xoay cookie!).
+  1. Tạo Project mới tại [console.cloud.google.com/projectcreate](https://console.cloud.google.com/projectcreate) (đặt tên bất kỳ, ví dụ `V3-Blade-Nii` → nhấn **Create**).
+  2. Bật **YouTube Data API v3** tại [console.cloud.google.com/apis/library/youtube.googleapis.com](https://console.cloud.google.com/apis/library/youtube.googleapis.com) (chọn đúng project vừa tạo → nhấn **Enable**).
+  3. Thiết lập màn hình đồng ý (OAuth Consent) tại [console.cloud.google.com/auth/overview](https://console.cloud.google.com/auth/overview) (chọn **External**), rồi vào [Audience / Test users](https://console.cloud.google.com/auth/audience) thêm Gmail dùng YouTube Music.
+  4. Tạo **OAuth Client ID** tại [console.cloud.google.com/auth/clients](https://console.cloud.google.com/auth/clients) → **Create client** → chọn loại **TVs and Limited Input devices** → **Create**.
+  5. Dán Client ID & Secret vào **Nii Web Hub → YouTube Music → Direct OAuth** (hoặc chép `/ytmusic_oauth.ini` vào gốc thẻ microSD — firmware không gán cứng secret nào), bắt đầu đăng nhập, quét **mã QR** (`google.com/device`) và nhập mã hiển thị trên màn hình. Token tự động gia hạn qua `refresh_token`.
 - **Cách B — Nhập phiên thông minh (cURL / fetch / `oauth.json` / `cookies.txt` ẩn danh):**
   1. Mở **Cửa sổ Ẩn danh (Incognito / Private)** trên máy tính (tránh dùng trình duyệt chính vì PC tự xoay `__Secure-1PSIDTS` làm V3 hết phiên sau 10–20 phút).
   2. Đăng nhập `https://music.youtube.com`, sau đó sao chép bất kỳ request `music.youtube.com` nào qua DevTools (**`Copy as cURL`** bash hoặc Windows `cmd.exe`, hay **`Copy as fetch`**), dùng file **`oauth.json`** của `ytmusicapi`, hoặc mở `https://www.youtube.com/robots.txt` và xuất **`cookies.txt`** (Netscape) bằng **Get cookies.txt LOCALLY**.
