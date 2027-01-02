@@ -73,6 +73,8 @@ void power_slow_in_standby(lv_timer_t *timer, uint32_t slow_ms) {
 volume_output_t volume_profile_output(void) { return heavy ? VOLUME_OUTPUT_BALANCED : VOLUME_OUTPUT_PHONES; }
 int get_volume_percent(void) { return 35; }
 int get_high_gain(void) { return heavy; }
+int get_gain_level(void) { return heavy; }
+int alsa_gain_level_count(void) { return 2; }
 bool peq_get_enabled(void) { return heavy; }
 bool eq_get_enabled(void) { return false; }
 bool lineout_is_active(void) { return false; }

@@ -190,6 +190,7 @@
     otaMsg: $("ota-msg"),
     infoTracks: $("info-tracks"),
     infoBat: $("info-bat"),
+    infoTemp: $("info-temp"),
     infoMode: $("info-mode"),
     infoUptime: $("info-uptime"),
     infoSd: $("info-sd"),
@@ -310,7 +311,7 @@
       yt_guide_sum: "Hướng dẫn lấy Cookie trên máy tính", yt_adv_sum: "Tùy chọn nâng cao: Nguồn phát & LAN Relay",
       yt_region_lbl: "Quốc gia đề xuất (Recommendations)", yt_src_lbl: "Nguồn phát ưu tiên", btn_clear: "Xoá",
       sys_health_title: "Sức khỏe thiết bị", sys_ver: "Phiên bản", sys_hw: "Phần cứng",
-      sys_tracks: "Bài hát đã quét", sys_bat: "Pin", sys_mode: "Chế độ phát",
+      sys_tracks: "Bài hát đã quét", sys_bat: "Pin", sys_temp: "Nhiệt độ", temp_throttled: "Đang hạ nhiệt", sys_mode: "Chế độ phát",
       sys_uptime: "Thời gian hoạt động", sys_sd: "Thẻ nhớ microSD", sys_webui_src: "Nguồn giao diện WebUI",
       sys_ram: "RAM khả dụng", sys_actions_title: "Thao tác nhanh",
       btn_screen_toggle: "Bật/Tắt màn hình", btn_screenshot: "Chụp màn hình", btn_rescan: "Quét lại thẻ nhớ",
@@ -412,7 +413,7 @@
       yt_guide_sum: "How to export cookies on PC", yt_adv_sum: "Advanced: Playback source & LAN Relay",
       yt_region_lbl: "Recommendations region", yt_src_lbl: "Preferred source", btn_clear: "Clear",
       sys_health_title: "Device Health", sys_ver: "Version", sys_hw: "Hardware",
-      sys_tracks: "Indexed tracks", sys_bat: "Battery", sys_mode: "Playback mode",
+      sys_tracks: "Indexed tracks", sys_bat: "Battery", sys_temp: "Temperature", temp_throttled: "Thermal guard", sys_mode: "Playback mode",
       sys_uptime: "Uptime", sys_sd: "microSD Card", sys_webui_src: "WebUI Source",
       sys_ram: "Available RAM", sys_actions_title: "Quick Actions",
       btn_screen_toggle: "Toggle screen", btn_screenshot: "Screenshot", btn_rescan: "Rescan microSD",
@@ -1217,7 +1218,7 @@
     try {
       const info = await apiGet("/api/info");
       el.devName.textContent = info.brand || "V3 Blade Nii";
-      if (el.infoOs) el.infoOs.textContent = info.os_version || info.firmware || "V3 Blade Nii 2.6.1";
+      if (el.infoOs) el.infoOs.textContent = info.os_version || info.firmware || "V3 Blade Nii 2.6.2";
       el.infoModel.textContent = info.model || "TempoTec V3 Blaze";
       if (info.webui_source) {
         webuiSource = info.webui_source;
@@ -2128,6 +2129,15 @@
         if (el.infoWebuiSrc) el.infoWebuiSrc.textContent = webuiSource === "sd" ? t("webui_sd") : t("webui_rom");
       }
       el.infoUptime.textContent = fmtUptime(s.uptime_sec || 0);
+      if (el.infoTemp) {
+        if (typeof s.temp_c === "number" && s.temp_c > 0) {
+          el.infoTemp.textContent = s.thermal_throttled ? `${s.temp_c}°C · ${t("temp_throttled")}` : `${s.temp_c}°C`;
+          el.infoTemp.style.color = s.temp_c >= 56 ? "#ef4444" : (s.temp_c >= 48 ? "#f59e0b" : "");
+        } else {
+          el.infoTemp.textContent = "--";
+          el.infoTemp.style.color = "";
+        }
+      }
       if (s.ram_total_kb > 0) {
         const totMb = (s.ram_total_kb / 1024).toFixed(1);
         const avMb = (s.ram_avail_kb / 1024).toFixed(1);
@@ -2251,7 +2261,7 @@
   let otaPollTimer = null;
   function renderOtaStatus(res) {
     if (!el.otaMsg) return false;
-    const cur = res.current || "2.6.1";
+    const cur = res.current || "2.6.2";
     const st = Number(res.state ?? 0);
     const rcode = Number(res.result ?? 0);
     const tag = (res.latest_tag || "").trim();

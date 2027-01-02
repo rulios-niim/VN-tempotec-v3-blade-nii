@@ -308,6 +308,7 @@ static int read_axp_die_temp_c(void) {
 	}
 	int raw = ((int)(hi & 0x3Fu) << 8) | (int)lo;
 	if (raw == 0 || raw == 0x3FFF) {
+		tdie_enabled = false; // re-enable TDIE_ADC_EN if PMIC reset across suspend
 		return -1;
 	}
 	int diff = 7274 - raw;

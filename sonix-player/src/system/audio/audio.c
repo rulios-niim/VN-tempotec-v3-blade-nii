@@ -427,7 +427,7 @@ static bool output_is_usb(void) {
 // to release the PCM handle or stops completely. The next play or resume calls
 // auto_set_output() before reopening the stream.
 static void audio_park_output_idle(void) {
-	if (!alsa_board_is_ak4493() || output_is_bluetooth() || output_is_usb()) {
+	if (!alsa_board_is_ak4493() || output_is_bluetooth() || output_is_usb() || audio_external_is_active()) {
 		return;
 	}
 #ifndef HOST_BUILD
@@ -6148,8 +6148,12 @@ static void external_end_locked(const void *owner, bool force) {
 
 static void external_end(const void *owner, bool force) {
 	pthread_mutex_lock(&external_lock);
+	bool had_pcm = (external_pcm != NULL);
 	external_end_locked(owner, force);
 	pthread_mutex_unlock(&external_lock);
+	if (had_pcm && !pcm_device_open && !atomic_load(&power_sound_active)) {
+		audio_park_output_idle();
+	}
 }
 
 void audio_external_end(void) { external_end(NULL, false); }

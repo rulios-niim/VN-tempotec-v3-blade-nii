@@ -117,6 +117,7 @@ extern lv_image_dsc_t icon_equalizer;
 extern lv_image_dsc_t icon_lineout;
 extern lv_image_dsc_t icon_fade_track;
 extern lv_image_dsc_t icon_low_gain;
+extern lv_image_dsc_t icon_mid_gain;
 extern lv_image_dsc_t icon_high_gain;
 extern lv_image_dsc_t icon_airplay_quick;
 extern lv_image_dsc_t icon_peq_quick;

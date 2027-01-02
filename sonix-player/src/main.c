@@ -2570,11 +2570,10 @@ int main(int argc, char **argv) {
 	// display, the fonts and the language are already up; everything below this
 	// point is what the hold releases.
 	if (chargemode_wanted()) {
-		// The charger-only screen normally leaves the status light alone. If
-		// blackout was saved, clear any LED left on by the previous boot too.
-		if (config_get_bool("power", "led_stealth", false)) {
-			led_init();
-		}
+		// Initialize the status LED during power-off charging too: on devices
+		// where the stock SGM31324 module is disabled by the packer, nothing
+		// else drives the charging red breath (led_stealth is still honored).
+		led_init();
 		chargescreen_run(disp, &battery_cfg);
 	}
 	// Whatever came of that -- a hold on the power key, or a boot with no

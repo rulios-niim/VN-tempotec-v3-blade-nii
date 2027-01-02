@@ -1067,18 +1067,29 @@ char library_index_letter(const char *name) {
 // database
 // ---------------------------------------------------------------------------
 
+static atomic_bool db_needs_reopen = ATOMIC_VAR_INIT(false);
+static uint32_t db_last_reopen_ms = 0;
+static int last_good_track_count = 0;
+
 static bool exec(const char *sql) {
 	static unsigned err_streak = 0;
 	char *error = NULL;
-	if (sqlite3_exec(db, sql, NULL, NULL, &error) != SQLITE_OK) {
+	int rc = sqlite3_exec(db, sql, NULL, NULL, &error);
+	if (rc != SQLITE_OK) {
 		err_streak++;
+		int ext = db ? sqlite3_extended_errcode(db) : 0;
 		if (err_streak <= 3 || (err_streak % 50) == 0) {
-			fprintf(stderr, "library: %s (streak %u)\n", error ? error : "unknown error", err_streak);
+			fprintf(stderr, "library: %s (rc=%d ext=%d streak=%u sql='%.48s')\n",
+					error ? error : "unknown error", rc, ext, err_streak, sql ? sql : "");
+		}
+		if (err_streak >= 3) {
+			atomic_store(&db_needs_reopen, true);
 		}
 		sqlite3_free(error);
 		return false;
 	}
 	err_streak = 0;
+	atomic_store(&db_needs_reopen, false);
 	return true;
 }
 
@@ -1507,13 +1518,25 @@ void library_close(void) {
 }
 
 bool library_reopen_if_replaced(void) {
-	if (!library_is_open() || !db_file[0] || !file_identity_changed(db_file, &db_identity)) {
+	if (!library_is_open() || !db_file[0]) {
+		return false;
+	}
+	bool replaced = file_identity_changed(db_file, &db_identity);
+	bool recover = !replaced && atomic_load(&db_needs_reopen) &&
+				   (db_last_reopen_ms == 0 || (uint32_t)(now_ms() - db_last_reopen_ms) >= 60000u);
+	if (!replaced && !recover) {
 		return false;
 	}
 
 	char path[sizeof(db_file)];
 	snprintf(path, sizeof(path), "%s", db_file);
-	printf("library: %s was deleted or replaced; opening it again\n", path);
+	if (recover) {
+		db_last_reopen_ms = now_ms();
+		atomic_store(&db_needs_reopen, false);
+		fprintf(stderr, "library: persistent SQLite errors detected; reopening %s to recover\n", path);
+	} else {
+		printf("library: %s was deleted or replaced; opening it again\n", path);
+	}
 
 	library_close();
 	// The whole folder may have gone with it, and SQLite does not make the
@@ -1525,30 +1548,76 @@ bool library_reopen_if_replaced(void) {
 		*slash = '/';
 	}
 	library_open(path);
+	if (recover) {
+		pthread_mutex_lock(&db_lock);
+		sqlite3_stmt *test_stmt = NULL;
+		if (!db || sqlite3_prepare_v2(db, "SELECT 1", -1, &test_stmt, NULL) != SQLITE_OK) {
+			fprintf(stderr,
+					"library: FATAL: freshly reopened DB still fails 'SELECT 1' (%s) -- possible RAM/page corruption; restart recommended\n",
+					db ? sqlite3_errmsg(db) : "no db");
+		} else {
+			sqlite3_finalize(test_stmt);
+		}
+		pthread_mutex_unlock(&db_lock);
+	}
 	return true;
 }
 
-static int count_rows(const char *sql) {
+static int count_rows_checked(const char *sql, bool *ok_out) {
+	if (ok_out) {
+		*ok_out = false;
+	}
 	if (!db) {
 		return 0;
 	}
 
 	sqlite3_stmt *stmt = NULL;
-	if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK) {
+	int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+	if (rc != SQLITE_OK) {
+		static unsigned prep_err_streak = 0;
+		prep_err_streak++;
+		if (prep_err_streak <= 3 || (prep_err_streak % 50) == 0) {
+			fprintf(stderr, "library: count query failed (%s, rc=%d streak=%u)\n",
+					sqlite3_errmsg(db), rc, prep_err_streak);
+		}
+		if (prep_err_streak >= 3) {
+			atomic_store(&db_needs_reopen, true);
+		}
 		return 0;
 	}
 
 	int count = 0;
-	if (sqlite3_step(stmt) == SQLITE_ROW) {
+	int step_rc = sqlite3_step(stmt);
+	if (step_rc == SQLITE_ROW) {
 		count = sqlite3_column_int(stmt, 0);
+		if (ok_out) {
+			*ok_out = true;
+		}
+	} else if (step_rc == SQLITE_DONE) {
+		if (ok_out) {
+			*ok_out = true;
+		}
 	}
 	sqlite3_finalize(stmt);
 	return count;
 }
 
+static int count_rows(const char *sql) { return count_rows_checked(sql, NULL); }
+
 int library_track_count(void) {
 	pthread_mutex_lock(&db_lock);
-	int count = count_rows("SELECT COUNT(*) FROM MEDIA_TABLE");
+	if (!db) {
+		last_good_track_count = 0;
+		pthread_mutex_unlock(&db_lock);
+		return 0;
+	}
+	bool ok = false;
+	int count = count_rows_checked("SELECT COUNT(*) FROM MEDIA_TABLE", &ok);
+	if (ok) {
+		last_good_track_count = count;
+	} else {
+		count = last_good_track_count;
+	}
 	pthread_mutex_unlock(&db_lock);
 	return count;
 }

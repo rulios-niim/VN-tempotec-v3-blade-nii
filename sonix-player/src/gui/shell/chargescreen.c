@@ -24,6 +24,9 @@
 #include "src/system/device/power.h"
 #include "src/system/device/backlight.h"
 #include "src/system/device/chargerattached.h"
+#if !defined(HOST_BUILD) || defined(HOST_WEB_EMU)
+#include "src/system/device/led.h"
+#endif
 #include "src/gui/shell/theme.h"
 
 // ---------------------------------------------------------------------------
@@ -506,6 +509,17 @@ static int host_key_watch(void *userdata, SDL_Event *event) {
 
 // --- the loop ---------------------------------------------------------------
 
+#if !defined(HOST_BUILD) || defined(HOST_WEB_EMU)
+static void update_charge_led(bool have, int percent, bool charging, bool cable, int *last_state) {
+	bool active_charging = cable && charging && !(have && percent >= 100);
+	int led_state = !cable ? 0 : (active_charging ? 2 : 1);
+	if (led_state != *last_state) {
+		*last_state = led_state;
+		led_set_charge_state(cable, active_charging);
+	}
+}
+#endif
+
 void chargescreen_run(lv_display_t *disp, const battery_config_t *battery_cfg) {
 	if (!disp) {
 		return;
@@ -550,6 +564,10 @@ void chargescreen_run(lv_display_t *disp, const battery_config_t *battery_cfg) {
 	bool cable = charger_attached();
 #endif
 	chargescreen_show(have, percent, charging, cable);
+#if !defined(HOST_BUILD) || defined(HOST_WEB_EMU)
+	int last_led_state = -1;
+	update_charge_led(have, percent, charging, cable, &last_led_state);
+#endif
 
 	// The panel may have come up blanked, or lit at a stale level from the
 	// session that switched the player off. Starting from "dark" and running
@@ -590,6 +608,9 @@ void chargescreen_run(lv_display_t *disp, const battery_config_t *battery_cfg) {
 			}
 
 			chargescreen_show(have, percent, charging, cable);
+#if !defined(HOST_BUILD) || defined(HOST_WEB_EMU)
+			update_charge_led(have, percent, charging, cable, &last_led_state);
+#endif
 
 			if (screen_lit) {
 				lv_refr_now(display); // the four objects that may have moved
@@ -683,6 +704,7 @@ void chargescreen_run(lv_display_t *disp, const battery_config_t *battery_cfg) {
 			printf("chargescreen: the charger is gone and the screen is dark -- switching off\n");
 			fflush(stdout);
 #ifndef HOST_BUILD
+			led_shutdown();
 			sync();
 			reboot(RB_POWER_OFF);
 #endif

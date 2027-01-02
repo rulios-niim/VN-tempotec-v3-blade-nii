@@ -40,7 +40,8 @@ typedef struct {
 	int volume, sample_rate, dsd_multiple;
 	long brightness;
 	wifi_state_t wifi;
-	bool playing, high_gain, peq, geq, lineout;
+	bool playing, peq, geq, lineout;
+	int gain_level;
 } load_t;
 
 static lv_obj_t *screen;
@@ -62,7 +63,7 @@ static load_t read_load(void) {
 		.brightness = power_get_brightness(),
 		.wifi = wifi.state,
 		.playing = audio_get_status() == AUDIO_STATUS_PLAYING || audio_external_is_active(),
-		.high_gain = get_high_gain() != 0,
+		.gain_level = get_gain_level(),
 		.peq = peq_get_enabled(),
 		.geq = eq_get_enabled(),
 		.lineout = lineout_is_active(),
@@ -77,7 +78,7 @@ static load_t read_load(void) {
 static bool same_load(load_t a, load_t b) {
 	return a.output == b.output && a.volume == b.volume && a.brightness == b.brightness && a.wifi == b.wifi &&
 		   a.playing == b.playing && a.sample_rate == b.sample_rate && a.dsd_multiple == b.dsd_multiple &&
-		   a.high_gain == b.high_gain && a.peq == b.peq && a.geq == b.geq && a.lineout == b.lineout;
+		   a.gain_level == b.gain_level && a.peq == b.peq && a.geq == b.geq && a.lineout == b.lineout;
 }
 
 static uint32_t boottime_ms(void) {
@@ -160,10 +161,20 @@ static void set_load(lv_obj_t *label, load_t value) {
 	} else if (value.output == VOLUME_OUTPUT_BLUETOOTH) {
 		output = tr("bluetooth");
 	}
+	const char *gain_key = "battery_profile_low_gain";
+	if (alsa_gain_level_count() == 3) {
+		if (value.gain_level == 1) {
+			gain_key = "battery_profile_mid_gain";
+		} else if (value.gain_level >= 2) {
+			gain_key = "musicsettings_high_gain";
+		}
+	} else if (value.gain_level > 0) {
+		gain_key = "musicsettings_high_gain";
+	}
 	char text[256];
 	snprintf(text, sizeof(text), "%s%s%s · %s · %d%%\n%s: %s · %s: %s\n%s",
 			 output, value.lineout ? " / " : "", value.lineout ? tr("quickpanel_line_out") : "",
-			 tr(value.high_gain ? "musicsettings_high_gain" : "battery_profile_low_gain"), value.volume,
+			 tr(gain_key), value.volume,
 			 tr("peq"), tr(value.peq ? "on" : "off"), tr("wi_fi"), tr(value.wifi != WIFI_STATE_OFF ? "on" : "off"),
 			 tr(value.playing ? "battery_profile_playing" : "battery_profile_idle"));
 	set_text(label, text);

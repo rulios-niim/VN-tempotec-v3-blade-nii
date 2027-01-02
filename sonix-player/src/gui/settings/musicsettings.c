@@ -1255,7 +1255,7 @@ void musicsettings_set_gain_level(int level) {
 	if (level < 0) level = 0;
 	if (level > max_level) level = max_level;
 	config_set_int("audio", "gain_level", level);
-	config_set_int("audio", "high_gain", level > 0 ? 1 : 0);
+	config_set_int("audio", "high_gain", level >= max_level ? 1 : 0);
 	config_save();
 	set_gain_level(level);
 	volume_reading_moved();
@@ -1269,7 +1269,7 @@ void musicsettings_set_gain_level(int level) {
 	refresh_gain_pills();
 }
 
-bool musicsettings_high_gain(void) { return musicsettings_gain_level() > 0; }
+bool musicsettings_high_gain(void) { return musicsettings_gain_level() >= alsa_gain_level_count() - 1; }
 
 void musicsettings_set_high_gain(bool enabled) {
 	musicsettings_set_gain_level(enabled ? (alsa_gain_level_count() - 1) : 0);

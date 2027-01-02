@@ -4854,6 +4854,7 @@ bool ytmusic_stream_for_playback(const ytmusic_track_t *track, char *path, size_
 
 #define YTMUSIC_KEEPALIVE_INTERVAL_SECS 600
 
+#ifndef __EMSCRIPTEN__
 static bool yt_wifi_connected(void) {
 	wifi_status_t st;
 	wifi_get_status(&st);
@@ -4926,7 +4927,6 @@ static void keepalive_rotate_once(void) {
 	free(body);
 }
 
-#ifndef __EMSCRIPTEN__
 static void *keepalive_thread_main(void *arg) {
 	(void)arg;
 	// Wait briefly after startup/toggle before first ping.

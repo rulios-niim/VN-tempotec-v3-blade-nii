@@ -2,12 +2,12 @@
 
 <img src="docs/assets/v3-blade-nii-logo.png" alt="V3 Blade Nii" width="420" />
 
-# V3 Blade Nii 2.6.1
+# V3 Blade Nii 2.6.2
 
 **Custom Open-Source Firmware exclusively for TempoTec V3 Blaze**  
 *(3.2" `320×480` LCD · Dual AK4493SEQ · Ingenic X1600E MIPS32r2 · 64 MB RAM)*
 
-[![Version](https://img.shields.io/badge/version-2.6.1-ffb000?style=flat-square)](https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases)
+[![Version](https://img.shields.io/badge/version-2.6.2-ffb000?style=flat-square)](https://github.com/rulios-niim/VN-tempotec-v3-blade-nii/releases)
 [![Device](https://img.shields.io/badge/ONLY%20FOR-TempoTec%20V3%20Blaze-ef4444?style=flat-square)](https://www.tempotec.net/products/tempotec-v3-blaze)
 [![UI](https://img.shields.io/badge/UI-LVGL%209.6-3584e4?style=flat-square)](https://lvgl.io/)
 [![License](https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square)](LICENSE)
@@ -20,7 +20,7 @@
 
 ---
 
-> **Tiếng Việt bên dưới:** **V3 Blade Nii 2.6.1** là bản firmware mã nguồn mở (GPL-3.0) phát triển từ [Sonix Player](https://github.com/Jepl4r/sonix-player), xây dựng và kiểm thử **DUY NHẤT cho TempoTec V3 Blaze (`V3_ANALOG_2025`, `320×480`, Dual AK4493SEQ)**. Tuyệt đối **KHÔNG** cài lên TempoTec V1, V3 thường hoặc máy khác. Không kèm sẵn file firmware gốc `.upt` hay khóa Tidal/Qobuz. **[Đọc bản Tiếng Việt đầy đủ bên dưới ↓](#tieng-viet)**
+> **Tiếng Việt bên dưới:** **V3 Blade Nii 2.6.2** là bản firmware mã nguồn mở (GPL-3.0) phát triển từ [Sonix Player](https://github.com/Jepl4r/sonix-player), xây dựng và kiểm thử **DUY NHẤT cho TempoTec V3 Blaze (`V3_ANALOG_2025`, `320×480`, Dual AK4493SEQ)**. Tuyệt đối **KHÔNG** cài lên TempoTec V1, V3 thường hoặc máy khác. Không kèm sẵn file firmware gốc `.upt` hay khóa Tidal/Qobuz. **[Đọc bản Tiếng Việt đầy đủ bên dưới ↓](#tieng-viet)**
 
 ---
 
@@ -45,7 +45,7 @@
 
 ## 📸 Real Device Showcase
 
-*All **11 real 320×480 screenshots** captured directly on **TempoTec V3 Blaze** running **V3 Blade Nii 2.6.1** — unlocking the full potential of the 3.2" display and Dual AK4493SEQ DAC, paired with streaming, retro emulators, and virtual pets.*
+*All **11 real 320×480 screenshots** captured directly on **TempoTec V3 Blaze** running **V3 Blade Nii 2.6.2** — unlocking the full potential of the 3.2" display and Dual AK4493SEQ DAC, paired with streaming, retro emulators, and virtual pets.*
 
 ### 🎧 Player Themes, Lock Screen & Hi-Res Audio
 
@@ -90,7 +90,7 @@
     </td>
     <td align="center" width="33%">
       <img src="tools/v1-emulator/public/showcase/en/showcase-about.png" width="210" alt="System Info V3 Blade Nii" /><br />
-      <strong>V3 Blade Nii 2.6.1 About Page</strong><br />
+      <strong>V3 Blade Nii 2.6.2 About Page</strong><br />
       <sub>Bold branding banner, accurate TempoTec V3 Blaze &amp; Dual AKM AK4493SEQ info, microSD usage bar &amp; Wi-Fi OTA updates.</sub>
     </td>
   </tr>
@@ -441,7 +441,7 @@ Licensed under **[GPL-3.0](LICENSE)**, same as the original project.
 
 ## 🇻🇳 Phiên bản Tiếng Việt
 
-> **V3 Blade Nii 2.6.1** — Custom Open-Source Firmware dành riêng cho **TempoTec V3 Blaze**  
+> **V3 Blade Nii 2.6.2** — Custom Open-Source Firmware dành riêng cho **TempoTec V3 Blaze**  
 > *(3.2" `320×480` LCD · Dual AK4493SEQ · Ingenic X1600E MIPS32r2 · 64 MB RAM)*
 
 [↑ Back to English](#v3-blade-nii-260) · [Cảnh báo](#vi-warnings) · [Showcase](#vi-showcase) · [Điểm mới](#diem-moi) · [Kế thừa](#vi-shared) · [Firmware gốc](#vi-stock) · [Cài đặt & OTA](#vi-install) · [Tự Build](#vi-build) · [Hướng dẫn](#vi-guides) · [Plugin SDK](sdk/sonix-plugin-sdk/PLUGIN_SDK_GUIDE.md) · [Credits](#vi-credits)
@@ -469,7 +469,7 @@ Licensed under **[GPL-3.0](LICENSE)**, same as the original project.
 
 ### 📸 Hình ảnh thực tế (Showcase)
 
-*Toàn bộ **11 ảnh chụp màn hình 320×480** trực tiếp trên **TempoTec V3 Blaze** chạy **V3 Blade Nii 2.6.1** — khai thác trọn vẹn màn hình 3.2" và cụm DAC kép AK4493SEQ, kết hợp giải trí đa năng từ nhạc trực tuyến đến game cổ điển & thú cưng ảo.*
+*Toàn bộ **11 ảnh chụp màn hình 320×480** trực tiếp trên **TempoTec V3 Blaze** chạy **V3 Blade Nii 2.6.2** — khai thác trọn vẹn màn hình 3.2" và cụm DAC kép AK4493SEQ, kết hợp giải trí đa năng từ nhạc trực tuyến đến game cổ điển & thú cưng ảo.*
 
 #### 🎧 Trình phát nhạc, Giao diện & Âm thanh Hi-Res
 
@@ -514,7 +514,7 @@ Licensed under **[GPL-3.0](LICENSE)**, same as the original project.
     </td>
     <td align="center" width="33%">
       <img src="tools/v1-emulator/public/showcase/showcase-about.png" width="210" alt="System Info V3 Blade Nii" /><br />
-      <strong>Thông tin V3 Blade Nii 2.6.1</strong><br />
+      <strong>Thông tin V3 Blade Nii 2.6.2</strong><br />
       <sub>Logo thương hiệu nổi bật, nhận diện chuẩn TempoTec V3 Blaze · Dual AKM AK4493SEQ, thanh dung lượng microSD &amp; cập nhật OTA.</sub>
     </td>
   </tr>

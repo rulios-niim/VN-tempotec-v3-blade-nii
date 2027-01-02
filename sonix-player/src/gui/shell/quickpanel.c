@@ -2504,14 +2504,24 @@ static void refresh_audio_buttons(void) {
 	circle_button_set_on(sleep_podcast_btn, sleep_timer_armed(SLEEPTIMER_PODCAST));
 	circle_button_set_on(wifi_transfer_btn, wifitransfer_get_enabled());
 
-	bool high = musicsettings_high_gain();
+	int gain_lvl = musicsettings_gain_level();
+	int gain_levels = alsa_gain_level_count();
+	const lv_image_dsc_t *gain_icon = &icon_low_gain;
+	if (gain_levels == 3) {
+		gain_icon = gain_lvl == 0 ? &icon_low_gain : (gain_lvl == 1 ? &icon_mid_gain : &icon_high_gain);
+	} else if (gain_lvl > 0) {
+		gain_icon = &icon_high_gain;
+	}
 	if (gain_btn) {
 		lv_obj_t *icon = lv_obj_get_child(gain_btn, 0);
 		if (icon) {
-			lv_image_set_src(icon, high ? &icon_high_gain : &icon_low_gain);
+			lv_image_set_src(icon, gain_icon);
+			if (qp_compact) {
+				theme_icon_fit_scale(icon, gain_icon, qp_v3 ? 28 : 22);
+			}
 		}
 	}
-	circle_button_set_on(gain_btn, high);
+	circle_button_set_on(gain_btn, gain_lvl > 0);
 	circle_button_set_on(lineout_btn, lineout_is_active());
 
 	// The drawing changes with the state as well as the fill: the two halves

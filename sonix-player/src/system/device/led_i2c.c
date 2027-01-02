@@ -38,6 +38,8 @@ void led_i2c_off(void) { webemu_notify_led("off", 0, 0, 0, 0, 0, 0); }
 #include <sys/syscall.h>
 #include <unistd.h>
 
+#include "src/system/device/sysinfo.h"
+
 // The SGM31324 sits on I2C bus 0 at address 0x30. The register map is the one
 // in docs/sgm31324-led-control.md; registers 0x00 and 0x03 are held at zero and
 // written only by the breathing routine, which programs every register it
@@ -67,6 +69,7 @@ void led_i2c_off(void) { webemu_notify_led("off", 0, 0, 0, 0, 0, 0); }
 #define BREATHE_B 0x20
 
 static int i2c_fd = -1;
+static bool bgr_order = false;
 
 // Unloads the firmware driver with the syscall directly, so it does not depend
 // on a shell or on rmmod being in the player's PATH. ENOENT means the module is
@@ -132,6 +135,12 @@ bool led_i2c_init(void) {
 		return false;
 	}
 
+	const sysinfo_model_t *m = sysinfo_model();
+	bgr_order = (m && m->sgm31324_bgr);
+	if (bgr_order) {
+		fprintf(stderr, "led: SGM31324 using BGR channel order (%s)\n", m->name);
+	}
+
 	i2c_fd = fd;
 	return true;
 }
@@ -139,33 +148,42 @@ bool led_i2c_init(void) {
 bool led_i2c_ready(void) { return i2c_fd >= 0; }
 
 void led_i2c_levels(int r, int g, int b, unsigned channels) {
+	int d1 = bgr_order ? b : r;
+	int d2 = g;
+	int d3 = bgr_order ? r : b;
+	unsigned ch1 = bgr_order ? LED_CH_B : LED_CH_R;
+	unsigned ch2 = LED_CH_G;
+	unsigned ch3 = bgr_order ? LED_CH_R : LED_CH_B;
 	unsigned char map = DEV_EN;
-	if (channels & LED_CH_R) {
+	if (channels & ch1) {
 		map |= 0x01;
 	}
-	if (channels & LED_CH_G) {
+	if (channels & ch2) {
 		map |= 0x04;
 	}
-	if (channels & LED_CH_B) {
+	if (channels & ch3) {
 		map |= 0x10;
 	}
 	write_reg(REG_MAP, map);
-	write_reg(REG_R, (unsigned char)r);
-	write_reg(REG_G, (unsigned char)g);
-	write_reg(REG_B, (unsigned char)b);
+	write_reg(REG_R, (unsigned char)d1);
+	write_reg(REG_G, (unsigned char)d2);
+	write_reg(REG_B, (unsigned char)d3);
 }
 
 void led_i2c_steady(void) { write_reg(REG_MODE, 0x00); }
 
 void led_i2c_breathe(int r, int g, int b, unsigned char period, unsigned char duty, unsigned char fade) {
+	int d1 = bgr_order ? b : r;
+	int d2 = g;
+	int d3 = bgr_order ? r : b;
 	unsigned char map = DEV_EN;
-	if (r > 0) {
+	if (d1 > 0) {
 		map |= BREATHE_R;
 	}
-	if (g > 0) {
+	if (d2 > 0) {
 		map |= BREATHE_G;
 	}
-	if (b > 0) {
+	if (d3 > 0) {
 		map |= BREATHE_B;
 	}
 	write_reg(0x00, 0x00);
@@ -174,9 +192,9 @@ void led_i2c_breathe(int r, int g, int b, unsigned char period, unsigned char du
 	write_reg(0x03, 0x00);
 	write_reg(REG_MAP, map);
 	write_reg(REG_FADE, fade);
-	write_reg(REG_R, (unsigned char)r);
-	write_reg(REG_G, (unsigned char)g);
-	write_reg(REG_B, (unsigned char)b);
+	write_reg(REG_R, (unsigned char)d1);
+	write_reg(REG_G, (unsigned char)d2);
+	write_reg(REG_B, (unsigned char)d3);
 	write_reg(REG_MODE, 0x06);
 }
 

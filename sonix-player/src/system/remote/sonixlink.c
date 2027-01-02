@@ -351,7 +351,10 @@ uint32_t sonixlink_idle_ms(void) {
 		pthread_mutex_unlock(&lock);
 		return 0;
 	}
-	uint32_t ref = last_seen_ms ? last_seen_ms : enabled_since_ms;
+	uint32_t ref = enabled_since_ms;
+	if (last_seen_ms != 0 && (ref == 0 || (int32_t)(last_seen_ms - ref) > 0)) {
+		ref = last_seen_ms;
+	}
 	uint32_t idle = ref ? (uint32_t)(now_ms() - ref) : 0;
 	pthread_mutex_unlock(&lock);
 	return idle;
@@ -509,9 +512,14 @@ void niihub_set_enabled(bool on) {
 	bool was = nii_enabled;
 	nii_enabled = on;
 	if (on && !was) {
-		enabled_since_ms = now_ms();
+		uint32_t t = now_ms();
+		enabled_since_ms = t;
+		if (last_seen_ms != 0 && (uint32_t)(t - last_seen_ms) >= PEER_ALIVE_MS) {
+			last_seen_ms = 0;
+		}
 	} else if (!on && !enabled) {
 		enabled_since_ms = 0;
+		last_seen_ms = 0;
 	}
 	auth_fail_count = 0;
 	auth_lockout_until_ms = 0;
@@ -545,9 +553,14 @@ void sonixlink_set_enabled(bool on) {
 	bool was = enabled;
 	enabled = on;
 	if (on && !was) {
-		enabled_since_ms = now_ms();
+		uint32_t t = now_ms();
+		enabled_since_ms = t;
+		if (last_seen_ms != 0 && (uint32_t)(t - last_seen_ms) >= PEER_ALIVE_MS) {
+			last_seen_ms = 0;
+		}
 	} else if (!on && !nii_enabled) {
 		enabled_since_ms = 0;
+		last_seen_ms = 0;
 	}
 	pthread_mutex_unlock(&lock);
 	config_set_int("wireless", "sonixlink", on ? 1 : 0);
@@ -1088,10 +1101,10 @@ static void route_info(client_t *c) {
 	const char *model_name = sysinfo_device_name();
 	buf_json_field(&j, "model", (model_name && model_name[0]) ? model_name : "TempoTec V3 Blaze", true);
 	const char *os_ver = sysinfo_os_version();
-	buf_json_field(&j, "firmware", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.6.1", true);
-	buf_json_field(&j, "os_version", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.6.1", true);
+	buf_json_field(&j, "firmware", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.6.2", true);
+	buf_json_field(&j, "os_version", (os_ver && os_ver[0]) ? os_ver : "V3 Blade Nii 2.6.2", true);
 	const char *build_ver = sysinfo_build_version();
-	buf_json_field(&j, "build_version", (build_ver && build_ver[0]) ? build_ver : "2.6.1", true);
+	buf_json_field(&j, "build_version", (build_ver && build_ver[0]) ? build_ver : "2.6.2", true);
 	buf_json_field(&j, "serial", sysinfo_serial_number(), true);
 	const char *cur_lang = lang_current();
 	buf_json_field(&j, "language", (cur_lang && cur_lang[0]) ? cur_lang : "English", true);
@@ -2687,7 +2700,7 @@ static void export_web_ui_to_sd_ex(const char *root, bool force, bool *wrote_ind
 	if (snprintf(dir, sizeof(dir), "%s/SonixLink", root) >= (int)sizeof(dir)) return;
 	mkdir(dir, 0755);
 	bool refresh = force;
-	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v19", dir) < (int)sizeof(marker)) {
+	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v21", dir) < (int)sizeof(marker)) {
 		if (access(marker, F_OK) != 0) refresh = true;
 	}
 	bool have_index = false;

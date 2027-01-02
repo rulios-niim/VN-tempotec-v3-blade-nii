@@ -76,6 +76,7 @@ typedef struct {
 	const char *serial_prefix; // what the number on the box starts with
 	bool pmic_charger;		   // charged by the AXP2101 alone, no MP2731 (axpcharge.h)
 	bool sgm31324_led;		   // the status LED is an SGM31324 RGB controller on I2C bus 0 (led.h)
+	bool sgm31324_bgr;		   // SGM31324 LED1=Blue, LED2=Green, LED3=Red (TempoTec V3 Blaze)
 	bool cs43131;			   // one CS43131, 3.5 mm only, no HBC3000 (alsa-controls.h)
 	bool ak4493_dual;		   // dual AK4493SEQ (TempoTec V3 Blaze: 3 gains, 6 filters, route 7 = Bal LO)
 	bool tap_wake;			   // the touch controller can wake the screen (power.h)

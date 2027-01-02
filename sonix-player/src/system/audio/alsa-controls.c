@@ -1459,7 +1459,7 @@ void set_high_gain(int enabled) {
 	set_gain_level(enabled ? (alsa_gain_level_count() - 1) : 0);
 }
 
-int get_high_gain(void) { return gain_level > 0 ? 1 : 0; }
+int get_high_gain(void) { return gain_level >= alsa_gain_level_count() - 1 ? 1 : 0; }
 
 
 #define HEADSET_SWITCH "/sys/class/switch/headset/state"
