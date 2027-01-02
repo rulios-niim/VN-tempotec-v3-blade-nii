@@ -91,8 +91,18 @@ batteryprofile_reading_t batteryprofile_read(const char *supply_dir, int cached_
 	return reading;
 }
 
+static unsigned g_design_mah = BATTERYPROFILE_DESIGN_MAH;
+
+void batteryprofile_set_design_mah(unsigned mah) {
+	if (mah >= 100 && mah <= 20000) {
+		g_design_mah = mah;
+	}
+}
+
+unsigned batteryprofile_design_mah(void) { return g_design_mah; }
+
 static batteryprofile_estimate_t estimate(batteryprofile_source_t source, int level, uint32_t ms_per_point) {
-	const uint32_t scale = BATTERYPROFILE_DESIGN_MAH * (3600000u / 100u);
+	const uint32_t scale = g_design_mah * (3600000u / 100u);
 	return (batteryprofile_estimate_t){
 		.source = source,
 		.draw_ma = (int)((scale + ms_per_point / 2) / ms_per_point),

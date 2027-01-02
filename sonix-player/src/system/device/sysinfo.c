@@ -41,6 +41,7 @@ static const sysinfo_model_t MODELS[] = {
 		.one_flank = false,
 		.media_keys_swapped = false,
 		.headset_switch_idle_one = false,
+		.battery_mah = 3500,
 	},
 	{
 		.name = "TempoTec V1",
@@ -57,6 +58,7 @@ static const sysinfo_model_t MODELS[] = {
 		.one_flank = true,
 		.media_keys_swapped = true,
 		.headset_switch_idle_one = true,
+		.battery_mah = 1400,
 	},
 };
 

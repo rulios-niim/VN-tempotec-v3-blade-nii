@@ -3369,7 +3369,7 @@ static void route_audio_set(client_t *c, const char *query) {
 		if (max_g >= 0 && iv > max_g) iv = max_g;
 		set_gain_level(iv);
 		config_set_int("audio", "gain_level", iv);
-		config_set_int("audio", "high_gain", iv > 0 ? 1 : 0);
+		config_set_int("audio", "high_gain", iv >= max_g ? 1 : 0);
 		cfg_dirty = true;
 		refresh_audio_ui = true;
 	}

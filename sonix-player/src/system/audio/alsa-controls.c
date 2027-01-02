@@ -902,6 +902,24 @@ void alsa_controls_reapply(void) {
 			filter, dre, nos);
 }
 
+void alsa_controls_resume_ak4493(void) {
+	if (!alsa_board_is_ak4493()) {
+		return;
+	}
+#ifndef HOST_BUILD
+	int filter = get_dac_filter();
+	current_filter = -1;
+	current_dop = -1;
+	set_dac_filter(filter);
+	if (lineout_on) {
+		apply_volume_hw(lineout_volume_index());
+	} else {
+		write_dac_attenuation();
+	}
+	fprintf(stderr, "alsa: AK4493 controls restored after resume (filter %d, %d%%)\n", filter, current_percent);
+#endif
+}
+
 // Writes the route to the mixer forcing a real transition, by writing a
 // different valid route an instant before the wanted one.
 //

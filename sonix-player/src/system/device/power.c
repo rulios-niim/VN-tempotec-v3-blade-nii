@@ -1543,6 +1543,9 @@ static void suspend_to_ram(void) {
 	// the same, and left that way the next play goes to the parked socket in
 	// silence.
 	audio_force_output_reinit_after_resume();
+#ifndef HOST_BUILD
+	alsa_controls_resume_ak4493();
+#endif
 	if (rc == 0) {
 
 		// And the same courtesy to the radio. The daemons came through the

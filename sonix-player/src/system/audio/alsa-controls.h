@@ -116,6 +116,10 @@ long alsa_volume_output_db100(int percent);
 // It has no caller; see the note in alsa-controls.c.
 void alsa_controls_reapply(void);
 
+// Restores AK4493SEQ filter and volume registers wiped by ak4493_reset_software
+// on resume from mem suspend without touching Output Port Switch.
+void alsa_controls_resume_ak4493(void);
+
 // Temporarily mute the CS43198 DAC around an HBC3000 route transition or
 // suspend, then restore the level in force. The analogue route switch mutes
 // its own port, but the live DAC can still make a transient while the bridge

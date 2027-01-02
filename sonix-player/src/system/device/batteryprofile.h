@@ -7,6 +7,10 @@
 // TempoTec's rated cell capacity, not a measurement of this cell's health.
 #define BATTERYPROFILE_DESIGN_MAH 1400
 
+// Overrides the design capacity for the detected model (default: 1400 mAh).
+void batteryprofile_set_design_mah(unsigned mah);
+unsigned batteryprofile_design_mah(void);
+
 typedef struct {
 	int percent;          // current state of charge, -1 if unknown
 	int pmic_mv;          // AXP2101 battery voltage, -1 if unavailable/not requested

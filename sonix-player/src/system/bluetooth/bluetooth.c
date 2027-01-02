@@ -1392,24 +1392,23 @@ static void read_local_codecs(void) {
 // An unknown name makes the daemon exit before it starts, which is why the names
 // come from the daemon's own output and are not written here.
 //
-// The two lists overlap, so a name that is both encoded and decoded is asked for
-// once: -c takes a codec, not a direction.
-static int codecs_to_ask_for(char out[][BT_CODEC_MAX], int max) {
+// Only request codecs advertised for the active direction: on TempoTec V3 Blaze
+// UAT_TWS is TX-only, so passing it to `bluealsa -p a2dp-sink` makes the daemon
+// exit immediately without claiming org.bluealsa.
+static int codecs_to_ask_for(bool want_sink, char out[][BT_CODEC_MAX], int max) {
 	int count = 0;
-	for (int side = 0; side < 2; side++) {
-		int listed = side == 0 ? local_source_count : local_sink_count;
-		for (int i = 0; i < listed && count < max; i++) {
-			const char *name = side == 0 ? local_source_codecs[i] : local_sink_codecs[i];
-			if (strcasecmp(name, "SBC") == 0 || strcasecmp(name, "AAC") == 0) {
-				continue;
-			}
-			bool seen = false;
-			for (int j = 0; j < count && !seen; j++) {
-				seen = strcasecmp(out[j], name) == 0;
-			}
-			if (!seen) {
-				snprintf(out[count++], BT_CODEC_MAX, "%s", name);
-			}
+	int listed = want_sink ? local_sink_count : local_source_count;
+	for (int i = 0; i < listed && count < max; i++) {
+		const char *name = want_sink ? local_sink_codecs[i] : local_source_codecs[i];
+		if (strcasecmp(name, "SBC") == 0 || strcasecmp(name, "AAC") == 0) {
+			continue;
+		}
+		bool seen = false;
+		for (int j = 0; j < count && !seen; j++) {
+			seen = strcasecmp(out[j], name) == 0;
+		}
+		if (!seen) {
+			snprintf(out[count++], BT_CODEC_MAX, "%s", name);
 		}
 	}
 	return count;
@@ -1669,6 +1668,7 @@ static bool ensure_bluealsa(void) {
 		sleep_ms(300);
 	}
 
+	bool tried_extra_opts = false;
 	if (!process_running("bluealsa")) {
 		// The source half of A2DP always, the sink half only while the receiver
 		// page is open, as on the stock firmware.
@@ -1732,25 +1732,24 @@ static bool ensure_bluealsa(void) {
 			fprintf(stderr, "bluetooth: this bluealsa has no --io-rt-priority; the encoder stays at normal "
 							"priority\n");
 		}
-		// LDAC's bit rate. A daemon option and not a per-link one: it is read
-		// here and nowhere else, which is why changing it restarts the daemon.
-		// Adaptive is the default because it is the one that survives a bad
-		// link -- 990 kbps into a pocket is 990 kbps of dropouts.
+		// LDAC's bit rate (TX/encoder option only; skip for a2dp-sink).
 		char ldac[48] = {0};
-		const char *quality = bluetooth_ldac_quality();
-		if (strcmp(quality, "abr") == 0) {
-			if (bluealsa_knows_option("--ldac-abr")) {
-				snprintf(ldac, sizeof(ldac), "--ldac-abr");
+		if (!want_sink) {
+			const char *quality = bluetooth_ldac_quality();
+			if (strcmp(quality, "abr") == 0) {
+				if (bluealsa_knows_option("--ldac-abr")) {
+					snprintf(ldac, sizeof(ldac), "--ldac-abr");
+				}
+			} else if (bluealsa_knows_option("--ldac-quality")) {
+				snprintf(ldac, sizeof(ldac), "--ldac-quality=%s", quality);
 			}
-		} else if (bluealsa_knows_option("--ldac-quality")) {
-			snprintf(ldac, sizeof(ldac), "--ldac-quality=%s", quality);
-		}
-		if (ldac[0]) {
-			fprintf(stderr, "bluetooth: LDAC %s\n", ldac);
+			if (ldac[0]) {
+				fprintf(stderr, "bluetooth: LDAC %s\n", ldac);
+			}
 		}
 
 		char codecs[BT_MAX_CODECS][BT_CODEC_MAX];
-		int codec_count = codecs_to_ask_for(codecs, BT_MAX_CODECS);
+		int codec_count = codecs_to_ask_for(want_sink, codecs, BT_MAX_CODECS);
 
 		// A car gets none of the extra codecs: the point of car mode is that
 		// only one configuration is left for bluez to choose.
@@ -1804,22 +1803,37 @@ static bool ensure_bluealsa(void) {
 			fprintf(stderr, "bluetooth: offering %s on top of SBC and AAC\n", line);
 		}
 		fprintf(stderr, "bluetooth: the A2DP transport stays up %d s after the last client\n", keep_alive);
+		tried_extra_opts = (codec_count > 0 || ldac[0] != '\0' || rt);
 		spawn_daemon(BLUEALSA_BIN, argv);
 	}
-	if (!(started_for_car ? wait_bluealsa_or_exit(WAIT_BLUEALSA_MS)
-						  : btstack_wait_service("org.bluealsa", WAIT_BLUEALSA_MS))) {
-		if (started_for_car) {
-			// Not a reason to be left with no Bluetooth audio at all: the next
-			// stage down asks for less, and the last one is the daemon as it
-			// is started for everything else.
-			g_car_stage_floor = stage + 1;
-			fprintf(stderr, "bluetooth: bluealsa did not come up with the car options; %s\n",
-					g_car_stage_floor < CAR_STAGE_NONE ? "trying with fewer"
-													   : "car mode is not possible with this daemon");
-			stop_process("bluealsa");
-			sleep_ms(300);
-			return ensure_bluealsa();
-		}
+	bool ready = wait_bluealsa_or_exit(WAIT_BLUEALSA_MS);
+	if (!ready && started_for_car) {
+		// Not a reason to be left with no Bluetooth audio at all: the next
+		// stage down asks for less, and the last one is the daemon as it
+		// is started for everything else.
+		g_car_stage_floor = stage + 1;
+		fprintf(stderr, "bluetooth: bluealsa did not come up with the car options; %s\n",
+				g_car_stage_floor < CAR_STAGE_NONE ? "trying with fewer"
+												   : "car mode is not possible with this daemon");
+		stop_process("bluealsa");
+		sleep_ms(300);
+		return ensure_bluealsa();
+	}
+	if (!ready && tried_extra_opts) {
+		fprintf(stderr, "bluetooth: bluealsa exited with extra options; retrying minimal stock profile\n");
+		stop_process("bluealsa");
+		sleep_ms(300);
+		char *min_argv[] = {
+			(char *)"bluealsa",
+			(char *)"-p",
+			(char *)(want_sink ? "a2dp-sink" : "a2dp-source"),
+			(char *)"--a2dp-volume",
+			NULL,
+		};
+		spawn_daemon(BLUEALSA_BIN, min_argv);
+		ready = wait_bluealsa_or_exit(WAIT_BLUEALSA_MS);
+	}
+	if (!ready) {
 		fprintf(stderr, "bluetooth: bluealsa did not claim org.bluealsa\n");
 		return false;
 	}

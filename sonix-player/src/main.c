@@ -91,6 +91,7 @@
 #include "src/system/device/power.h"
 #include "src/system/streaming/radio.h"
 #include "src/system/device/screenshot.h"
+#include "src/system/device/batteryprofile.h"
 #include "src/system/device/sysinfo.h"
 #include "src/system/net/tls.h"
 #include "src/system/net/webcgi.h"
@@ -2420,6 +2421,12 @@ int main(int argc, char **argv) {
 	// device the framebuffer answers that question itself and this is read for
 	// the update file's name, the converter's name and the serial number.
 	sysinfo_load();
+	{
+		const sysinfo_model_t *boot_model = sysinfo_model();
+		if (boot_model && boot_model->battery_mah > 0) {
+			batteryprofile_set_design_mah(boot_model->battery_mah);
+		}
+	}
 
 	// The streaming services' application keys, and Qobuz with them. Before
 	// the GUI builds its pages, because the Qobuz page is drawn one way or

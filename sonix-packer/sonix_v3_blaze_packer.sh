@@ -361,12 +361,39 @@ block = '''# --- sonix boot screen choice (added by the firmware packer) ---
 boot_raw=$(nanddump -q -s 0x20000 -l 24 /dev/mtd5 -a 2>/dev/null)
 boot_sel=${boot_raw#* }
 boot_sel=${boot_sel%% *}
-if [ "$boot_sel" = "logo:2" ] && [ -f /etc/logo_space.jpeg ]; then cmd_jpeg_display /etc/logo_space.jpeg && cmd_jpeg_display() { :; }; fi
-if [ "$boot_sel" = "logo:3" ] && [ -f /etc/logo_travelling.jpeg ]; then cmd_jpeg_display /etc/logo_travelling.jpeg && cmd_jpeg_display() { :; }; fi
+boot_light=${boot_raw##*light:}
+boot_light=${boot_light%%[!0-9]*}
+case "$boot_light" in ''|*[!0-9]*) boot_light= ;; esac
+[ -n "$boot_light" ] && [ "$boot_light" -gt 100 ] && boot_light=100
+sonix_boot_light() {
+    [ -n "$boot_light" ] || return 0
+    sonix_bl_node=/sys/class/backlight/backlight_pwm0/brightness
+    [ -w "$sonix_bl_node" ] || return 0
+    sonix_bl_max=$(cat "${sonix_bl_node%/brightness}/max_brightness" 2>/dev/null)
+    case "$sonix_bl_max" in ''|*[!0-9]*) sonix_bl_max=101 ;; esac
+    [ "$sonix_bl_max" -gt 1 ] || sonix_bl_max=2
+    sonix_bl_lim=$(( sonix_bl_max - 1 ))
+    sonix_bl_val=$(( sonix_bl_lim * boot_light / 100 ))
+    [ "$sonix_bl_val" -lt 1 ] && sonix_bl_val=1
+    printf '%s' "$sonix_bl_val" > "$sonix_bl_node" 2>/dev/null
+}
+trap 'sonix_boot_light' EXIT
+echo "sel=$boot_sel light=$boot_light raw=$boot_raw" > /tmp/.bootlogo_trace 2>/dev/null
+if [ "$boot_sel" = "logo:2" ] && [ -f /etc/logo_space.jpeg ]; then
+    cmd_jpeg_display /etc/logo_space.jpeg && { echo "drawn=space" >> /tmp/.bootlogo_trace; boot_drawn=1; cmd_jpeg_display() { :; }; }
+fi
+if [ "$boot_sel" = "logo:3" ] && [ -f /etc/logo_travelling.jpeg ]; then
+    cmd_jpeg_display /etc/logo_travelling.jpeg && { echo "drawn=travelling" >> /tmp/.bootlogo_trace; boot_drawn=1; cmd_jpeg_display() { :; }; }
+fi
 if [ "$boot_sel" = "logo:4" ]; then
     w=0; while [ $w -lt 60 ] && [ ! -f /usr/data/bootlogo_custom.jpeg ]; do w=$((w+1)); sleep 0.1; done
-    [ -f /usr/data/bootlogo_custom.jpeg ] && cmd_jpeg_display /usr/data/bootlogo_custom.jpeg && cmd_jpeg_display() { :; }
+    if [ -f /usr/data/bootlogo_custom.jpeg ]; then
+        cmd_jpeg_display /usr/data/bootlogo_custom.jpeg && { echo "drawn=custom" >> /tmp/.bootlogo_trace; boot_drawn=1; cmd_jpeg_display() { :; }; }
+    else
+        echo "drawn=custom-missing" >> /tmp/.bootlogo_trace 2>/dev/null
+    fi
 fi
+[ -n "$boot_drawn" ] || echo "drawn=stock-chain" >> /tmp/.bootlogo_trace 2>/dev/null
 # --- end sonix boot screen choice ---
 '''
 if anchor in txt:
