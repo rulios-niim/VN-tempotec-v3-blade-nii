@@ -1140,11 +1140,18 @@ static void park_radios_if_idle(uint32_t now) {
 	}
 
 	// Auto-stop forgotten idle SonixLink / Nii Web Hub servers on battery so
-	// they cannot keep Wi-Fi awake forever and block suspend-to-RAM.
-	if (!g_usb_now && (sonixlink_get_enabled() || niihub_get_enabled()) && !sonixlink_is_connected()) {
+	// they cannot keep Wi-Fi awake forever and block suspend-to-RAM (even if
+	// an unattended browser tab keeps sending passive /api/state polls).
+	if (!g_usb_now && (sonixlink_get_enabled() || niihub_get_enabled())) {
+		bool audio_is_playing = (audio_get_status() == AUDIO_STATUS_PLAYING) ||
+								radio_is_playing() || btreceiver_is_streaming();
 		uint32_t idle_ms = sonixlink_idle_ms();
-		if (idle_ms >= SONIXLINK_BATTERY_IDLE_OFF_MS) {
-			fprintf(stderr, "power: auto-stopping idle SonixLink/Nii Web Hub on battery after %u ms\n", idle_ms);
+		uint32_t active_idle_ms = sonixlink_active_idle_ms();
+		if ((!sonixlink_is_connected() && idle_ms >= SONIXLINK_BATTERY_IDLE_OFF_MS) ||
+			(!audio_is_playing && active_idle_ms >= SONIXLINK_BATTERY_IDLE_OFF_MS)) {
+			fprintf(stderr,
+					"power: auto-stopping idle SonixLink/Nii Web Hub on battery (idle=%u ms, active_idle=%u ms)\n",
+					idle_ms, active_idle_ms);
 			niihub_set_enabled(false);
 			sonixlink_set_enabled(false);
 		}

@@ -433,6 +433,7 @@ static void audio_park_output_idle(void) {
 #ifndef HOST_BUILD
 	alsa_set_control("Output Port Switch", 0);
 	alsa_controls_note_output(0);
+	fprintf(stderr, "audio: AK4493SEQ output parked idle (Output Port Switch = 0)\n");
 #endif
 }
 
@@ -5191,7 +5192,11 @@ int audio_init(void) {
 	streambridge_set_reader_abort(playback_stream_should_abort);
 
 	set_volume_percent(40); // a sane, audible default on the new dB taper
-	auto_set_output();
+	if (alsa_board_is_ak4493()) {
+		audio_park_output_idle();
+	} else {
+		auto_set_output();
+	}
 
 	pthread_mutex_lock(&audio_mutex);
 	stop_thread = false;

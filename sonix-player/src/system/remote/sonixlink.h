@@ -242,6 +242,10 @@ bool sonixlink_is_connected(void);
 // Milliseconds since the last client request (or since the server was enabled
 // if no client has connected yet). Returns 0 when both servers are off.
 uint32_t sonixlink_idle_ms(void);
+// Milliseconds since the last active (non-polling) client request (or since
+// enabled if none arrived yet). Passive polls (/api/state, /api/info,
+// /api/ping, /api/auth/status, /api/logs) do not reset this timer.
+uint32_t sonixlink_active_idle_ms(void);
 void sonixlink_peer(char *out, size_t out_size);
 void sonixlink_address(char *out, size_t out_size);
 

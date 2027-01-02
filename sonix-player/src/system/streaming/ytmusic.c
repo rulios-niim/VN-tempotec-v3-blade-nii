@@ -47,6 +47,9 @@ static bool ensure_cache_dir(void);
 #define YTMUSIC_TIMEOUT 15
 #define YTMUSIC_PLAYER_TIMEOUT 8
 #define YTMUSIC_SITE "https://music.youtube.com"
+#define YTMUSIC_CHROME_UA \
+	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " \
+	"(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 // The web client's InnerTube key, supplied by the build.
 //
@@ -1379,9 +1382,6 @@ static bool response_is_complete(const char *body) {
 }
 
 #define YT_SET_COOKIE_MAX 16
-#define YTMUSIC_CHROME_UA \
-	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " \
-	"(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 typedef struct {
 	char name[YT_COOKIE_NAME_MAX];

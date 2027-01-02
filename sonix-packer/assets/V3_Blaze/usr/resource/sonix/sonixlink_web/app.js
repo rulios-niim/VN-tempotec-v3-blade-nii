@@ -1314,7 +1314,22 @@
     el.coverFallback.classList.remove("hidden");
   };
 
-  async function pollState() {
+  let lastUserActMs = Date.now();
+  let pollIdleSkip = 0;
+  ["pointerdown", "keydown", "touchstart", "wheel"].forEach((ev) => {
+    window.addEventListener(ev, () => { lastUserActMs = Date.now(); pollIdleSkip = 0; }, { passive: true });
+  });
+
+  async function pollState(force = false) {
+    if (!force && document.hidden) return;
+    if (!force && curState.state !== 1) {
+      const idle = Date.now() - lastUserActMs;
+      if (idle > 25 * 60 * 1000) return;
+      if (idle > 5 * 60 * 1000) {
+        pollIdleSkip = (pollIdleSkip + 1) % 10;
+        if (pollIdleSkip !== 0) return;
+      }
+    }
     try {
       const s = await apiGet("/api/state");
       updateUI(s);
@@ -2854,7 +2869,9 @@
     clearInterval(logTimer);
     logTimer = null;
     if (activeView === "view-sys" && allowControl && isAuthed && el.logAuto.checked) {
-      logTimer = setInterval(loadLogs, 2000);
+      logTimer = setInterval(() => {
+        if (!document.hidden) loadLogs();
+      }, 2000);
     }
   }
   el.logAuto.onchange = syncLogTimer;
@@ -3376,8 +3393,23 @@
       }
     }
     loadInfo();
-    pollState();
-    setInterval(pollState, 1000);
-    setInterval(checkAuthStatus, 10000);
+    pollState(true);
+    setInterval(() => pollState(false), 1000);
+    setInterval(() => {
+      if (document.hidden) return;
+      if (curState.state !== 1 && Date.now() - lastUserActMs > 25 * 60 * 1000) return;
+      checkAuthStatus();
+    }, 10000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        lastUserActMs = Date.now();
+        pollIdleSkip = 0;
+        pollState(true);
+        checkAuthStatus();
+        if (activeView === "view-sys" && allowControl && isAuthed && el.logAuto.checked) {
+          loadLogs();
+        }
+      }
+    });
   })();
 })();

@@ -118,6 +118,7 @@ static uint32_t auth_lockout_until_ms;
 static char peer_text[64];
 static char address_text[64];
 static uint32_t last_seen_ms;
+static uint32_t last_active_ms;
 static uint32_t enabled_since_ms;
 
 static char db_path[600];
@@ -364,6 +365,21 @@ uint32_t sonixlink_idle_ms(void) {
 	return idle;
 }
 
+uint32_t sonixlink_active_idle_ms(void) {
+	pthread_mutex_lock(&lock);
+	if (!enabled && !nii_enabled) {
+		pthread_mutex_unlock(&lock);
+		return 0;
+	}
+	uint32_t ref = enabled_since_ms;
+	if (last_active_ms != 0 && (ref == 0 || (int32_t)(last_active_ms - ref) > 0)) {
+		ref = last_active_ms;
+	}
+	uint32_t idle = ref ? (uint32_t)(now_ms() - ref) : 0;
+	pthread_mutex_unlock(&lock);
+	return idle;
+}
+
 void sonixlink_peer(char *out, size_t out_size) {
 	if (!out || out_size == 0) {
 		return;
@@ -518,12 +534,14 @@ void niihub_set_enabled(bool on) {
 	if (on && !was) {
 		uint32_t t = now_ms();
 		enabled_since_ms = t;
+		last_active_ms = t;
 		if (last_seen_ms != 0 && (uint32_t)(t - last_seen_ms) >= PEER_ALIVE_MS) {
 			last_seen_ms = 0;
 		}
 	} else if (!on && !enabled) {
 		enabled_since_ms = 0;
 		last_seen_ms = 0;
+		last_active_ms = 0;
 	}
 	auth_fail_count = 0;
 	auth_lockout_until_ms = 0;
@@ -559,12 +577,14 @@ void sonixlink_set_enabled(bool on) {
 	if (on && !was) {
 		uint32_t t = now_ms();
 		enabled_since_ms = t;
+		last_active_ms = t;
 		if (last_seen_ms != 0 && (uint32_t)(t - last_seen_ms) >= PEER_ALIVE_MS) {
 			last_seen_ms = 0;
 		}
 	} else if (!on && !nii_enabled) {
 		enabled_since_ms = 0;
 		last_seen_ms = 0;
+		last_active_ms = 0;
 	}
 	pthread_mutex_unlock(&lock);
 	config_set_int("wireless", "sonixlink", on ? 1 : 0);
@@ -2341,6 +2361,7 @@ static void route_art(client_t *c, const char *query) {
 static void route_bye(client_t *c) {
 	pthread_mutex_lock(&lock);
 	last_seen_ms = 0;
+	last_active_ms = 0;
 	peer_text[0] = '\0';
 	pthread_mutex_unlock(&lock);
 	reply_status(c, "200 OK", "bye");
@@ -2704,7 +2725,7 @@ static void export_web_ui_to_sd_ex(const char *root, bool force, bool *wrote_ind
 	if (snprintf(dir, sizeof(dir), "%s/SonixLink", root) >= (int)sizeof(dir)) return;
 	mkdir(dir, 0755);
 	bool refresh = force;
-	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v24", dir) < (int)sizeof(marker)) {
+	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v25", dir) < (int)sizeof(marker)) {
 		if (access(marker, F_OK) != 0) refresh = true;
 	}
 	bool have_index = false;
@@ -5360,6 +5381,18 @@ static void serve_request(client_t *c) {
 
 	if (verbose) {
 		printf("sonixlink: %s?%s\n", target, query);
+	}
+
+	bool passive_poll =
+		strcmp(target, "/api/state") == 0 ||
+		strcmp(target, "/api/info") == 0 ||
+		strcmp(target, "/api/ping") == 0 ||
+		strcmp(target, "/api/auth/status") == 0 ||
+		strcmp(target, "/api/logs") == 0;
+	if (!passive_poll) {
+		pthread_mutex_lock(&lock);
+		last_active_ms = now_ms();
+		pthread_mutex_unlock(&lock);
 	}
 
 	if (strcmp(target, "/api/info") == 0) {
