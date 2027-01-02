@@ -143,8 +143,48 @@
     btnYtSave: $("btn-yt-save"),
     btnYtVerify: $("btn-yt-verify"),
     btnYtLogout: $("btn-yt-logout"),
+    ytKeepalive: $("yt-keepalive"),
+    ytPaneOauth: $("yt-pane-oauth"),
+    ytPaneCookie: $("yt-pane-cookie"),
+    btnYtOauthStart: $("btn-yt-oauth-start"),
+    btnYtOauthCancel: $("btn-yt-oauth-cancel"),
+    ytOauthBox: $("yt-oauth-box"),
+    ytOauthCode: $("yt-oauth-code"),
+    btnYtOauthCopy: $("btn-yt-oauth-copy"),
+    ytOauthLink: $("yt-oauth-link"),
+    ytOauthStatus: $("yt-oauth-status"),
+    ytOauthSetup: $("yt-oauth-setup"),
+    ytOauthCid: $("yt-oauth-cid"),
+    ytOauthCsec: $("yt-oauth-csec"),
+    btnYtOauthSave: $("btn-yt-oauth-save"),
+    // Power & Charge Protection
+    setChargeBadge: $("set-charge-badge"),
+    setFullCutoff: $("set-full-cutoff"),
+    setCharge80: $("set-charge-80"),
+    setCharge500ma: $("set-charge-500ma"),
+    setStandbyMem: $("set-standby-mem"),
+    setLockKeys: $("set-lock-keys"),
+    setLockSkip: $("set-lock-skip"),
+    setHoldMenu: $("set-hold-menu"),
+    // LED Studio
+    ledFxBadge: $("led-fx-badge"),
+    ledVisEn: $("led-vis-en"),
+    ledVisStyle: $("led-vis-style"),
+    ledTransMs: $("led-trans-ms"),
+    ledTransTxt: $("led-trans-txt"),
+    // Hardware Button Remapper
+    kmPrev: $("km-prev"),
+    kmPlay: $("km-play"),
+    kmNext: $("km-next"),
+    kmVolUp: $("km-vol-up"),
+    kmVolDown: $("km-vol-down"),
+    kmDblBtn: $("km-dbl-btn"),
+    kmDblAct: $("km-dbl-act"),
+    btnKmReset: $("btn-km-reset"),
     ytMsg: $("yt-msg"),
     ytSource: $("yt-source"),
+    ytCustomInstWrap: $("yt-custom-inst-wrap"),
+    ytCustomInst: $("yt-custom-inst"),
     ytRelay: $("yt-relay"),
     ytRelayToken: $("yt-relay-token"),
     ytRelayTokenState: $("yt-relay-token-state"),
@@ -202,6 +242,7 @@
     btnRescan: $("btn-rescan"),
     btnRestoreWebui: $("btn-restore-webui"),
     setShotEn: $("set-shot-en"),
+    setAutoOta: $("set-auto-ota"),
     btnReboot: $("btn-reboot"),
     btnPoweroff: $("btn-poweroff"),
     logPathTxt: $("log-path-txt"),
@@ -299,23 +340,56 @@
       hs_sec: "Hiển thị giây (HH:MM:SS)", hs_lunar: "Hiển thị ngày Âm lịch Việt Nam",
       hs_sig_lbl: "Chữ ký / thông tin cá nhân", hs_sig_ph: "Ví dụ: Liên hệ 09xx... nếu nhặt được", btn_save: "Lưu",
       wp_title: "Ảnh nền (Wallpaper Manager)", btn_default: "Mặc định", wp_upload_btn: "Tải ảnh nền (.jpg / .png)",
-      led_title: "Đèn LED trạng thái (V3 Blaze)", led_en: "Bật đèn LED báo tần số mẫu",
+      led_title: "Đèn LED & Smart Visualizer", led_en: "Bật đèn LED báo tần số mẫu",
       led_stealth: "Chế độ tàng hình (Tắt cả khi sạc)", led_idle: "Tắt LED khi màn hình nghỉ", led_bright: "Độ sáng LED",
       sk_title: "Tidal & Qobuz (Khóa FW gốc)",
       sk_desc: "Chép tệp v3_analog_2025.upt.stock vào gốc thẻ microSD (hoặc /stock/) rồi bấm trích xuất ngoại tuyến.",
       sk_extract_btn: "Trích xuất từ microSD", btn_recheck: "Kiểm tra lại",
       addons_title: "Plugins & Tính năng", addons_restart: "Đổi xong cần khởi động lại",
-      yt_desc: "Dùng máy tính cùng mạng Wi-Fi với V3 Blade Nii để nạp cookie đăng nhập YouTube Music nhanh.",
-      yt_pick_file: "Chọn file cookies.txt", yt_paste_lbl: "Hoặc dán chuỗi Cookie / nội dung Netscape cookies.txt",
+      yt_desc: "Đăng nhập trực tiếp bằng mã Google OAuth (tự động làm mới token) hoặc nạp nhanh cURL / fetch / cookies.txt / oauth.json.",
+      yt_pick_file: "Chọn file cookies.txt / oauth.json", yt_paste_lbl: "Dán tự động: Copy as cURL, Copy as fetch, cookies.txt, oauth.json hoặc Cookie:",
       yt_save_btn: "Lưu & Kích hoạt phiên", yt_verify_btn: "Kiểm tra phiên", yt_logout_btn: "Đăng xuất",
-      yt_guide_sum: "Hướng dẫn lấy Cookie trên máy tính", yt_adv_sum: "Tùy chọn nâng cao: Nguồn phát & LAN Relay",
+      yt_guide_sum: "Hướng dẫn lấy Cookie / cURL nhanh", yt_adv_sum: "Tùy chọn nâng cao: Nguồn phát & LAN Relay",
       yt_region_lbl: "Quốc gia đề xuất (Recommendations)", yt_src_lbl: "Nguồn phát ưu tiên", btn_clear: "Xoá",
+      pwr_title: "Pin & Bảo vệ sạc",
+      pwr_full_cutoff: "Tự ngắt sạc khi đầy 100%",
+      pwr_full_cutoff_note: "Tạm dừng sạc ở 100%; chỉ sạc lại khi rút cắm lại cáp hoặc tụt về ≤ 95%.",
+      pwr_limit_80: "Giới hạn sạc 80% (tăng tuổi thọ pin)",
+      pwr_500ma: "Giới hạn dòng sạc USB 500 mA",
+      pwr_standby: "Ngủ sâu (Suspend-to-RAM)",
+      pwr_lock_keys: "Khóa phím cứng khi tắt màn hình",
+      pwr_lock_skip: "Khóa phím chuyển bài khi tắt màn hình",
+      pwr_hold_menu: "Giữ nút nguồn mở menu (thay vì tắt ngay)",
+      pwr_st_charging: "Đang sạc", pwr_st_held: "Đã ngắt sạc (giữ)", pwr_st_idle: "Đang dùng pin",
+      led_vis: "Smart LED Visualizer (theo nhạc)", led_vis_style: "Kiểu hiệu ứng Smart LED",
+      led_st_bass: "Bass Pulse", led_st_energy: "Energy Glow", led_st_rainbow: "Rainbow Breath",
+      led_trans: "Tốc độ chuyển màu",
+      km_title: "Ánh xạ phím cứng (Button Remapper)",
+      km_desc: "Tùy chỉnh trực tiếp chức năng 5 nút vật lý và thao tác nhấn đúp trên TempoTec V3 Blaze.",
+      km_prev: "Nút Bài trước (Prev)", km_play: "Nút Phát / Dừng (Play)", km_next: "Nút Bài tiếp (Next)",
+      km_vup: "Âm lượng + (Vol+)", km_vdn: "Âm lượng − (Vol−)",
+      km_dbl_btn: "Phím nhấn đúp", km_dbl_act: "Hành động nhấn đúp",
+      yt_keepalive_lbl: "Tự động làm mới phiên ngầm (Keep-Alive khi có Wi-Fi)",
+      yt_tab_oauth: "Đăng nhập trực tiếp (OAuth / Mã)",
+      yt_tab_cookie: "Nạp nhanh (cURL / fetch / Cookie)",
+      yt_oauth_desc: "Đăng nhập trực tiếp trên V3 Blade Nii hoặc trình duyệt qua google.com/device — không cần trích xuất cookie thủ công. Chỉ cần nhập Google TV OAuth Client ID/Secret một lần.",
+      yt_oauth_start_btn: "Bắt đầu đăng nhập Google",
+      yt_oauth_code_lbl: "Nhập mã này tại google.com/device",
+      yt_oauth_open_btn: "Mở google.com/device ↗",
+      yt_oauth_waiting: "Đang chờ xác nhận trên Google...",
+      yt_oauth_setup_sum: "Thiết lập Google TV OAuth Client (1 lần)",
+      yt_oauth_s1: "Mở console.cloud.google.com → bật YouTube Data API v3.",
+      yt_oauth_s2: "Tạo OAuth Client ID loại TVs and Limited Input devices.",
+      yt_oauth_s3: "Dán Client ID và Client Secret bên dưới rồi nhấn Lưu (không bao giờ chia sẻ secret công khai).",
       sys_health_title: "Sức khỏe thiết bị", sys_ver: "Phiên bản", sys_hw: "Phần cứng",
       sys_tracks: "Bài hát đã quét", sys_bat: "Pin", sys_temp: "Nhiệt độ", temp_throttled: "Đang hạ nhiệt", sys_mode: "Chế độ phát",
       sys_uptime: "Thời gian hoạt động", sys_sd: "Thẻ nhớ microSD", sys_webui_src: "Nguồn giao diện WebUI",
       sys_ram: "RAM khả dụng", sys_actions_title: "Thao tác nhanh",
       btn_screen_toggle: "Bật/Tắt màn hình", btn_screenshot: "Chụp màn hình", btn_rescan: "Quét lại thẻ nhớ",
       btn_restore_webui: "Khôi phục WebUI từ FW", btn_ota_check: "Kiểm tra cập nhật OTA", tog_shot: "Cho phép phím tắt chụp màn hình",
+      tog_auto_ota: "Tự động kiểm tra OTA (2 lần/ngày)",
+      yt_src_custom: "URL máy chủ Invidious tùy chỉnh",
+      yt_custom_inst_lbl: "URL máy chủ Invidious tùy chỉnh",
       btn_reboot: "Khởi động lại V3", btn_poweroff: "Tắt nguồn",
       sys_hint: "Giao diện Nii Web Hub luôn có bản gốc bảo vệ trong Firmware ROM. Nếu lỡ xóa /NiiHub/ hoặc /SonixLink/ trên thẻ nhớ, máy vẫn tự phục vụ từ ROM hoặc bấm \"Khôi phục WebUI từ FW\".",
       log_title: "Nhật ký hệ thống trực tiếp", log_filter_ph: "Lọc log (vd: error, ytmusic, audio)...",
@@ -401,23 +475,56 @@
       hs_sec: "Show seconds (HH:MM:SS)", hs_lunar: "Show Vietnamese Lunar date",
       hs_sig_lbl: "Custom signature / owner note", hs_sig_ph: "e.g. Owner name or phone number", btn_save: "Save",
       wp_title: "Wallpaper Manager", btn_default: "Default", wp_upload_btn: "Upload wallpaper (.jpg / .png)",
-      led_title: "Status LED (V3 Blaze)", led_en: "Enable sample-rate LED",
+      led_title: "Status LED & Smart Visualizer", led_en: "Enable sample-rate LED",
       led_stealth: "Stealth mode (off even while charging)", led_idle: "Turn off LED when screen sleeps", led_bright: "LED brightness",
       sk_title: "Tidal & Qobuz (Stock FW Keys)",
       sk_desc: "Copy v3_analog_2025.upt.stock to your microSD root (or /stock/) and extract offline.",
       sk_extract_btn: "Extract from microSD", btn_recheck: "Recheck",
       addons_title: "Plugins & Features", addons_restart: "Restart required after changes",
-      yt_desc: "Use a PC on the same Wi-Fi network as V3 Blade Nii to import YouTube Music cookies.",
-      yt_pick_file: "Choose cookies.txt", yt_paste_lbl: "Or paste Cookie header / Netscape cookies.txt",
+      yt_desc: "Sign in directly with Google OAuth device code (auto-refresh) or quick-import cURL / fetch / cookies.txt / oauth.json.",
+      yt_pick_file: "Choose cookies.txt / oauth.json", yt_paste_lbl: "Auto-import: Copy as cURL, Copy as fetch, cookies.txt, oauth.json, or Cookie:",
       yt_save_btn: "Save & Activate Session", yt_verify_btn: "Verify session", yt_logout_btn: "Sign out",
-      yt_guide_sum: "How to export cookies on PC", yt_adv_sum: "Advanced: Playback source & LAN Relay",
+      yt_guide_sum: "Quick guide to export Cookie / cURL", yt_adv_sum: "Advanced: Playback source & LAN Relay",
       yt_region_lbl: "Recommendations region", yt_src_lbl: "Preferred source", btn_clear: "Clear",
+      pwr_title: "Battery & Charge Protection",
+      pwr_full_cutoff: "Auto-cutoff at 100% charge",
+      pwr_full_cutoff_note: "Pauses charging at 100%; resumes only after unplugging/replugging or dropping to ≤ 95%.",
+      pwr_limit_80: "80% charge limit (battery health)",
+      pwr_500ma: "Limit USB charge current to 500 mA",
+      pwr_standby: "Deep Sleep (Suspend-to-RAM)",
+      pwr_lock_keys: "Lock side buttons when screen is off",
+      pwr_lock_skip: "Lock skip buttons when screen is off",
+      pwr_hold_menu: "Hold Power button for menu (instead of instant off)",
+      pwr_st_charging: "Charging", pwr_st_held: "Cutoff / Held", pwr_st_idle: "Discharging",
+      led_vis: "Smart LED Visualizer (music reactive)", led_vis_style: "Smart LED effect style",
+      led_st_bass: "Bass Pulse", led_st_energy: "Energy Glow", led_st_rainbow: "Rainbow Breath",
+      led_trans: "Color fade speed",
+      km_title: "Hardware Button Remapper",
+      km_desc: "Remap all 5 physical buttons and the double-click action on TempoTec V3 Blaze.",
+      km_prev: "Previous button (Prev)", km_play: "Play / Pause button", km_next: "Next button (Next)",
+      km_vup: "Volume + (Vol+)", km_vdn: "Volume − (Vol−)",
+      km_dbl_btn: "Double-click button", km_dbl_act: "Double-click action",
+      yt_keepalive_lbl: "Background session Keep-Alive (when on Wi-Fi)",
+      yt_tab_oauth: "Direct Sign-In (OAuth / Code)",
+      yt_tab_cookie: "Quick Import (cURL / fetch / Cookie)",
+      yt_oauth_desc: "Sign in directly on V3 Blade Nii or in your browser via google.com/device — no manual cookie export. Enter a Google TV OAuth Client ID/Secret once.",
+      yt_oauth_start_btn: "Start Google Sign-In",
+      yt_oauth_code_lbl: "Enter this code at google.com/device",
+      yt_oauth_open_btn: "Open google.com/device ↗",
+      yt_oauth_waiting: "Waiting for Google approval...",
+      yt_oauth_setup_sum: "One-time Google TV OAuth Client Setup",
+      yt_oauth_s1: "Open console.cloud.google.com → enable YouTube Data API v3.",
+      yt_oauth_s2: "Create an OAuth Client ID of type TVs and Limited Input devices.",
+      yt_oauth_s3: "Paste Client ID and Client Secret below and click Save (never share secrets publicly).",
       sys_health_title: "Device Health", sys_ver: "Version", sys_hw: "Hardware",
       sys_tracks: "Indexed tracks", sys_bat: "Battery", sys_temp: "Temperature", temp_throttled: "Thermal guard", sys_mode: "Playback mode",
       sys_uptime: "Uptime", sys_sd: "microSD Card", sys_webui_src: "WebUI Source",
       sys_ram: "Available RAM", sys_actions_title: "Quick Actions",
       btn_screen_toggle: "Toggle screen", btn_screenshot: "Screenshot", btn_rescan: "Rescan microSD",
       btn_restore_webui: "Restore WebUI from FW", btn_ota_check: "Check OTA updates", tog_shot: "Allow screenshot shortcut",
+      tog_auto_ota: "Auto-check OTA (2x/day)",
+      yt_src_custom: "Custom Invidious URL",
+      yt_custom_inst_lbl: "Custom Invidious URL",
       btn_reboot: "Reboot V3", btn_poweroff: "Power off",
       sys_hint: "Nii Web Hub is always protected inside Firmware ROM. If /NiiHub/ or /SonixLink/ is deleted from microSD, the player falls back to ROM or restores it via \"Restore WebUI from FW\".",
       log_title: "Live System Logs", log_filter_ph: "Filter logs (e.g. error, ytmusic, audio)...",
@@ -469,6 +576,9 @@
       if (k && I18N[uiLang][k]) node.setAttribute("title", I18N[uiLang][k]);
     });
     if (el.infoWebuiSrc) el.infoWebuiSrc.textContent = webuiSource === "sd" ? t("webui_sd") : t("webui_rom");
+    if (typeof populateKeymapSelects === "function" && el.kmPrev && el.kmPrev.options.length > 0) {
+      populateKeymapSelects();
+    }
     setAuthUI(isAuthed, allowControl);
   }
 
@@ -2113,8 +2223,32 @@
       el.ledEn.checked = !!s.led_enabled;
       el.ledStealth.checked = !!s.led_stealth;
       el.ledIdleoff.checked = !!s.led_idle_off;
-      el.ledBright.value = s.led_brightness ?? 3;
-      el.ledBrightTxt.textContent = `${s.led_brightness ?? 3}/5`;
+      el.ledBright.value = s.led_brightness ?? 5;
+      el.ledBrightTxt.textContent = `${s.led_brightness ?? 5}/10`;
+      if (el.ledVisEn) el.ledVisEn.checked = !!s.led_visualizer;
+      if (el.ledVisStyle && s.led_visualizer_style !== undefined) el.ledVisStyle.value = String(s.led_visualizer_style);
+      if (el.ledTransMs && s.led_transition_ms !== undefined) {
+        el.ledTransMs.value = s.led_transition_ms;
+        if (el.ledTransTxt) el.ledTransTxt.textContent = `${s.led_transition_ms}ms`;
+      }
+      if (el.ledFxBadge) {
+        el.ledFxBadge.textContent = s.led_effects_available === false ? "Pattern" : "RGB Direct";
+      }
+      if (el.setFullCutoff) el.setFullCutoff.checked = !!s.full_charge_cutoff;
+      if (el.setCharge80) el.setCharge80.checked = !!s.charge_limit_80;
+      if (el.setCharge500ma) el.setCharge500ma.checked = !!s.charge_500ma;
+      if (el.setStandbyMem) el.setStandbyMem.checked = s.standby_mem !== false;
+      if (el.setLockKeys) el.setLockKeys.checked = !!s.lock_keys_screen_off;
+      if (el.setLockSkip) el.setLockSkip.checked = !!s.lock_skip_screen_off;
+      if (el.setHoldMenu) el.setHoldMenu.checked = s.hold_power_menu !== false;
+      if (el.setChargeBadge) {
+        const held = !!s.charging_held;
+        const chg = !!(curState && curState.charging);
+        el.setChargeBadge.textContent = held ? t("pwr_st_held") : (chg ? t("pwr_st_charging") : t("pwr_st_idle"));
+        el.setChargeBadge.className = "status-pill " + (held ? "pill-warn" : (chg ? "pill-ok" : "pill-muted"));
+      }
+      if (el.ytKeepalive) el.ytKeepalive.checked = !!s.yt_keepalive;
+      if (el.setAutoOta) el.setAutoOta.checked = s.auto_ota !== false;
       el.setShotEn.checked = !!s.screenshot_enabled;
       el.logTosd.checked = !!s.log_to_sd;
       if (el.logAutoDaily) el.logAutoDaily.checked = !!s.log_auto_daily;
@@ -2219,9 +2353,69 @@
   el.ledStealth.onchange = () => postSettings({ led_stealth: el.ledStealth.checked ? 1 : 0 }, "Đã cập nhật Stealth LED");
   el.ledIdleoff.onchange = () => postSettings({ led_idle_off: el.ledIdleoff.checked ? 1 : 0 }, "Đã cập nhật LED khi nghỉ");
   el.ledBright.addEventListener("input", () => {
-    el.ledBrightTxt.textContent = `${el.ledBright.value}/5`;
+    el.ledBrightTxt.textContent = `${el.ledBright.value}/10`;
   });
   el.ledBright.onchange = () => postSettings({ led_brightness: el.ledBright.value }, "Đã đổi độ sáng LED");
+  if (el.ledTransMs) {
+    el.ledTransMs.addEventListener("input", () => {
+      if (el.ledTransTxt) el.ledTransTxt.textContent = `${el.ledTransMs.value}ms`;
+    });
+    el.ledTransMs.onchange = () => postSettings({ led_transition_ms: el.ledTransMs.value }, "Đã đổi tốc độ chuyển màu LED");
+  }
+  if (el.ledVisEn) el.ledVisEn.onchange = () => postSettings({ led_visualizer: el.ledVisEn.checked ? 1 : 0 }, "Đã cập nhật Smart LED Visualizer");
+  if (el.ledVisStyle) el.ledVisStyle.onchange = () => postSettings({ led_visualizer_style: el.ledVisStyle.value }, "Đã đổi kiểu hiệu ứng Smart LED");
+  if (el.setFullCutoff) el.setFullCutoff.onchange = () => postSettings({ full_charge_cutoff: el.setFullCutoff.checked ? 1 : 0 }, uiLang === "en" ? "100% auto-cutoff updated" : "Đã cập nhật tự ngắt sạc 100%");
+  if (el.setCharge80) el.setCharge80.onchange = () => postSettings({ charge_limit_80: el.setCharge80.checked ? 1 : 0 }, uiLang === "en" ? "80% charge limit updated" : "Đã cập nhật giới hạn sạc 80%");
+  if (el.setCharge500ma) el.setCharge500ma.onchange = () => postSettings({ charge_500ma: el.setCharge500ma.checked ? 1 : 0 }, uiLang === "en" ? "500 mA USB charge limit updated" : "Đã cập nhật giới hạn dòng sạc 500 mA");
+  if (el.setStandbyMem) el.setStandbyMem.onchange = () => postSettings({ standby_mem: el.setStandbyMem.checked ? 1 : 0 }, uiLang === "en" ? "Deep sleep updated" : "Đã cập nhật ngủ sâu");
+  if (el.setLockKeys) el.setLockKeys.onchange = () => postSettings({ lock_keys_screen_off: el.setLockKeys.checked ? 1 : 0 }, uiLang === "en" ? "Key lock updated" : "Đã cập nhật khóa phím cứng");
+  if (el.setLockSkip) el.setLockSkip.onchange = () => postSettings({ lock_skip_screen_off: el.setLockSkip.checked ? 1 : 0 }, uiLang === "en" ? "Skip lock updated" : "Đã cập nhật khóa phím chuyển bài");
+  if (el.setHoldMenu) el.setHoldMenu.onchange = () => postSettings({ hold_power_menu: el.setHoldMenu.checked ? 1 : 0 }, uiLang === "en" ? "Power hold menu updated" : "Đã cập nhật thao tác giữ nút nguồn");
+  if (el.ytKeepalive) el.ytKeepalive.onchange = () => postSettings({ yt_keepalive: el.ytKeepalive.checked ? 1 : 0 }, uiLang === "en" ? "YT Keep-Alive updated" : "Đã cập nhật YT Keep-Alive");
+  if (el.setAutoOta) el.setAutoOta.onchange = () => postSettings({ auto_ota: el.setAutoOta.checked ? 1 : 0 }, uiLang === "en" ? "Auto OTA check updated" : "Đã cập nhật tự động kiểm tra OTA");
+
+  // Hardware Button Remapper (/api/keymap)
+  const KM_ACTIONS_VI = ["Không", "Phát / Tạm dừng", "Bài trước", "Bài tiếp", "Âm lượng +", "Âm lượng −", "Quay lại", "Trang chủ", "Trình phát"];
+  const KM_ACTIONS_EN = ["None", "Play / Pause", "Previous", "Next", "Volume +", "Volume −", "Back", "Home", "Now Playing"];
+  const KM_BTNS_VI = ["Prev", "Play", "Next", "Vol+", "Vol−", "Tắt"];
+  const KM_BTNS_EN = ["Prev", "Play", "Next", "Vol+", "Vol−", "Off"];
+  function populateKeymapSelects() {
+    const acts = (uiLang === "en" ? KM_ACTIONS_EN : KM_ACTIONS_VI).map((label, value) => ({ value, label }));
+    const btns = (uiLang === "en" ? KM_BTNS_EN : KM_BTNS_VI).map((label, value) => ({ value, label }));
+    [el.kmPrev, el.kmPlay, el.kmNext, el.kmVolUp, el.kmVolDown, el.kmDblAct].forEach((s) => fillSelect(s, acts, s ? s.value : 0));
+    fillSelect(el.kmDblBtn, btns, el.kmDblBtn ? el.kmDblBtn.value : 1);
+  }
+  async function loadKeymap() {
+    if (!el.kmPrev) return;
+    populateKeymapSelects();
+    try {
+      const km = await apiGet("/api/keymap");
+      if (el.kmPrev) el.kmPrev.value = String(km.prev ?? 2);
+      if (el.kmPlay) el.kmPlay.value = String(km.play ?? 1);
+      if (el.kmNext) el.kmNext.value = String(km.next ?? 3);
+      if (el.kmVolUp) el.kmVolUp.value = String(km.vol_up ?? 4);
+      if (el.kmVolDown) el.kmVolDown.value = String(km.vol_down ?? 5);
+      if (el.kmDblBtn) el.kmDblBtn.value = String(km.double_btn ?? 1);
+      if (el.kmDblAct) el.kmDblAct.value = String(km.double_action ?? 6);
+    } catch { /* ignore */ }
+  }
+  async function saveKeymap(params) {
+    try {
+      await apiPostForm("/api/keymap", params);
+      toast(uiLang === "en" ? "Button mapping saved!" : "Đã lưu ánh xạ phím cứng!", true);
+      if (params.reset) await loadKeymap();
+    } catch (err) {
+      toast(`Keymap error: ${err.message}`, false);
+    }
+  }
+  if (el.kmPrev) el.kmPrev.onchange = () => saveKeymap({ prev: el.kmPrev.value });
+  if (el.kmPlay) el.kmPlay.onchange = () => saveKeymap({ play: el.kmPlay.value });
+  if (el.kmNext) el.kmNext.onchange = () => saveKeymap({ next: el.kmNext.value });
+  if (el.kmVolUp) el.kmVolUp.onchange = () => saveKeymap({ vol_up: el.kmVolUp.value });
+  if (el.kmVolDown) el.kmVolDown.onchange = () => saveKeymap({ vol_down: el.kmVolDown.value });
+  if (el.kmDblBtn) el.kmDblBtn.onchange = () => saveKeymap({ double_btn: el.kmDblBtn.value, double_action: el.kmDblAct ? el.kmDblAct.value : 0 });
+  if (el.kmDblAct) el.kmDblAct.onchange = () => saveKeymap({ double_btn: el.kmDblBtn ? el.kmDblBtn.value : 1, double_action: el.kmDblAct.value });
+  if (el.btnKmReset) el.btnKmReset.onclick = () => saveKeymap({ reset: 1 });
   el.setShotEn.onchange = () => postSettings({ screenshot_enabled: el.setShotEn.checked ? 1 : 0 }, "Đã cập nhật phím tắt chụp màn hình");
   el.logTosd.onchange = () => postSettings({ log_to_sd: el.logTosd.checked ? 1 : 0 }, "Đã cập nhật ghi log ra microSD");
   if (el.logAutoDaily) {
@@ -2740,11 +2934,22 @@
     if (!el.ytBadge) return;
     try {
       const st = await apiGet("/api/ytmusic/status");
-      el.ytBadge.textContent = st.signed_in ? "Đã lưu cookie (chưa kiểm tra)" : "Chưa đăng nhập";
+      const modeLbl = st.auth_mode === "oauth" ? "OAuth" : "Cookie";
+      el.ytBadge.textContent = st.signed_in
+        ? (uiLang === "en" ? `Signed in (${modeLbl})` : `Đã lưu phiên (${modeLbl})`)
+        : (uiLang === "en" ? "Signed out" : "Chưa đăng nhập");
       el.ytBadge.classList.toggle("on", !!st.signed_in);
+      if (el.ytKeepalive && typeof st.keepalive === "boolean") el.ytKeepalive.checked = st.keepalive;
+      if (el.ytOauthCid && st.oauth_client_id && !el.ytOauthCid.value) el.ytOauthCid.value = st.oauth_client_id;
+      if (el.ytOauthSetup && !st.oauth_configured) el.ytOauthSetup.open = true;
       if (el.btnYtLogout) el.btnYtLogout.classList.toggle("hidden", !st.signed_in);
       if (el.btnYtVerify) el.btnYtVerify.classList.toggle("hidden", !st.signed_in);
-      if (el.ytSource && st.source) el.ytSource.value = st.source;
+      if (el.ytSource && st.source) {
+        const isCustom = /^https?:\/\//i.test(st.source);
+        el.ytSource.value = isCustom ? "custom" : st.source;
+        if (el.ytCustomInst && isCustom) el.ytCustomInst.value = st.source;
+        if (el.ytCustomInstWrap) el.ytCustomInstWrap.classList.toggle("hidden", !isCustom);
+      }
       if (el.ytRelay && typeof st.relay_base === "string") el.ytRelay.value = st.relay_base;
       if (el.ytRelayTokenState) {
         el.ytRelayTokenState.textContent = st.has_relay_token ? "Đã đặt" : "Chưa đặt";
@@ -2812,11 +3017,130 @@
     });
   }
   if (el.btnYtSave) el.btnYtSave.onclick = () => submitYtCookie(el.ytCookie.value);
+
+  // YouTube Music auth tabs + Google TV OAuth Device Code sign-in
+  let ytOauthPollTimer = null;
+  function stopYtOauthPoll() {
+    if (ytOauthPollTimer) {
+      clearInterval(ytOauthPollTimer);
+      ytOauthPollTimer = null;
+    }
+    if (el.btnYtOauthCancel) el.btnYtOauthCancel.classList.add("hidden");
+    if (el.btnYtOauthStart) el.btnYtOauthStart.disabled = false;
+  }
+  document.querySelectorAll("[data-yt-tab]").forEach((btn) => {
+    btn.onclick = () => {
+      const target = btn.dataset.ytTab;
+      document.querySelectorAll("[data-yt-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+      if (el.ytPaneOauth) el.ytPaneOauth.classList.toggle("hidden", target !== "oauth");
+      if (el.ytPaneCookie) el.ytPaneCookie.classList.toggle("hidden", target !== "cookie");
+    };
+  });
+  if (el.btnYtOauthSave) {
+    el.btnYtOauthSave.onclick = async () => {
+      const cid = el.ytOauthCid ? el.ytOauthCid.value.trim() : "";
+      const csec = el.ytOauthCsec ? el.ytOauthCsec.value.trim() : "";
+      if (!cid || !csec) {
+        showYtMsg(el.ytMsg, uiLang === "en" ? "Please enter both Client ID and Client Secret." : "Hãy nhập đủ cả Client ID và Client Secret.", false);
+        return;
+      }
+      el.btnYtOauthSave.disabled = true;
+      try {
+        const r = await fetchAuthAware("/api/ytmusic/oauth/config", {
+          method: "POST",
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+          body: `client_id=${cid}\nclient_secret=${csec}`,
+        });
+        const data = await r.json().catch(() => ({}));
+        if (r.ok && data.ok) {
+          if (el.ytOauthCsec) el.ytOauthCsec.value = "";
+          if (el.ytOauthSetup) el.ytOauthSetup.open = false;
+          showYtMsg(el.ytMsg, uiLang === "en" ? "OAuth Client saved! Click Start Google Sign-In." : "Đã lưu OAuth Client! Nhấn Bắt đầu đăng nhập Google.", true);
+          loadYtStatus();
+        } else {
+          showYtMsg(el.ytMsg, data.error || "Failed to save OAuth client.", false);
+        }
+      } catch {
+        showYtMsg(el.ytMsg, uiLang === "en" ? "Connection lost." : "Mất kết nối tới V3 Blaze.", false);
+      } finally {
+        el.btnYtOauthSave.disabled = false;
+      }
+    };
+  }
+  if (el.btnYtOauthCopy) {
+    el.btnYtOauthCopy.onclick = () => {
+      const code = el.ytOauthCode ? el.ytOauthCode.textContent.trim() : "";
+      if (code && navigator.clipboard) {
+        navigator.clipboard.writeText(code).then(() => toast(uiLang === "en" ? "Code copied!" : "Đã sao chép mã!", true)).catch(() => {});
+      }
+    };
+  }
+  if (el.btnYtOauthCancel) {
+    el.btnYtOauthCancel.onclick = () => {
+      stopYtOauthPoll();
+      if (el.ytOauthBox) el.ytOauthBox.classList.add("hidden");
+    };
+  }
+  if (el.btnYtOauthStart) {
+    el.btnYtOauthStart.onclick = async () => {
+      stopYtOauthPoll();
+      el.btnYtOauthStart.disabled = true;
+      showYtMsg(el.ytMsg, uiLang === "en" ? "Requesting Google sign-in code..." : "Đang lấy mã đăng nhập từ Google...", true);
+      try {
+        const r = await fetchAuthAware("/api/ytmusic/oauth/start", { method: "POST" });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || !data.ok) {
+          el.btnYtOauthStart.disabled = false;
+          if (data.error === "ytmusic_oauth_no_client" && el.ytOauthSetup) el.ytOauthSetup.open = true;
+          showYtMsg(
+            el.ytMsg,
+            data.error === "ytmusic_oauth_no_client"
+              ? (uiLang === "en" ? "Enter your Google TV OAuth Client ID & Secret first." : "Hãy nhập Google TV OAuth Client ID & Secret trước.")
+              : (data.error || "Could not start Google OAuth."),
+            false
+          );
+          return;
+        }
+        if (el.ytOauthCode) el.ytOauthCode.textContent = data.user_code || "----";
+        if (el.ytOauthLink && data.verification_url) el.ytOauthLink.href = data.verification_url;
+        if (el.ytOauthBox) el.ytOauthBox.classList.remove("hidden");
+        if (el.btnYtOauthCancel) el.btnYtOauthCancel.classList.remove("hidden");
+        showYtMsg(el.ytMsg, uiLang === "en" ? "Open google.com/device and enter the code above." : "Mở google.com/device và nhập mã hiển thị phía trên.", true);
+        let intervalMs = Math.max(4, Number(data.interval || 5)) * 1000;
+        const pollTick = async () => {
+          try {
+            const pr = await fetchAuthAware("/api/ytmusic/oauth/poll", { method: "POST" });
+            const pd = await pr.json().catch(() => ({}));
+            if (pd.status === "ok") {
+              stopYtOauthPoll();
+              if (el.ytOauthBox) el.ytOauthBox.classList.add("hidden");
+              showYtMsg(el.ytMsg, uiLang === "en" ? "Signed in to YouTube Music with Google OAuth!" : "Đã đăng nhập YouTube Music bằng Google OAuth!", true);
+              await loadYtStatus();
+              await verifyYtSession(true);
+            } else if (pd.status === "slow_down") {
+              clearInterval(ytOauthPollTimer);
+              intervalMs += 5000;
+              ytOauthPollTimer = setInterval(pollTick, intervalMs);
+            } else if (pd.status === "expired" || pd.status === "denied" || pd.status === "error") {
+              stopYtOauthPoll();
+              showYtMsg(el.ytMsg, pd.error || pd.status, false);
+            }
+          } catch { /* keep polling */ }
+        };
+        ytOauthPollTimer = setInterval(pollTick, intervalMs);
+      } catch {
+        el.btnYtOauthStart.disabled = false;
+        showYtMsg(el.ytMsg, uiLang === "en" ? "Connection lost." : "Mất kết nối tới V3 Blaze.", false);
+      }
+    };
+  }
   if (el.btnYtLogout) {
     el.btnYtLogout.onclick = async () => {
       try {
+        stopYtOauthPoll();
+        if (el.ytOauthBox) el.ytOauthBox.classList.add("hidden");
         const r = await fetchAuthAware("/api/ytmusic/logout", { method: "POST" });
-        showYtMsg(el.ytMsg, r.ok ? "Đã đăng xuất YouTube Music khỏi V3 Blaze." : "Không thể đăng xuất.", r.ok);
+        showYtMsg(el.ytMsg, r.ok ? "Đã đăng xuất YouTube Music khỏi V3 Blade Nii." : "Không thể đăng xuất.", r.ok);
         loadYtStatus();
       } catch {
         showYtMsg(el.ytMsg, "Mất kết nối tới V3 Blaze.", false);
@@ -2847,9 +3171,23 @@
       }
     };
   }
+  if (el.ytSource && el.ytCustomInstWrap) {
+    el.ytSource.addEventListener("change", () => {
+      el.ytCustomInstWrap.classList.toggle("hidden", el.ytSource.value !== "custom");
+    });
+  }
   if (el.btnYtCfg) {
     el.btnYtCfg.onclick = async () => {
-      const lines = [`source=${el.ytSource.value}`, `relay_base=${el.ytRelay.value.trim()}`];
+      let srcVal = el.ytSource.value;
+      if (srcVal === "custom") {
+        const customUrl = el.ytCustomInst ? el.ytCustomInst.value.trim() : "";
+        if (!/^https?:\/\/.+/i.test(customUrl)) {
+          showYtMsg(el.ytCfgMsg, uiLang === "en" ? "Enter a valid http:// or https:// Invidious URL." : "Nhập URL Invidious hợp lệ (http:// hoặc https://).", false);
+          return;
+        }
+        srcVal = customUrl;
+      }
+      const lines = [`source=${srcVal}`, `relay_base=${el.ytRelay.value.trim()}`];
       const rtok = el.ytRelayToken ? el.ytRelayToken.value.trim() : "";
       if (rtok) lines.push(`relay_token=${rtok}`);
       const key = el.ytApiKey.value.trim();
@@ -2989,7 +3327,7 @@
       } else if (activeView === "view-audio") {
         if (allowControl && isAuthed) loadAudio();
       } else if (activeView === "view-ctrl") {
-        if (allowControl && isAuthed) { loadSettings(); loadAddons(); loadFonts(); loadWallpapers(); loadYtStatus(); loadStockkeysStatus(); }
+        if (allowControl && isAuthed) { loadSettings(); loadKeymap(); loadAddons(); loadFonts(); loadWallpapers(); loadYtStatus(); loadStockkeysStatus(); }
       } else if (activeView === "view-sys") {
         if (allowControl && isAuthed) { loadSettings(); loadLogs(); }
       }

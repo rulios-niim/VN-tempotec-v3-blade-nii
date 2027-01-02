@@ -1661,10 +1661,11 @@ const EMU_I18N = {
 				<div class="feature-group">
 					<h3 class="feature-group-title">🎧 Âm thanh Dual AK4493SEQ &amp; Bản vá lõi V3 Blaze</h3>
 					<ul class="credits-list">
-						<li><strong>Phần cứng DAC:</strong> chỉnh Gain (Low/Mid/High), 6 Digital Filter, NOS Mode, DRE, DoP (DSD over PCM), Line-Out, Volume Limit, Gapless, Crossfade &amp; ReplayGain.</li>
+						<li><strong>Phần cứng DAC:</strong> chỉnh Gain (Low / <strong>Mid — đã sửa icon &amp; nhãn <code>M Gain</code></strong> / High), 6 Digital Filter, NOS Mode, DRE, DoP (DSD over PCM), Line-Out, Volume Limit, Gapless, Crossfade &amp; ReplayGain.</li>
 						<li><strong>Tinh chỉnh chuyên sâu:</strong> <strong>MSEB (MageSound 8-Ball)</strong> theo cảm giác nghe, <strong>EQ 10 dải có dải chọn Preset nhanh ngay trên màn EQ</strong> (Phẳng, Rock, Pop, Jazz, Cổ điển, Dance, Âm trầm, Âm cao, Giọng hát, Acoustic), Parametric EQ (PEQ) &amp; <strong>Auto-EQ</strong> tự đổi theo cổng ra (<code>3.5 SE</code> / <code>4.4 BAL</code> / Bluetooth / USB DAC).</li>
+						<li><strong>Pin &amp; Bảo vệ sạc:</strong> <strong>tự ngắt sạc khi đầy 100%</strong> qua AXP2101 (chỉ sạc lại khi rút cắm lại cáp hoặc tụt về <code>&le; 95%</code>, chạy cả khi tắt nguồn sạc; tôn trọng giới hạn 80%) và thông số dung lượng pin chuẩn <strong><code>3500 mAh</code></strong> của V3 Blaze.</li>
 						<li><strong>DSP &amp; Thư giãn:</strong> Soundfield, Crossfeed, Balance L/R, Mono &amp; <strong>Ambient / Sleep Soundscapes</strong> (mưa, lửa trại, ồn trắng/hồng/nâu tạo bằng code C).</li>
-						<li><strong>Ổn định phần cứng:</strong> giữ nguyên fix <code>libldacdec.so.1</code>, BT BR/EDR, <code>mount -o noatime</code>, tối ưu I/O cho RAM 64 MB, chạm 2 lần sáng màn hình, chuyển đổi USB DAC / Mass Storage &amp; popup âm lượng toàn cục.</li>
+						<li><strong>Ổn định phần cứng V3 Blaze:</strong> <strong>sửa đúng chiều phím cứng Trước / Tiếp (Prev / Next)</strong>, <strong>sửa kênh màu BGR đèn LED RGB SGM31324 &amp; LED sạc khi tắt nguồn</strong>, khôi phục bộ lọc số &amp; âm lượng <strong>AK4493SEQ</strong> sau ngủ sâu, lọc codec <strong>Bluetooth Receiver</strong> theo chiều thu (tránh lỗi <code>bluealsa</code>), bảo vệ đèn nền Boot Logo, giữ nguyên fix <code>libldacdec.so.1</code>, BT BR/EDR, <code>mount -o noatime</code>, chạm 2 lần sáng màn hình, chuyển đổi USB DAC / Mass Storage &amp; popup âm lượng toàn cục.</li>
 					</ul>
 					<div class="led-legend" aria-label="Bảng màu LED SGM31324">
 						<span class="led-chip"><span class="led-dot" style="background:#1c2028"></span>Tắt: Standby</span>
@@ -1688,13 +1689,13 @@ const EMU_I18N = {
 						<li><strong>Dạng lưới Thư viện 2 / 3 / 4 cột:</strong> hỗ trợ lưới ảnh bìa cho cả <strong>Album</strong>, <strong>Tất cả bài hát</strong> và <strong>Duyệt tệp</strong> trong <em>Cài đặt → Thư viện</em> hoặc trên Nii Web Hub.</li>
 						<li><strong>6 Chế độ hoạt động đặc thù (thực thi phần cứng &amp; dịch vụ):</strong> <em>Bình thường</em> (khôi phục đầy đủ), <em>Chỉ nghe nhạc Offline</em> (khóa cứng Wi-Fi/server/LED nháy nhạc, giữ BT, standby + tắt màn 30s), <em>Chỉ USB DAC</em> (tắt Wi-Fi/BT/chạm 2 lần, sáng &le;40%, tắt màn 30s), <em>Siêu tiết kiệm pin</em> (tắt Wi-Fi/BT/LED/crossfade/chạm 2 lần, sáng &le;20%, tắt màn 15s, tự tắt 15p), <em>Tập trung &amp; Ngủ</em> (offline, tắt LED/chạm 2 lần, sáng &le;25%, tắt màn 20s, tự tắt 15p) và <strong>Ngủ kèm Streaming</strong> (giữ Wi-Fi/BT/YouTube/Podcast/Tidal, tắt server/crossfade/LED/chạm 2 lần &amp; hẹn giờ tự tắt).</li>
 						<li><strong>Log xoay vòng theo ngày (Chế độ lập trình) &amp; Ổn định 30 FPS:</strong> mặc định <strong>tắt</strong> để không ghi thẻ nhớ/ROM; chỉ tự bật log gọn theo ngày tại <code>.local/logs/sonix_YYYY-MM-DD.log</code> khi mở <em>Chế độ nhà phát triển</em> (tự xóa sau 2 ngày). Giữ nguyên đĩa xoay <strong>30 FPS mượt mà kèm khử răng cưa &amp; bóng đổ Aura</strong> cùng các bản vá ổn định USB/FB/Wi-Fi/WebUI.</li>
-						<li><strong>Màn hình cập nhật FW toàn màn hình:</strong> tự động theo đúng màu <strong>theme hệ thống</strong>, hỗ trợ <strong>vuốt phải quay lại</strong> — 2 nút kiểm tra OTA / Thẻ SD đặt giữa màn hình, release notes dài cuộn dọc mượt mà kèm nút <em>Cập nhật</em> / <em>Quay lại</em> ghim cố định ở dưới.</li>
+						<li><strong>Màn hình cập nhật FW &amp; Tự kiểm tra OTA (2 lần/ngày):</strong> trang cập nhật toàn màn hình theo đúng màu <strong>theme hệ thống</strong> (hỗ trợ <strong>vuốt phải quay lại</strong>, release notes dài cuộn mượt kèm nút <em>Cập nhật / Quay lại</em> ghim dưới), kèm <strong>tác vụ tự kiểm tra OTA ngầm mỗi 12 giờ khi có Wi-Fi</strong> hiển thị thanh <em>Xem / Bỏ qua</em> trên <strong>Màn hình chính</strong> &amp; <strong>Trung tâm điều khiển</strong> + nháy LED báo bản mới.</li>
 					</ul>
 				</div>
 				<div class="feature-group">
 					<h3 class="feature-group-title">🌐 Nii Web Hub (<code>Không dây → SonixLink → Nii</code>, cổng <code>:7800</code> — tính năng mở rộng nằm trong SonixLink (dùng chung worker, tách riêng khỏi app SonixLink gốc))</h3>
 					<ul class="credits-list">
-						<li><strong>Tách riêng khỏi SonixLink gốc:</strong> giữ SonixLink cho ứng dụng di động gốc, còn mọi điều khiển trình duyệt nằm dưới mục <strong>Không dây → SonixLink → Nii</strong> với biểu tượng riêng. Render 100% bằng JS phía trình duyệt, có <strong>chuyển đổi Sáng / Tối</strong>, đồng bộ 13 theme Player + ảnh bìa, điều khiển <strong>USB DAC</strong> (46ms), <strong>Auto-EQ</strong>, <strong>lưới tách riêng (Album / Tất cả bài hát / Duyệt tệp)</strong>, <strong>cấu hình Màn hình chính</strong>, <strong>vùng đề xuất YT Music (gồm VN)</strong>, <strong>kiểm tra OTA</strong>, <strong>Plugin ngoài</strong>, Phông chữ, Ảnh nền &amp; log trực tiếp.</li>
+						<li><strong>Giao diện shadcn/ui (Zinc) ngoại tuyến &amp; tách riêng khỏi SonixLink gốc:</strong> giữ SonixLink cho ứng dụng di động gốc, còn mọi điều khiển trình duyệt nằm dưới <strong>Không dây → SonixLink → Nii</strong> với biểu tượng riêng. Sidebar trái <code>216px</code> trên PC / bottom bar trên điện thoại, render 100% bằng JS, <strong>chuyển Sáng / Tối</strong>, đồng bộ 13 theme Player + ảnh bìa, <strong>Pin &amp; Bảo vệ sạc (gồm ngắt 100%)</strong>, <strong>LED &amp; Smart Visualizer Studio (<code>1..10</code>)</strong>, <strong>Gán lại phím cứng</strong>, <strong>Tự kiểm tra OTA (2 lần/ngày)</strong>, <strong>USB DAC</strong> (46ms), <strong>Auto-EQ</strong>, <strong>lưới tách riêng</strong>, <strong>Màn hình chính</strong>, <strong>YT Music Direct OAuth / Smart Import / Custom Invidious</strong>, <strong>Plugin ngoài</strong>, Phông chữ, Ảnh nền &amp; log trực tiếp.</li>
 						<li><strong>Tối ưu iPhone (Safari PWA):</strong> hiển thị địa chỉ IP &amp; mã QR ngay trên máy V3, thêm vào màn hình chính dùng như app gốc mà không cần app rời.</li>
 						<li><strong>An toàn trên Wi-Fi công cộng:</strong> mặc định khóa ở chế độ <strong>Chỉ xem</strong>, muốn thay đổi phải bật <em>Cho phép điều khiển qua Web</em> trên V3 và nhập mã 6 ký tự ngẫu nhiên (tự khóa 60s nếu sai 5 lần).</li>
 					</ul>
@@ -1703,7 +1704,7 @@ const EMU_I18N = {
 					<h3 class="feature-group-title">🌐 Streaming, YouTube Music, Podcasts &amp; Radio</h3>
 					<ul class="credits-list">
 						<li><strong>8 dịch vụ trực tuyến:</strong> SoundCloud, YouTube Music, Qobuz, Tidal, Jellyfin, Subsonic / Navidrome, Podcasts &amp; Radio.</li>
-						<li><strong>YouTube Music:</strong> nạp nhanh cookie từ trình duyệt máy tính (hỗ trợ <code>cookies.txt</code> / chuỗi <code>Cookie:</code>), nút kiểm tra phiên thực tế, nút Hủy khi tải lâu &amp; tùy chọn LAN Relay có mật khẩu bảo vệ.</li>
+						<li><strong>YouTube Music:</strong> <strong>Đăng nhập trực tiếp Google OAuth 2.0 Device Code (QR)</strong> trên V3 &amp; Nii Web Hub (tự gia hạn <code>refresh_token</code>, hỗ trợ <code>/ytmusic_oauth.ini</code>), <strong>Nhập thông minh</strong> (<code>Copy as cURL</code> bash/Windows cmd, <code>Copy as fetch</code>, <code>oauth.json</code>, <code>cookies.txt</code>), <strong>4 tầng dự phòng</strong> gồm LAN Relay &amp; <strong>Custom Invidious URL</strong>, kiểm tra phiên thực tế &amp; nút Hủy.</li>
 						<li><strong>Podcasts &amp; Radio:</strong> duyệt bảng xếp hạng hoặc đăng ký RSS feed, tải tập nghe offline, nhớ tiến độ, tua nhanh &amp; hẹn giờ ngủ; hỗ trợ nghe đài qua danh sách tùy chỉnh <code>radio.txt</code>.</li>
 					</ul>
 				</div>
@@ -1752,7 +1753,7 @@ const EMU_I18N = {
 			</ol>
 			<h3 class="guide-subhead">3. Cập nhật OTA, Khôi phục về gốc &amp; Cứu máy (Recovery)</h3>
 			<ul class="guide-steps">
-				<li><strong>OTA qua Wi-Fi:</strong> sau khi cài V3 Blade Nii, vào <strong>Cài đặt → Cập nhật hệ thống → Cập nhật OTA</strong> để máy tự kiểm tra bản mới nhất từ repo này.</li>
+				<li><strong>OTA qua Wi-Fi &amp; Tự kiểm tra ngầm (2 lần/ngày):</strong> sau khi cài V3 Blade Nii, vào <strong>Cài đặt → Cập nhật hệ thống → Cập nhật OTA</strong> để kiểm tra ngay; hoặc để mặc định <strong>Tự kiểm tra OTA (2 lần/ngày)</strong> — mỗi 12 giờ khi có Wi-Fi máy sẽ tự báo thanh <em>Xem / Bỏ qua</em> trên <strong>Màn hình chính</strong> &amp; <strong>Trung tâm điều khiển</strong> (kèm nháy LED).</li>
 				<li><strong>Về firmware gốc:</strong> chép firmware gốc vào gốc thẻ nhớ với tên <code>v3_analog_2025.upt</code> rồi vào <strong>Cài đặt → Hệ thống → Cập nhật firmware → Từ thẻ SD</strong> (bản v1.2 tại <a href="https://www.tempotec.net/pages/firmware-download" target="_blank" rel="noopener">trang firmware TempoTec</a>, không phải <code>V3 V1.0</code>; v1.3 cập nhật OTA từ đó).</li>
 				<li><strong>Nếu máy không khởi động được:</strong> tắt hẳn máy, giữ đồng thời <strong>Power + Bài trước (Previous track)</strong> qua khỏi logo TempoTec cho đến khi updater hiện ra.</li>
 				<li><strong>Lưu ý:</strong> file <code>v3_analog_2025.upt</code> hợp lệ ở gốc thẻ nhớ sẽ <strong>tự động flash ngay mà không hỏi</strong>. Gói <code>.upt</code> chỉ ghi <strong>kernel chính và rootfs</strong>; bootloader và recovery không bao giờ bị động tới.</li>
@@ -1766,21 +1767,19 @@ const EMU_I18N = {
 				<li><strong>Player Theme đồng bộ:</strong> bấm nút đổi giao diện ngay trong màn Player (13 kiểu); mini-player Trang chủ &amp; Màn hình chờ sẽ tự đồng bộ theo.</li>
 				<li><strong>Kiểm tra nóng máy:</strong> mở Trung tâm điều khiển xem RAM, microSD, nguồn phát và các dịch vụ chạy ngầm (<em>Wi-Fi, SonixLink, Nii Web, Truyền tệp, AirPlay, DLNA, High Gain</em>); chạm vào thẻ màu hổ phách để tắt nhanh.</li>
 			</ul>
-			<h3 class="guide-subhead">2. Kết nối Nii Web Hub (iOS / Android / PC — tính năng mở rộng nằm trong SonixLink (dùng chung worker, tách riêng khỏi app SonixLink gốc))</h3>
+			<h3 class="guide-subhead">2. Kết nối Nii Web Hub (iOS / Android / PC — shadcn/ui Zinc ngoại tuyến)</h3>
 			<ol class="guide-steps">
 				<li>Kết nối V3 Blaze vào cùng mạng Wi-Fi với điện thoại hoặc máy tính.</li>
 				<li>Vào <strong>Không dây → SonixLink → Nii</strong> và bật <strong>Nii Web Hub</strong> → màn hình sẽ hiện <strong>địa chỉ IP</strong>, <strong>mã QR</strong> và <strong>mã PIN 6 ký tự</strong> (đổi ngẫu nhiên mỗi lần bật).</li>
-				<li>Mở <code>http://&lt;IP-V3&gt;:7800</code> (hoặc quét QR). Trên iPhone, bấm <em>Chia sẻ → Thêm vào màn hình chính</em> để dùng như app.</li>
-				<li>Mặc định Web UI ở chế độ <strong>Chỉ xem</strong> để an toàn. Muốn chỉnh nhạc, DAC, MSEB, EQ/PEQ, upload file… hãy bật <strong>Cho phép điều khiển qua Web</strong> trên V3 rồi nhập mã 6 ký tự.</li>
+				<li>Mở <code>http://&lt;IP-V3&gt;:7800</code> (sidebar trái 216px trên PC; trên iPhone, bấm <em>Chia sẻ → Thêm vào màn hình chính</em> để dùng như app).</li>
+				<li>Mặc định Web UI ở chế độ <strong>Chỉ xem</strong>. Bật <strong>Cho phép điều khiển qua Web</strong> trên V3 rồi nhập mã 6 ký tự để mở toàn bộ công cụ chỉnh sâu: <strong>Pin &amp; Bảo vệ sạc (tự ngắt 100%)</strong>, <strong>LED &amp; Visualizer Studio (1..10)</strong>, <strong>Gán lại phím cứng</strong>, <strong>Tự kiểm tra OTA (2 lần/ngày)</strong>, DAC/MSEB/EQ/PEQ, upload file, YouTube Music &amp; Plugin ngoài.</li>
 			</ol>
-			<h3 class="guide-subhead">3. Đăng nhập &amp; sử dụng YouTube Music (mẹo giữ phiên lâu)</h3>
+			<h3 class="guide-subhead">3. Đăng nhập &amp; sử dụng YouTube Music (OAuth QR, Nhập thông minh &amp; Đa dự phòng)</h3>
 			<ol class="guide-steps">
-				<li>Mở <strong>Cửa sổ Ẩn danh (Incognito / Private)</strong> trên máy tính — <em>tránh dùng trình duyệt chính đang mở YouTube hàng ngày vì PC sẽ tự xoay mã <code>__Secure-1PSIDTS</code> làm V3 hết phiên sau 10–20 phút</em>.</li>
-				<li>Đăng nhập <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a> trong cửa sổ ẩn danh đó.</li>
-				<li>Chuyển tab sang <code>https://www.youtube.com/robots.txt</code>, dùng tiện ích <strong>Get cookies.txt LOCALLY</strong> xuất <code>cookies.txt</code> cho domain <code>youtube.com</code> (hoặc sao chép header <code>Cookie:</code>).</li>
-				<li>Mở <strong>Nii Web Hub → YouTube Music</strong>, nạp file <code>cookies.txt</code> hoặc dán chuỗi Cookie rồi bấm lưu.</li>
-				<li><strong>Đóng ngay cửa sổ ẩn danh (tuyệt đối KHÔNG bấm Đăng xuất / Sign out!).</strong> V3 Blade Nii sẽ tự khử trùng lặp cookie và tự động cập nhật <code>Set-Cookie</code> xoay vòng từ Google để phiên sống bền lâu.</li>
-				<li>Trên V3, bấm <strong>Kiểm tra phiên đăng nhập</strong> để xác nhận ngày giờ máy chuẩn và cookie hợp lệ. Nếu bài hát tải lâu, bấm nút <strong>Hủy</strong> để tránh treo.</li>
+				<li><strong>Cách A — Đăng nhập trực tiếp Google OAuth 2.0 Device Code (QR, khuyên dùng):</strong> nhập Client ID &amp; Secret Google Cloud (loại TV / Limited-Input) của riêng bạn tại <strong>Nii Web Hub → YouTube Music → Direct OAuth</strong> (hoặc chép <code>/ytmusic_oauth.ini</code> vào gốc thẻ nhớ microSD), bắt đầu đăng nhập rồi quét <strong>mã QR</strong> (<code>google.com/device</code>) và nhập mã hiển thị trên V3. Token tự động gia hạn qua <code>refresh_token</code>.</li>
+				<li><strong>Cách B — Nhập phiên thông minh (cURL / fetch / <code>oauth.json</code> / <code>cookies.txt</code>):</strong> mở <strong>Cửa sổ Ẩn danh (Incognito / Private)</strong>, đăng nhập <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a>, rồi sao chép request từ DevTools (<strong>Copy as cURL</strong> bash hoặc Windows <code>cmd.exe</code>, <strong>Copy as fetch</strong>), nạp <code>oauth.json</code> của <code>ytmusicapi</code>, hoặc mở <code>https://www.youtube.com/robots.txt</code> xuất <code>cookies.txt</code> bằng <strong>Get cookies.txt LOCALLY</strong>.</li>
+				<li>Dán hoặc tải lên tại <strong>Nii Web Hub → YouTube Music → Quick Import</strong> rồi bấm lưu. <strong>Đóng ngay cửa sổ ẩn danh (tuyệt đối KHÔNG bấm Đăng xuất / Sign out!).</strong></li>
+				<li><strong>Đa tầng dự phòng:</strong> hỗ trợ 4 tầng độc lập gồm <em>LAN Relay</em>, <em>Invidious sẵn / <strong>URL Invidious tùy chỉnh</strong></em>, <em><code>WEB_REMIX</code> đăng nhập</em> và <em>InnerTube 4-client trực tiếp</em>. Bấm <strong>Kiểm tra phiên đăng nhập</strong> trên V3 để xác nhận, hoặc dùng nút <strong>Hủy</strong> nếu bài tải lâu.</li>
 			</ol>
 			<h3 class="guide-subhead">4. Thiết lập Tidal &amp; Qobuz từ firmware gốc (<code>v3_analog_2025.upt.stock</code>)</h3>
 			<ol class="guide-steps">
@@ -1834,7 +1833,7 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 			</ul>
 			<h3 class="guide-subhead">9. Nhiệt độ, Pin &amp; Lưu ý dùng nhiều tính năng cùng lúc</h3>
 			<ul class="guide-steps">
-				<li><strong>Phần cứng DAC đôi:</strong> nghe qua <strong>4.4mm BAL + High Gain</strong> hoặc phát <strong>DSD / Hi-Res 352.8–384 kHz</strong> sẽ làm máy ấm tự nhiên (35–42 °C). Tránh vừa sạc vừa nghe ở âm lượng lớn; dùng nút <em>Ngắt sạc khi làm USB DAC</em> hoặc đặt <em>Giới hạn sạc</em>.</li>
+				<li><strong>Phần cứng DAC đôi:</strong> nghe qua <strong>4.4mm BAL + High Gain</strong> hoặc phát <strong>DSD / Hi-Res 352.8–384 kHz</strong> sẽ làm máy ấm tự nhiên (35–42 °C). Tránh vừa sạc vừa nghe ở âm lượng lớn; hãy bật <strong>Tự ngắt sạc khi đầy 100%</strong> (sạc lại ở <code>&le; 95%</code> hoặc rút cắm lại), <em>Giới hạn sạc 80%</em> hoặc <em>Ngắt sạc khi làm USB DAC</em>.</li>
 				<li><strong>Wi-Fi &amp; Dịch vụ chạy ngầm:</strong> bật đồng thời <strong>SonixLink / Truyền tệp / AirPlay / DLNA / Streaming</strong> hoặc dùng <strong>Bluetooth LDAC + Wi-Fi</strong> cùng lúc (chung chip 2.4 GHz) sẽ làm máy nóng rõ rệt và hao pin nhanh hơn.</li>
 				<li><strong>DSP, Đồ họa &amp; Giả lập:</strong> xếp chồng <strong>PEQ + MSEB + EQ 10 dải + Soundfield + Crossfeed</strong>, bật sáng màn hình chạy <strong>đĩa xoay 30 FPS / VU Meter / Spectrum</strong>, hoặc chơi <strong>GBA/GB/J2ME</strong> sẽ tăng tải CPU đơn nhân. Khi tắt màn hình, các timer đồ họa đều tự tạm dừng (<code>0% CPU</code>).</li>
 				<li><strong>Plugin &amp; Log:</strong> nên để plugin ngoài ở chế độ <strong>Lazy</strong> (chỉ chạy khi mở) thay vì <em>Autostart</em>. Ghi log thẻ nhớ đã <strong>tắt mặc định</strong>, chỉ bật khi mở Chế độ nhà phát triển.</li>
@@ -2134,10 +2133,11 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 				<div class="feature-group">
 					<h3 class="feature-group-title">🎧 Dual AK4493SEQ Audio &amp; V3 Blaze Core Fixes</h3>
 					<ul class="credits-list">
-						<li><strong>DAC Controls:</strong> Gain (Low/Mid/High), 6 Digital Filters, NOS Mode, DRE, DoP (DSD over PCM), Line-Out, Volume Limit, Gapless, Crossfade &amp; ReplayGain.</li>
+						<li><strong>DAC Controls:</strong> Gain (Low / <strong>Mid — fixed icon &amp; <code>M Gain</code> label</strong> / High), 6 Digital Filters, NOS Mode, DRE, DoP (DSD over PCM), Line-Out, Volume Limit, Gapless, Crossfade &amp; ReplayGain.</li>
 						<li><strong>Sound Shaping:</strong> <strong>MSEB (MageSound 8-Ball)</strong>, <strong>10-band EQ with built-in quick Preset strip right on the EQ page</strong> (Flat, Rock, Pop, Jazz, Classical, Dance, Bass, Treble, Vocal, Acoustic), Parametric EQ (PEQ) &amp; per-output <strong>Auto-EQ</strong> (<code>3.5 SE</code> / <code>4.4 BAL</code> / Bluetooth / USB DAC).</li>
+						<li><strong>Battery &amp; Charge Protection:</strong> <strong>100% full-charge auto-cutoff</strong> via AXP2101 (resumes only on unplug+replug or <code>&le; 95%</code>, works in both OS and power-off charging; respects 80% limit) &amp; accurate <strong><code>3500 mAh</code></strong> V3 Blaze battery capacity.</li>
 						<li><strong>DSP &amp; Sleep:</strong> Soundfield, Crossfeed, Balance L/R, Mono &amp; C-synthesized <strong>Ambient Soundscapes</strong> (rain, campfire, white/pink/brown noise).</li>
-						<li><strong>Hardware Fixes:</strong> keeps <code>libldacdec.so.1</code>, BT BR/EDR, <code>mount -o noatime</code>, 64 MB RAM I/O tuning, double-tap wake, USB DAC / Mass Storage switch &amp; global volume popup.</li>
+						<li><strong>V3 Blaze Hardware Fixes:</strong> <strong>fixed reversed hardware Prev / Next buttons</strong>, <strong>fixed SGM31324 RGB LED BGR mapping &amp; power-off charging LED</strong>, <strong>AK4493SEQ</strong> suspend-resume filter &amp; volume restore, direction-aware <strong>Bluetooth Receiver</strong> codec filtering (prevents <code>bluealsa</code> crash), Boot Logo backlight guard, keeps <code>libldacdec.so.1</code>, BT BR/EDR, <code>mount -o noatime</code>, double-tap wake, USB DAC / Mass Storage switch &amp; global volume popup.</li>
 					</ul>
 					<div class="led-legend" aria-label="SGM31324 RGB LED map">
 						<span class="led-chip"><span class="led-dot" style="background:#1c2028"></span>Off: Standby</span>
@@ -2161,13 +2161,13 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 						<li><strong>Library Grid (2 / 3 / 4 Columns):</strong> cover grid view for <strong>Albums</strong>, <strong>All Tracks</strong>, and <strong>File Browser</strong> in <em>Settings → Library</em> or Nii Web Hub.</li>
 						<li><strong>6 Special Operating Modes (Hardware &amp; Service Enforced):</strong> <em>Normal</em> (full restore), <em>Pure Offline Music</em> (hard-blocks Wi-Fi/servers/LED visualizer, keeps BT, standby + 30s screen-off), <em>Pure USB DAC</em> (Wi-Fi/BT/double-tap wake off, &le;40% dim, 30s off), <em>Ultra Power Saver</em> (Wi-Fi/BT/LED/crossfade/double-tap wake off, &le;20% dim, 15s off, 15m auto-off), <em>Focus &amp; Sleep</em> (offline, LED/double-tap wake off, &le;25% dim, 20s off, 15m auto-off), and <strong>Streaming Sleep</strong> (keeps Wi-Fi/BT/YouTube/Podcasts/Tidal on, stops servers/crossfade/LED/double-tap wake &amp; arms configurable sleep timer).</li>
 						<li><strong>Daily Auto-Rotating Logs (Dev Mode Only) &amp; Smooth 30 FPS:</strong> <strong>OFF by default</strong> (zero continuous SD/ROM writes); auto-enables lightweight logs at <code>.local/logs/sonix_YYYY-MM-DD.log</code> only when <em>Developer Mode</em> is unlocked (auto-deletes after 2 days). Preserves smooth <strong>30 FPS disc spin with AA &amp; Aura shadow</strong> alongside USB/FB/Wi-Fi/WebUI stability hardening.</li>
-						<li><strong>Dedicated Full-Screen Firmware Updater:</strong> matches the active <strong>system theme</strong> with <strong>swipe-right back</strong> — centered OTA / SD buttons, full-height scrollable release notes, and pinned <em>Update</em> / <em>Back</em> buttons at the bottom.</li>
+						<li><strong>Full-Screen Firmware Updater &amp; Auto-OTA (2×/day):</strong> matches the active <strong>system theme</strong> with <strong>swipe-right back</strong> (scrollable release notes &amp; pinned <em>Update / Back</em> buttons), plus a <strong>background Auto-OTA checker (every 12 h on Wi-Fi)</strong> displaying <em>View / Skip</em> banners on the <strong>Home Screen</strong> &amp; <strong>Control Centre</strong> with LED ready blink.</li>
 					</ul>
 				</div>
 				<div class="feature-group">
 					<h3 class="feature-group-title">🌐 Nii Web Hub (<code>Wireless → SonixLink → Nii</code>, port <code>:7800</code> — separate from SonixLink)</h3>
 					<ul class="credits-list">
-						<li><strong>Separate from upstream SonixLink:</strong> keeps SonixLink dedicated to the original companion app, while the custom browser hub lives under <strong>Wireless → SonixLink → Nii</strong> with its own icon. 100% client-side JS rendering with <strong>Light / Dark toggle</strong>, synced 13 Player Themes + cover art, <strong>USB DAC</strong> (46ms), <strong>Auto-EQ</strong>, <strong>separate grid toggles (Albums / All Tracks / File Browser)</strong>, <strong>full Home Screen controls</strong>, <strong>YT Music region (incl. VN)</strong>, <strong>OTA check</strong>, <strong>External SD Plugins</strong>, Font &amp; Wallpaper Managers &amp; live logs.</li>
+						<li><strong>Offline shadcn/ui (Zinc) Redesign &amp; Separate from SonixLink:</strong> keeps SonixLink dedicated to the original companion app, while the custom hub lives under <strong>Wireless → SonixLink → Nii</strong> with its own icon. Responsive <code>216px</code> desktop left sidebar / mobile bottom bar, 100% client-side JS, <strong>Light / Dark toggle</strong>, synced 13 Player Themes + cover art, <strong>Battery &amp; Charge Protection (incl. 100% cutoff)</strong>, <strong>LED &amp; Smart Visualizer Studio (<code>1..10</code>)</strong>, <strong>Hardware Button Remapper</strong>, <strong>Auto-OTA (2×/day)</strong>, <strong>USB DAC</strong> (46ms), <strong>Auto-EQ</strong>, <strong>separate grid toggles</strong>, <strong>Home Screen controls</strong>, <strong>YT Music Direct OAuth / Smart Import / Custom Invidious</strong>, <strong>External SD Plugins</strong>, Font &amp; Wallpaper Managers &amp; live logs.</li>
 						<li><strong>iPhone Safari PWA ready:</strong> displays IP address &amp; QR code directly on V3; add to Home Screen for an app-like experience without extra installs.</li>
 						<li><strong>Public Wi-Fi protection:</strong> defaults to <strong>Read-Only</strong> mode; requires enabling <em>Allow Web Control</em> on V3 plus a random 6-char pairing PIN (60s lockout after 5 wrong tries).</li>
 					</ul>
@@ -2176,7 +2176,7 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 					<h3 class="feature-group-title">🌐 Streaming, YouTube Music, Podcasts &amp; Radio</h3>
 					<ul class="credits-list">
 						<li><strong>8 Services:</strong> SoundCloud, YouTube Music, Qobuz, Tidal, Jellyfin, Subsonic / Navidrome, Podcasts &amp; Radio.</li>
-						<li><strong>YouTube Music:</strong> easy desktop cookie import (<code>cookies.txt</code> / <code>Cookie:</code> header), live session verify, Cancel button &amp; optional authenticated LAN Relay.</li>
+						<li><strong>YouTube Music:</strong> <strong>Direct Google OAuth 2.0 Device Code (QR)</strong> sign-in on V3 &amp; Nii Web Hub (auto <code>refresh_token</code>, supports <code>/ytmusic_oauth.ini</code>), <strong>Smart Import</strong> (<code>Copy as cURL</code> bash/Windows cmd, <code>Copy as fetch</code>, <code>oauth.json</code>, <code>cookies.txt</code>), <strong>4-tier multi-fallback</strong> incl. LAN Relay &amp; <strong>Custom Invidious URL</strong>, live session verify &amp; Cancel button.</li>
 						<li><strong>Podcasts &amp; Radio:</strong> browse charts or subscribe to RSS feeds, download episodes offline, resume progress &amp; sleep timer; custom streams via <code>radio.txt</code>.</li>
 					</ul>
 				</div>
@@ -2225,7 +2225,7 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 			</ol>
 			<h3 class="guide-subhead">3. OTA Updates, Going Back to Stock &amp; Recovery</h3>
 			<ul class="guide-steps">
-				<li><strong>Wi-Fi OTA:</strong> open <strong>Settings → System Update → OTA Update</strong> to pull the latest release directly from this repository.</li>
+				<li><strong>Wi-Fi OTA &amp; Background Auto-OTA (2×/day):</strong> open <strong>Settings → System Update → OTA Update</strong> to check manually, or keep <strong>Auto-check OTA (2×/day)</strong> ON — every 12 h on Wi-Fi, V3 displays a <em>View / Skip</em> banner on the <strong>Home Screen</strong> &amp; <strong>Control Centre</strong> (plus LED ready blink).</li>
 				<li><strong>Back to stock:</strong> put the official firmware in the card root as <code>v3_analog_2025.upt</code> and install it from <strong>Settings → System → Update firmware → From SD card</strong> (v1.2 is on <a href="https://www.tempotec.net/pages/firmware-download" target="_blank" rel="noopener">TempoTec's firmware page</a>, not <code>V3 V1.0</code>; v1.3 comes via OTA from there).</li>
 				<li><strong>If the player does not boot:</strong> with the player off, hold <strong>Power + Previous track</strong> past the TempoTec logo until the updater appears.</li>
 				<li><strong>Important:</strong> a valid <code>v3_analog_2025.upt</code> in the card root is <strong>flashed automatically without asking</strong>, so check which file is there first. The image only writes the <strong>main kernel and rootfs</strong>; the bootloader and recovery system are never touched.</li>
@@ -2239,21 +2239,19 @@ scale=2          # tùy chọn hệ số phóng to pixel (1–6)</pre>
 				<li><strong>Synced Player Themes:</strong> switch among 13 Player themes right inside the Player; the Home mini-player and Lock Screen sync automatically.</li>
 				<li><strong>Heat &amp; Battery Check:</strong> open Control Centre to inspect RAM, microSD, active source, and running background services (<em>Wi-Fi, SonixLink, Nii Web, Transfer, AirPlay, DLNA, High Gain</em>); tap amber pills to disable them immediately.</li>
 			</ul>
-			<h3 class="guide-subhead">2. Nii Web Hub (iOS / Android / PC — separate from SonixLink)</h3>
+			<h3 class="guide-subhead">2. Nii Web Hub (iOS / Android / PC — Offline shadcn/ui Zinc)</h3>
 			<ol class="guide-steps">
 				<li>Connect V3 Blaze to the same Wi-Fi network as your phone or PC.</li>
 				<li>Open <strong>Wireless → SonixLink → Nii</strong> and enable <strong>Nii Web Hub</strong> to view its <strong>IP address</strong>, <strong>QR code</strong>, and random <strong>6-char pairing PIN</strong>.</li>
-				<li>Open <code>http://&lt;V3-IP&gt;:7800</code> (on iPhone Safari, tap <em>Share → Add to Home Screen</em> for PWA mode).</li>
-				<li>Web UI defaults to <strong>Read-Only</strong>. Toggle <strong>Allow Web Control</strong> on V3 and enter the 6-char PIN to unlock DAC/EQ/MSEB/file changes.</li>
+				<li>Open <code>http://&lt;V3-IP&gt;:7800</code> (216px desktop left sidebar; on iPhone Safari, tap <em>Share → Add to Home Screen</em> for PWA mode).</li>
+				<li>Web UI defaults to <strong>Read-Only</strong>. Toggle <strong>Allow Web Control</strong> on V3 and enter the 6-char PIN to unlock deep controls: <strong>Battery &amp; Charge Protection (incl. 100% auto-cutoff)</strong>, <strong>LED &amp; Visualizer Studio (1..10)</strong>, <strong>Hardware Button Remapper</strong>, <strong>Auto-OTA (2×/day)</strong>, DAC/EQ/MSEB, file uploads, YouTube Music &amp; plugins.</li>
 			</ol>
-			<h3 class="guide-subhead">3. YouTube Music Login &amp; Playback (Long-Lived Session)</h3>
+			<h3 class="guide-subhead">3. YouTube Music Login &amp; Playback (OAuth QR, Smart Import &amp; Fallbacks)</h3>
 			<ol class="guide-steps">
-				<li>Open a new <strong>Incognito / Private window</strong> on your desktop — <em>do not export from your everyday browser tab, as Google rotates <code>__Secure-1PSIDTS</code> every 10–20 minutes and invalidates the V3 copy</em>.</li>
-				<li>Sign in to <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a> inside that Incognito window.</li>
-				<li>Navigate that tab to <code>https://www.youtube.com/robots.txt</code> and export <code>cookies.txt</code> (Netscape format) for <code>youtube.com</code> using <strong>Get cookies.txt LOCALLY</strong> (or copy the <code>Cookie:</code> header).</li>
-				<li>Open <strong>Nii Web Hub → YouTube Music</strong>, upload <code>cookies.txt</code> or paste the cookie, and save it to V3.</li>
-				<li><strong>Close the Incognito window immediately — do NOT click Sign out!</strong> V3 Blade Nii deduplicates imported cookies and automatically persists rotated <code>Set-Cookie</code> tokens from Google.</li>
-				<li>Tap <strong>Verify session</strong> on V3 to check device clock and cookie validity. Use the <strong>Cancel</strong> button if a track takes too long to buffer.</li>
+				<li><strong>Option A — Direct Google OAuth 2.0 Device Code (QR, recommended):</strong> enter your own Google Cloud TV/Limited-Input Client ID &amp; Secret under <strong>Nii Web Hub → YouTube Music → Direct OAuth</strong> (or drop <code>/ytmusic_oauth.ini</code> onto microSD root), start sign-in, scan the on-device <strong>QR code</strong> (<code>google.com/device</code>), and enter the displayed code. Tokens auto-renew via <code>refresh_token</code>.</li>
+				<li><strong>Option B — Quick Session Import (cURL / fetch / <code>oauth.json</code> / <code>cookies.txt</code>):</strong> open an <strong>Incognito / Private window</strong>, sign in at <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a>, and copy any DevTools request (<strong>Copy as cURL</strong> bash or Windows <code>cmd.exe</code>, <strong>Copy as fetch</strong>), use a <code>ytmusicapi</code> <code>oauth.json</code>, or export <code>cookies.txt</code> from <code>https://www.youtube.com/robots.txt</code> via <strong>Get cookies.txt LOCALLY</strong>.</li>
+				<li>Paste or upload in <strong>Nii Web Hub → YouTube Music → Quick Import</strong> and save. <strong>Close the Incognito window immediately — do NOT click Sign out!</strong></li>
+				<li><strong>Multi-Fallback Playback:</strong> 4 independent tiers — <em>LAN Relay</em>, <em>Built-in / <strong>Custom Invidious URL</strong></em>, <em>Authenticated <code>WEB_REMIX</code></em>, and <em>Direct 4-client InnerTube</em>. Tap <strong>Verify session</strong> on V3 to confirm, or use <strong>Cancel</strong> if a track takes too long.</li>
 			</ol>
 			<h3 class="guide-subhead">4. Tidal &amp; Qobuz Setup from Stock Firmware (<code>v3_analog_2025.upt.stock</code>)</h3>
 			<ol class="guide-steps">
@@ -2307,7 +2305,7 @@ scale=2          # optional pixel scale multiplier (1–6)</pre>
 			</ul>
 			<h3 class="guide-subhead">9. Thermal, Battery &amp; Multi-Feature Resource Tips</h3>
 			<ul class="guide-steps">
-				<li><strong>Dual AK4493SEQ Hardware:</strong> driving demanding IEMs/headphones on <strong>4.4mm BAL + High Gain</strong> or playing <strong>DSD / 352.8–384 kHz PCM</strong> naturally warms the body (35–42 °C). Avoid charging while listening at high load; use <em>USB DAC Charge-Off</em> or <em>Charge Limit</em>.</li>
+				<li><strong>Dual AK4493SEQ Hardware:</strong> driving demanding IEMs/headphones on <strong>4.4mm BAL + High Gain</strong> or playing <strong>DSD / 352.8–384 kHz PCM</strong> naturally warms the body (35–42 °C). Avoid charging while listening at high load; enable <strong>100% Full-Charge Auto-Cutoff</strong> (resumes at <code>&le; 95%</code> or replug), <em>80% Charge Limit</em>, or <em>USB DAC Charge-Off</em>.</li>
 				<li><strong>Wi-Fi &amp; Background Services:</strong> running <strong>SonixLink / Transfer / AirPlay / DLNA / Streaming</strong> or combining <strong>Bluetooth LDAC + Wi-Fi</strong> (shared 2.4 GHz chip) noticeably raises chassis warmth and battery drain.</li>
 				<li><strong>DSP, Visuals &amp; Emulators:</strong> stacking <strong>PEQ + MSEB + 10-band EQ + Soundfield + Crossfeed</strong>, keeping the screen on with <strong>30 FPS spinning art / VU Meter / Spectrum</strong>, or playing <strong>GBA/GB/J2ME</strong> increases single-core CPU load. Turning the screen off pauses UI/animation timers automatically (<code>0% CPU</code>).</li>
 				<li><strong>Plugins &amp; Logs:</strong> keep external SD plugins in <strong>Lazy</strong> mode (on-demand) instead of <em>Autostart</em>. microSD logging is <strong>OFF by default</strong> unless Developer Mode is unlocked.</li>

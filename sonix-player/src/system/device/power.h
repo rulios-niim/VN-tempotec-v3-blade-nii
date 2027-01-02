@@ -211,6 +211,12 @@ void power_set_charge_limit(int percent);
 int power_get_charge_limit(void); // 100 when no limit is set
 bool power_charge_limit_supported(void);
 
+// Stops charging once the battery reaches 100%, keeping the player on USB
+// power until the cable is unplugged and replugged or the battery drops to
+// <= 95%. Ignored while a lower charge limit (e.g. 80%) is active.
+void power_set_full_charge_cutoff(bool enabled);
+bool power_get_full_charge_cutoff(void);
+
 // True while the charger is being held off -- the battery is at the limit, or
 // DAC mode has forbidden charging, or on the R1 the charge has ended at the
 // lowered voltage (axpcharge.h). The cable is still in and the player still

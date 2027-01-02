@@ -9,6 +9,7 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "src/gui/board_profile.h"
@@ -73,6 +74,13 @@ static lv_obj_t *explore_screen;
 static lv_obj_t *explore_list;
 static lv_obj_t *explore_title;
 static lv_obj_t *settings_screen;
+static lv_obj_t *oauth_screen;
+static lv_obj_t *oauth_qr;
+static lv_obj_t *oauth_code_lbl;
+static lv_obj_t *oauth_url_lbl;
+static lv_obj_t *oauth_status_lbl;
+static lv_obj_t *oauth_signin_row;
+static unsigned oauth_run_gen;
 static lv_obj_t *sign_out_row;
 static lv_obj_t *verify_session_row;
 static lv_obj_t *keepalive_row;
@@ -3064,6 +3072,186 @@ static void import_session_cb(lv_event_t *e) {
 	}
 }
 
+typedef struct {
+	unsigned gen;
+	int kind; // 0 = show code, 1 = success, 2 = error
+	ytmusic_oauth_login_t login;
+	char error[192];
+} oauth_ui_msg_t;
+
+static void oauth_ui_apply(void *arg) {
+	oauth_ui_msg_t *m = arg;
+	if (!m) return;
+	pthread_mutex_lock(&page_lock);
+	bool stale = (m->gen != oauth_run_gen);
+	pthread_mutex_unlock(&page_lock);
+	if (stale) {
+		free(m);
+		return;
+	}
+	if (m->kind == 0) {
+		if (oauth_code_lbl) lv_label_set_text(oauth_code_lbl, m->login.user_code);
+		if (oauth_url_lbl) lv_label_set_text(oauth_url_lbl, m->login.verification_url);
+		if (oauth_status_lbl) lv_label_set_text(oauth_status_lbl, tr("ytmusic_oauth_waiting"));
+#if LV_USE_QRCODE
+		if (oauth_qr && m->login.verification_url[0]) {
+			lv_qrcode_update(oauth_qr, m->login.verification_url, (uint32_t)strlen(m->login.verification_url));
+			lv_obj_set_hidden(oauth_qr, false);
+		}
+#endif
+	} else if (m->kind == 1) {
+		home_refresh_session_rows();
+		toast_success("ytmusic_oauth_signed_in");
+		if (settings_screen) switch_screen(settings_screen);
+	} else {
+		if (oauth_status_lbl) lv_label_set_text(oauth_status_lbl, tr(m->error[0] ? m->error : "ytmusic_oauth_expired"));
+		toast_error(m->error[0] ? m->error : "ytmusic_oauth_expired");
+	}
+	free(m);
+}
+
+static void oauth_post_msg(unsigned gen, int kind, const ytmusic_oauth_login_t *login, const char *err) {
+	oauth_ui_msg_t *m = calloc(1, sizeof(*m));
+	if (!m) return;
+	m->gen = gen;
+	m->kind = kind;
+	if (login) m->login = *login;
+	if (err && err[0]) snprintf(m->error, sizeof(m->error), "%s", err);
+	if (!gui_post(oauth_ui_apply, m)) free(m);
+}
+
+static void *oauth_login_worker(void *arg) {
+	unsigned gen = (unsigned)(uintptr_t)arg;
+	ytmusic_oauth_login_t login;
+	char err[192] = "";
+	if (!ytmusic_oauth_start(&login, err, sizeof(err))) {
+		oauth_post_msg(gen, 2, NULL, err[0] ? err : "ytmusic_oauth_no_client");
+		return NULL;
+	}
+	oauth_post_msg(gen, 0, &login, NULL);
+	int interval = login.interval >= 3 ? login.interval : 5;
+	long deadline = (long)time(NULL) + (login.expires_in > 30 ? login.expires_in : 600);
+	while ((long)time(NULL) < deadline) {
+		for (int s = 0; s < interval * 4; s++) {
+			usleep(250000);
+			pthread_mutex_lock(&page_lock);
+			bool cancelled = (gen != oauth_run_gen);
+			pthread_mutex_unlock(&page_lock);
+			if (cancelled) return NULL;
+		}
+		err[0] = '\0';
+		ytmusic_oauth_poll_t st = ytmusic_oauth_poll(&login, err, sizeof(err));
+		if (st == YTMUSIC_OAUTH_OK) {
+			oauth_post_msg(gen, 1, NULL, NULL);
+			return NULL;
+		}
+		if (st == YTMUSIC_OAUTH_SLOW_DOWN) {
+			interval += 5;
+			continue;
+		}
+		if (st == YTMUSIC_OAUTH_EXPIRED || st == YTMUSIC_OAUTH_DENIED || st == YTMUSIC_OAUTH_ERROR) {
+			oauth_post_msg(gen, 2, NULL, err[0] ? err : "ytmusic_oauth_expired");
+			return NULL;
+		}
+	}
+	oauth_post_msg(gen, 2, NULL, "ytmusic_oauth_expired");
+	return NULL;
+}
+
+static void oauth_screen_unloaded_cb(lv_event_t *e) {
+	(void)e;
+	pthread_mutex_lock(&page_lock);
+	oauth_run_gen++;
+	pthread_mutex_unlock(&page_lock);
+}
+
+static void build_oauth_page(gui_config_t *cfg) {
+	if (oauth_screen) return;
+	oauth_screen = lv_obj_create(NULL);
+	lv_obj_add_style(oauth_screen, &theme_style_screen, 0);
+	lv_obj_t *box = settingsrow_page(oauth_screen, cfg, "ytmusic_oauth_title");
+	lv_obj_set_flex_align(box, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
+	lv_obj_t *hint = lv_label_create(box);
+	lv_obj_set_width(hint, lv_pct(100));
+	lv_label_set_long_mode(hint, LV_LABEL_LONG_WRAP);
+	lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_CENTER, 0);
+	lv_obj_add_style(hint, &theme_style_text_dim, 0);
+	lv_obj_set_style_text_font(hint, &font_ui_18, 0);
+	lv_label_set_text(hint, tr("ytmusic_oauth_hint"));
+
+#if LV_USE_QRCODE
+	lv_obj_t *qr_wrap = lv_obj_create(box);
+	lv_obj_set_size(qr_wrap, 168, 168);
+	lv_obj_set_style_bg_color(qr_wrap, lv_color_white(), 0);
+	lv_obj_set_style_bg_opa(qr_wrap, LV_OPA_COVER, 0);
+	lv_obj_set_style_radius(qr_wrap, 12, 0);
+	lv_obj_set_style_border_width(qr_wrap, 0, 0);
+	lv_obj_set_style_pad_all(qr_wrap, 9, 0);
+	lv_obj_set_scrollable(qr_wrap, false);
+	oauth_qr = lv_qrcode_create(qr_wrap);
+	lv_qrcode_set_size(oauth_qr, 150);
+	lv_qrcode_set_dark_color(oauth_qr, lv_color_black());
+	lv_qrcode_set_light_color(oauth_qr, lv_color_white());
+	lv_obj_center(oauth_qr);
+	lv_obj_set_hidden(oauth_qr, true);
+#endif
+
+	oauth_code_lbl = lv_label_create(box);
+	lv_obj_set_width(oauth_code_lbl, lv_pct(100));
+	lv_obj_set_style_text_align(oauth_code_lbl, LV_TEXT_ALIGN_CENTER, 0);
+	lv_obj_add_style(oauth_code_lbl, &theme_style_text, 0);
+	lv_obj_set_style_text_font(oauth_code_lbl, &font_ui_32, 0);
+	lv_label_set_text(oauth_code_lbl, "----");
+
+	oauth_url_lbl = lv_label_create(box);
+	lv_obj_set_width(oauth_url_lbl, lv_pct(100));
+	lv_obj_set_style_text_align(oauth_url_lbl, LV_TEXT_ALIGN_CENTER, 0);
+	lv_obj_add_style(oauth_url_lbl, &theme_style_text_dim, 0);
+	lv_obj_set_style_text_font(oauth_url_lbl, &font_ui_16, 0);
+	lv_label_set_text(oauth_url_lbl, "https://www.google.com/device");
+
+	oauth_status_lbl = lv_label_create(box);
+	lv_obj_set_width(oauth_status_lbl, lv_pct(100));
+	lv_label_set_long_mode(oauth_status_lbl, LV_LABEL_LONG_WRAP);
+	lv_obj_set_style_text_align(oauth_status_lbl, LV_TEXT_ALIGN_CENTER, 0);
+	lv_obj_add_style(oauth_status_lbl, &theme_style_text, 0);
+	lv_obj_set_style_text_font(oauth_status_lbl, &font_ui_18, 0);
+	lv_label_set_text(oauth_status_lbl, tr("loading"));
+
+	lv_obj_add_event_cb(oauth_screen, oauth_screen_unloaded_cb, LV_EVENT_SCREEN_UNLOADED, NULL);
+	switcher_attach_back_gesture(oauth_screen);
+}
+
+static void oauth_signin_cb(lv_event_t *e) {
+	(void)e;
+	(void)ytmusic_oauth_import_client_file(page_cfg ? page_cfg->sd_root_path : NULL);
+	if (!ytmusic_oauth_configured()) {
+		toast_error("ytmusic_oauth_setup_hint");
+		return;
+	}
+	if (!wifi_is_connected()) {
+		toast_error("enable_wi_fi_first");
+		return;
+	}
+	build_oauth_page(page_cfg);
+	if (oauth_code_lbl) lv_label_set_text(oauth_code_lbl, "----");
+	if (oauth_status_lbl) lv_label_set_text(oauth_status_lbl, tr("loading"));
+#if LV_USE_QRCODE
+	if (oauth_qr) lv_obj_set_hidden(oauth_qr, true);
+#endif
+	pthread_mutex_lock(&page_lock);
+	unsigned gen = ++oauth_run_gen;
+	pthread_mutex_unlock(&page_lock);
+	switch_screen(oauth_screen);
+	pthread_t tid;
+	if (pthread_create(&tid, NULL, oauth_login_worker, (void *)(uintptr_t)gen) == 0) {
+		pthread_detach(tid);
+	} else {
+		oauth_post_msg(gen, 2, NULL, "ytmusic_oauth_expired");
+	}
+}
+
 static void build_search_page(void) {
 	search_screen = lv_obj_create(NULL);
 	lv_obj_add_style(search_screen, &theme_style_screen, 0);
@@ -3636,6 +3824,9 @@ static void build_settings_page(gui_config_t *cfg) {
 	settingsrow_add_caption(keepalive_row, "ytmusic_keepalive_note");
 	sign_out_row = settingsrow_action(container, "ytmusic_sign_out", logout_cb, NULL);
 	settingsrow_add_icon(sign_out_row, &icon_log_out, THEME_SEMANTIC_RED);
+	oauth_signin_row = settingsrow_action(container, "ytmusic_oauth_signin", oauth_signin_cb, NULL);
+	settingsrow_add_icon(oauth_signin_row, &icon_sc_account_glyph, THEME_SEMANTIC_BLUE);
+	settingsrow_add_caption(oauth_signin_row, "ytmusic_oauth_signin_note");
 	lv_obj_t *import_row = settingsrow_action(container, "ytmusic_import_session", import_session_cb, NULL);
 	settingsrow_add_icon(import_row, &icon_import, THEME_SEMANTIC_PURPLE);
 	settingsrow_add_caption(import_row, "ytmusic_import_session_note");

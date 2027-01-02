@@ -1954,3 +1954,254 @@ body.now-aura-light .tab {
   .eq-vals-row, .eq-freqs-row, .eq-axis-col { font-size: 9px; }
   .eq-knob { width: 14px; height: 14px; }
 }
+
+/* ---------------------------------------------------------------------------
+   Offline shadcn/ui (Zinc + Dynamic Accent) Design System Layer (ZERO CDN)
+   --------------------------------------------------------------------------- */
+:root {
+  --bg: #09090b;
+  --surface: #111113;
+  --surface-strong: #18181b;
+  --muted: #27272a;
+  --border: #27272a;
+  --border-strong: #3f3f46;
+  --text: #fafafa;
+  --dim: #a1a1aa;
+  --radius: 12px;
+  --ring: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+html.ui-light {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-strong: #ffffff;
+  --muted: #f4f4f5;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --text: #09090b;
+  --dim: #71717a;
+}
+
+.bg-glow {
+  background:
+    radial-gradient(circle at 18% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 46%),
+    radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 42%),
+    var(--bg);
+}
+html.ui-light .bg-glow {
+  background:
+    radial-gradient(circle at 18% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 44%),
+    var(--bg);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+html.ui-light .card {
+  box-shadow: 0 1px 3px rgba(9, 9, 11, 0.05);
+}
+.card:hover {
+  border-color: var(--border-strong);
+}
+.card h3 {
+  letter-spacing: -0.015em;
+  font-weight: 600;
+}
+
+.field, .yt-select, .yt-input {
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+.action-btn, .btn-soft, .danger-btn, .mini-btn {
+  border-radius: 8px;
+  font-weight: 500;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+}
+.action-btn:active, .btn-soft:active, .danger-btn:active, .mini-btn:active {
+  transform: scale(0.98);
+}
+
+.toggle-label-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 10px;
+}
+.hint-inline {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--dim);
+  font-weight: 400;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.pill-muted { background: var(--muted); color: var(--dim); }
+.pill-ok { background: rgba(34, 197, 94, 0.14); color: #4ade80; border-color: rgba(34, 197, 94, 0.35); }
+.pill-warn { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); }
+html.ui-light .pill-ok { color: #15803d; }
+html.ui-light .pill-warn { color: #b45309; }
+
+.keymap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.yt-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.yt-tab {
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.yt-tab.active {
+  background: var(--surface-strong);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.oauth-code-box {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--muted);
+  text-align: center;
+}
+.oauth-code-label {
+  font-size: 12px;
+  color: var(--dim);
+  margin-bottom: 8px;
+}
+.oauth-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.oauth-code-row code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text);
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.oauth-actions {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.oauth-actions a.action-btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.oauth-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: nii-pulse 1.4s ease-in-out infinite;
+}
+@keyframes nii-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+/* Desktop sticky left sidebar navigation */
+@media (min-width: 960px) {
+  body {
+    display: grid;
+    grid-template-columns: 216px 1fr;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "top top"
+      "banner banner"
+      "nav main";
+  }
+  .topbar { grid-area: top; background: var(--surface); border-bottom: 1px solid var(--border); }
+  #offline-banner, #viewonly-banner { grid-area: banner; }
+  .views { grid-area: main; }
+  .tabbar {
+    grid-area: nav;
+    position: relative;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 4px;
+    padding: 14px 10px;
+    height: auto;
+    border-top: 0;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .tabbar .tab {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .tabbar .tab.active {
+    background: var(--muted);
+    color: var(--text);
+  }
+  .panel-shell {
+    max-width: 1120px;
+  }
+  .cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .card-span-2 {
+    grid-column: 1 / -1;
+  }
+}

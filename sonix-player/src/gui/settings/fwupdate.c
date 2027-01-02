@@ -9,6 +9,7 @@
 
 #include "src/gui/board_profile.h"
 #include "src/gui/fonts/fonts.h"
+#include "src/gui/settings/ota_auto.h"
 #include "src/gui/shell/gui.h"
 #include "src/gui/shell/settingsrow.h"
 #include "src/gui/shell/switcher.h"
@@ -51,6 +52,7 @@ static lv_timer_t *ota_timer;
 static bool holding_screen;
 static bool ota_is_downloading;
 static bool pending_auto_download;
+static bool pending_show_release;
 static bool showing_content;
 
 static char sd_upts[MAX_SD_UPTS][512];
@@ -156,6 +158,7 @@ static void sd_install_async(void *unused) {
 		gui_notify_popup_long("usbhost_restore_failed");
 		return;
 	}
+	ota_auto_release_taken();
 	firmware_update_start();
 }
 
@@ -170,6 +173,7 @@ static void ota_install_async(void *unused) {
 		gui_notify_popup_long("usbhost_restore_failed");
 		return;
 	}
+	ota_auto_release_taken();
 	firmware_update_start();
 }
 
@@ -279,6 +283,24 @@ static void ota_dl_clicked(void) {
 	}
 }
 
+static void show_current_release(void) {
+	const ota_release_t *rel = ota_release();
+	if (!rel || !rel->tag[0]) {
+		show_chooser();
+		return;
+	}
+	char hdr[200];
+	snprintf(hdr, sizeof(hdr), "%s (%s) · %.1f MB",
+			 rel->name[0] ? rel->name : rel->tag, rel->tag,
+			 (double)rel->size / (1024.0 * 1024.0));
+	show_content_mode(hdr);
+	snprintf(rel_msg, sizeof(rel_msg), "%s",
+			 rel->notes[0] ? rel->notes : rel->tag);
+	set_body_text(rel_msg, true);
+	set_primary_button(t_or("system_update_ota_download", "Download & Install"), ota_dl_clicked);
+	set_back_button(t_or("back", "Back"), ota_cancel_and_back);
+}
+
 static void ota_poll_cb(lv_timer_t *timer) {
 	(void)timer;
 	ota_state_t st = ota_state();
@@ -315,17 +337,7 @@ static void ota_poll_cb(lv_timer_t *timer) {
 		return;
 	}
 	if (!ota_is_downloading && r == OTA_OK) {
-		const ota_release_t *rel = ota_release();
-		char hdr[200];
-		snprintf(hdr, sizeof(hdr), "%s (%s) · %.1f MB",
-				 rel->name[0] ? rel->name : rel->tag, rel->tag,
-				 (double)rel->size / (1024.0 * 1024.0));
-		show_content_mode(hdr);
-		snprintf(rel_msg, sizeof(rel_msg), "%s",
-				 rel->notes[0] ? rel->notes : rel->tag);
-		set_body_text(rel_msg, true);
-		set_primary_button(t_or("system_update_ota_download", "Download & Install"), ota_dl_clicked);
-		set_back_button(t_or("back", "Back"), ota_cancel_and_back);
+		show_current_release();
 		return;
 	}
 
@@ -451,7 +463,18 @@ static void screen_loaded_cb(lv_event_t *e) {
 	}
 	if (pending_auto_download) {
 		pending_auto_download = false;
+		pending_show_release = false;
 		ota_dl_clicked();
+		return;
+	}
+	if (pending_show_release) {
+		pending_show_release = false;
+		const ota_release_t *rel = ota_release();
+		if (rel && rel->tag[0]) {
+			show_current_release();
+		} else {
+			ota_clicked();
+		}
 		return;
 	}
 	show_chooser();
@@ -648,5 +671,15 @@ void fwupdate_start_download(void) {
 		return;
 	}
 	pending_auto_download = true;
+	pending_show_release = false;
+	switch_screen(fwupdate_screen);
+}
+
+void fwupdate_show_release(void) {
+	if (!fwupdate_screen) {
+		return;
+	}
+	pending_auto_download = false;
+	pending_show_release = true;
 	switch_screen(fwupdate_screen);
 }

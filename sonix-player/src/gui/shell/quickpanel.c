@@ -18,6 +18,7 @@
 #include "src/gui/shell/gui.h"
 #include "src/gui/shell/icons.h"
 #include "src/gui/settings/musicsettings.h"
+#include "src/gui/settings/ota_auto.h"
 #include "src/gui/settings/powersettings.h"
 #include "src/gui/shell/powermenu.h"
 #include "src/gui/audio/peqpage.h"
@@ -363,8 +364,16 @@ enum {
 	QP_BG_BTREC,
 	QP_BG_HIGHGAIN,
 	QP_BG_YT_KEEPALIVE,
+	QP_BG_OTA_AUTO,
 	QP_BG_COUNT,
 };
+
+static lv_obj_t *sys_ota_row;
+static lv_obj_t *sys_ota_lbl;
+static lv_obj_t *sys_ota_view_btn;
+static lv_obj_t *sys_ota_view_lbl;
+static lv_obj_t *sys_ota_skip_btn;
+static lv_obj_t *sys_ota_skip_lbl;
 
 static lv_obj_t *sys_ram_title;
 static lv_obj_t *sys_ram_val;
@@ -560,6 +569,8 @@ static const char *bg_pill_label_text(int idx) {
 		return qp_tr("qp_bg_high_gain", "High Gain", "High Gain");
 	case QP_BG_YT_KEEPALIVE:
 		return qp_tr("qp_bg_yt_keepalive", "YT Keep-Alive", "YT Keep-Alive");
+	case QP_BG_OTA_AUTO:
+		return tr("qp_bg_ota_auto");
 	default:
 		return "";
 	}
@@ -617,6 +628,16 @@ static void refresh_sys_card_theme(void) {
 		lv_obj_set_style_border_color(sys_bg_none, lv_color_make(34, 197, 94), 0);
 		lv_obj_set_style_text_color(sys_bg_none_lbl, is_light ? lv_color_make(22, 101, 52) : lv_color_make(134, 239, 172), 0);
 	}
+	if (sys_ota_row) {
+		lv_obj_set_style_bg_color(sys_ota_row, theme()->accent, 0);
+		lv_obj_set_style_bg_opa(sys_ota_row, is_light ? LV_OPA_20 : LV_OPA_30, 0);
+		lv_obj_set_style_border_color(sys_ota_row, theme()->accent, 0);
+	}
+	if (sys_ota_lbl) lv_obj_set_style_text_color(sys_ota_lbl, prim, 0);
+	if (sys_ota_view_btn) lv_obj_set_style_bg_color(sys_ota_view_btn, theme()->accent, 0);
+	if (sys_ota_view_lbl) lv_obj_set_style_text_color(sys_ota_view_lbl, lv_color_white(), 0);
+	if (sys_ota_skip_btn) lv_obj_set_style_bg_color(sys_ota_skip_btn, track, 0);
+	if (sys_ota_skip_lbl) lv_obj_set_style_text_color(sys_ota_skip_lbl, dim, 0);
 }
 
 static void refresh_sys_card(bool force) {
@@ -694,6 +715,20 @@ static void refresh_sys_card(bool force) {
 	active[QP_BG_BTREC] = btreceiver_is_active();
 	active[QP_BG_HIGHGAIN] = musicsettings_high_gain();
 	active[QP_BG_YT_KEEPALIVE] = ytmusic_keepalive_get_enabled();
+	active[QP_BG_OTA_AUTO] = ota_auto_enabled();
+
+	if (sys_ota_row) {
+		char ota_tag[32] = "";
+		if (ota_auto_has_pending(ota_tag, sizeof(ota_tag), NULL, 0)) {
+			char ota_txt[80];
+			snprintf(ota_txt, sizeof(ota_txt), "%s %s", tr("ota_banner_new"), ota_tag);
+			if (sys_ota_lbl) scrolltext_set(sys_ota_lbl, ota_txt);
+			if (sys_ota_view_lbl) lv_label_set_text(sys_ota_view_lbl, tr("ota_banner_view"));
+			lv_obj_set_hidden(sys_ota_row, false);
+		} else {
+			lv_obj_set_hidden(sys_ota_row, true);
+		}
+	}
 
 	int count = 0;
 	for (int i = 0; i < QP_BG_COUNT; i++) {
@@ -3448,9 +3483,27 @@ static void bg_pill_click_cb(lv_event_t *e) {
 		ytmusic_keepalive_set_enabled(false);
 		toast_success(tr("ytmusic_keepalive"));
 		break;
+	case QP_BG_OTA_AUTO:
+		ota_auto_set_enabled(false);
+		toast_success(tr("qp_bg_ota_auto"));
+		break;
 	default:
 		return;
 	}
+	refresh_sys_card(false);
+}
+
+static void sys_ota_view_cb(lv_event_t *e) {
+	(void)e;
+	if (press_dragged) return;
+	quickpanel_close();
+	ota_auto_open_pending();
+}
+
+static void sys_ota_skip_cb(lv_event_t *e) {
+	(void)e;
+	if (press_dragged) return;
+	ota_auto_dismiss_pending();
 	refresh_sys_card(false);
 }
 
@@ -4048,6 +4101,53 @@ void quickpanel_init(gui_config_t *cfg) {
 	lv_obj_set_scroll_dir(np_card, LV_DIR_VER);
 	lv_obj_set_scrollbar_mode(np_card, LV_SCROLLBAR_MODE_AUTO);
 
+	sys_ota_row = lv_obj_create(np_card);
+	lv_obj_set_size(sys_ota_row, lv_pct(100), qp_v3 ? 34 : 38);
+	lv_obj_set_style_radius(sys_ota_row, 10, 0);
+	lv_obj_set_style_border_width(sys_ota_row, 1, 0);
+	lv_obj_set_style_shadow_width(sys_ota_row, 0, 0);
+	lv_obj_set_style_pad_hor(sys_ota_row, 8, 0);
+	lv_obj_set_style_pad_ver(sys_ota_row, 0, 0);
+	lv_obj_set_style_pad_gap(sys_ota_row, 6, 0);
+	lv_obj_set_scrollable(sys_ota_row, false);
+	lv_obj_set_clickable(sys_ota_row, true);
+	lv_obj_set_event_bubble(sys_ota_row, false);
+	lv_obj_set_flex_flow(sys_ota_row, LV_FLEX_FLOW_ROW);
+	lv_obj_set_flex_align(sys_ota_row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_add_event_cb(sys_ota_row, sys_ota_view_cb, LV_EVENT_CLICKED, NULL);
+	lv_obj_set_hidden(sys_ota_row, true);
+
+	sys_ota_lbl = lv_label_create(sys_ota_row);
+	lv_obj_set_flex_grow(sys_ota_lbl, 1);
+	lv_obj_set_height(sys_ota_lbl, lv_font_get_line_height(&font_ui_14));
+	lv_obj_set_style_text_font(sys_ota_lbl, &font_ui_14, 0);
+	scrolltext_apply(sys_ota_lbl);
+
+	sys_ota_view_btn = lv_btn_create(sys_ota_row);
+	lv_obj_set_size(sys_ota_view_btn, LV_SIZE_CONTENT, 24);
+	lv_obj_set_style_radius(sys_ota_view_btn, LV_RADIUS_CIRCLE, 0);
+	lv_obj_set_style_pad_hor(sys_ota_view_btn, 9, 0);
+	lv_obj_set_style_pad_ver(sys_ota_view_btn, 0, 0);
+	lv_obj_set_style_shadow_width(sys_ota_view_btn, 0, 0);
+	lv_obj_set_event_bubble(sys_ota_view_btn, false);
+	lv_obj_add_event_cb(sys_ota_view_btn, sys_ota_view_cb, LV_EVENT_CLICKED, NULL);
+	sys_ota_view_lbl = lv_label_create(sys_ota_view_btn);
+	lv_obj_set_style_text_font(sys_ota_view_lbl, &font_ui_14, 0);
+	lv_label_set_text(sys_ota_view_lbl, tr("ota_banner_view"));
+	lv_obj_center(sys_ota_view_lbl);
+
+	sys_ota_skip_btn = lv_btn_create(sys_ota_row);
+	lv_obj_set_size(sys_ota_skip_btn, 24, 24);
+	lv_obj_set_style_radius(sys_ota_skip_btn, LV_RADIUS_CIRCLE, 0);
+	lv_obj_set_style_pad_all(sys_ota_skip_btn, 0, 0);
+	lv_obj_set_style_shadow_width(sys_ota_skip_btn, 0, 0);
+	lv_obj_set_event_bubble(sys_ota_skip_btn, false);
+	lv_obj_add_event_cb(sys_ota_skip_btn, sys_ota_skip_cb, LV_EVENT_CLICKED, NULL);
+	sys_ota_skip_lbl = lv_label_create(sys_ota_skip_btn);
+	lv_obj_set_style_text_font(sys_ota_skip_lbl, &font_ui_14, 0);
+	lv_label_set_text(sys_ota_skip_lbl, "×");
+	lv_obj_center(sys_ota_skip_lbl);
+
 	make_usage_block(np_card, &sys_ram_title, &sys_ram_val, &sys_ram_bar);
 	make_usage_block(np_card, &sys_sd_title, &sys_sd_val, &sys_sd_bar);
 
@@ -4136,7 +4236,7 @@ void quickpanel_init(gui_config_t *cfg) {
 		lv_obj_add_event_cb(pill, circle_guard_cb, LV_EVENT_CLICKED, NULL);
 		lv_obj_add_event_cb(pill, circle_guard_cb, LV_EVENT_LONG_PRESSED, NULL);
 		lv_obj_add_event_cb(pill, bg_pill_click_cb, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-		if (i != QP_BG_HIGHGAIN && i != QP_BG_YT_KEEPALIVE) {
+		if (i != QP_BG_HIGHGAIN && i != QP_BG_YT_KEEPALIVE && i != QP_BG_OTA_AUTO) {
 			lv_obj_add_event_cb(pill, bg_pill_hold_cb, LV_EVENT_LONG_PRESSED, (void *)(intptr_t)i);
 		}
 		lv_obj_t *lbl = lv_label_create(pill);

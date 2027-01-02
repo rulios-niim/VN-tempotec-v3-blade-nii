@@ -598,6 +598,7 @@ static bool g_screen_on_hold;
 
 static const char *g_charge_node;	 // the writable node, NULL if there is none
 static int g_charge_limit = 100;	 // 100 = charge to full
+static bool g_full_charge_cutoff;
 static bool g_charging_suspended;
 
 // Set while something has deliberately forbidden charging regardless of the
@@ -695,6 +696,8 @@ void power_charging_release(void) {
 	g_charging_suspended = false;
 }
 
+static void apply_charge_limit(void);
+
 void power_set_charge_limit(int percent) {
 	if (percent < 80) {
 		percent = 80;
@@ -702,8 +705,23 @@ void power_set_charge_limit(int percent) {
 	if (percent > 100) {
 		percent = 100;
 	}
+	if (percent >= 100 && g_charge_limit < 100) {
+		g_charging_suspended = false;
+	}
 	g_charge_limit = percent;
+	if (g_power_timer) {
+		apply_charge_limit();
+	}
 }
+
+void power_set_full_charge_cutoff(bool enabled) {
+	g_full_charge_cutoff = enabled;
+	if (g_power_timer) {
+		apply_charge_limit();
+	}
+}
+
+bool power_get_full_charge_cutoff(void) { return g_full_charge_cutoff; }
 
 static void charger_run(bool run) {
 	if (g_charge_node) {
@@ -738,7 +756,16 @@ static void apply_charge_limit(void) {
 		// Thermal Tier 2 (>= 60 C, clears <= 50 C): pause charging to cool down.
 		allow = false;
 	} else if (g_charge_limit >= 100) {
-		allow = true;
+		if (!g_full_charge_cutoff) {
+			allow = true;
+		} else {
+			const char *level = read_battery_percent();
+			if (!level || level[0] < '0' || level[0] > '9') {
+				return; // no reading to judge by; leave the charger as it is
+			}
+			int percent = atoi(level);
+			allow = g_charging_suspended ? (percent <= 95) : (percent < 100);
+		}
 	} else {
 		const char *level = read_battery_percent();
 		if (!level || level[0] < '0' || level[0] > '9') {
@@ -764,7 +791,14 @@ static void apply_charge_limit(void) {
 	}
 	g_charging_suspended = !allow;
 	printf("power: charging %s%s\n", allow ? "on" : "held off",
-		   allow ? "" : (g_charging_blocked ? " (forbidden)" : (g_thermal_charge_paused ? " (thermal protection)" : " at the limit")));
+		   allow ? ""
+				 : (g_charging_blocked
+						? " (forbidden)"
+						: (g_thermal_charge_paused
+							   ? " (thermal protection)"
+							   : (g_charge_limit >= 100 && g_full_charge_cutoff
+									  ? " (full charge cutoff)"
+									  : " at the limit"))));
 }
 
 // Forbids or allows charging outright, on top of whatever the percentage limit
@@ -2760,6 +2794,7 @@ void power_init(const power_config_t *cfg, lv_display_t *disp) {
 	// matching the stock binary's standby.
 	// [power] standby_mem = 0 disables it; standby_mem_seconds sets the wait.
 	g_mem_enabled = g_cfg.power_state_path && config_get_int("power", "standby_mem", 1) != 0;
+	g_full_charge_cutoff = config_get_bool("power", "full_charge_cutoff", false);
 	long mem_secs = config_get_int("power", "standby_mem_seconds", 60);
 	g_mem_instant_wakes_max = (int)config_get_int("power", "standby_mem_max_instant", 2);
 	if (g_mem_instant_wakes_max < 1) {

@@ -75,6 +75,11 @@ static bool ensure_cache_dir(void);
 
 static pthread_mutex_t session_lock = PTHREAD_MUTEX_INITIALIZER;
 static char session_cookie[YTMUSIC_COOKIE_MAX];
+static char oauth_client_id[YTMUSIC_OAUTH_CLIENT_MAX];
+static char oauth_client_secret[YTMUSIC_OAUTH_CLIENT_MAX];
+static char oauth_access_token[1024];
+static char oauth_refresh_token[512];
+static long oauth_expires_at;
 static pthread_mutex_t api_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t request_lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -143,7 +148,25 @@ static bool save_session(void) {
 		remove(tmp);
 		return false;
 	}
-	bool wrote = fprintf(f, "cookie=%s\n", session_cookie) > 0;
+	bool wrote = true;
+	if (session_cookie[0]) {
+		wrote = wrote && fprintf(f, "cookie=%s\n", session_cookie) > 0;
+	}
+	if (oauth_client_id[0]) {
+		wrote = wrote && fprintf(f, "oauth_client_id=%s\n", oauth_client_id) > 0;
+	}
+	if (oauth_client_secret[0]) {
+		wrote = wrote && fprintf(f, "oauth_client_secret=%s\n", oauth_client_secret) > 0;
+	}
+	if (oauth_access_token[0]) {
+		wrote = wrote && fprintf(f, "oauth_access_token=%s\n", oauth_access_token) > 0;
+	}
+	if (oauth_refresh_token[0]) {
+		wrote = wrote && fprintf(f, "oauth_refresh_token=%s\n", oauth_refresh_token) > 0;
+	}
+	if (oauth_expires_at > 0) {
+		wrote = wrote && fprintf(f, "oauth_expires_at=%ld\n", oauth_expires_at) > 0;
+	}
 	bool closed = fclose(f) == 0;
 	bool ok = wrote && closed;
 	if (!ok || rename(tmp, path) != 0) {
@@ -179,11 +202,18 @@ static void load_session(void) {
 	while (fgets(line, YTMUSIC_COOKIE_MAX, f)) {
 		char *nl = strpbrk(line, "\r\n");
 		if (nl) *nl = '\0';
-		// Only the cookie is read. Files written by builds that also kept a
-		// Google token have those lines still in them; they are ignored, which
-		// is what "the token was never worth keeping" means for an old card.
 		if (strncmp(line, "cookie=", 7) == 0 && has_session_cookie(line + 7)) {
 			snprintf(session_cookie, sizeof(session_cookie), "%s", line + 7);
+		} else if (strncmp(line, "oauth_client_id=", 16) == 0 && line[16]) {
+			snprintf(oauth_client_id, sizeof(oauth_client_id), "%s", line + 16);
+		} else if (strncmp(line, "oauth_client_secret=", 20) == 0 && line[20]) {
+			snprintf(oauth_client_secret, sizeof(oauth_client_secret), "%s", line + 20);
+		} else if (strncmp(line, "oauth_access_token=", 19) == 0 && line[19]) {
+			snprintf(oauth_access_token, sizeof(oauth_access_token), "%s", line + 19);
+		} else if (strncmp(line, "oauth_refresh_token=", 20) == 0 && line[20]) {
+			snprintf(oauth_refresh_token, sizeof(oauth_refresh_token), "%s", line + 20);
+		} else if (strncmp(line, "oauth_expires_at=", 17) == 0) {
+			oauth_expires_at = atol(line + 17);
 		}
 	}
 	memset(line, 0, YTMUSIC_COOKIE_MAX);
@@ -339,9 +369,22 @@ bool ytmusic_set_session_cookie(const char *cookie, char *error, size_t error_si
 	char old_cookie[sizeof(session_cookie)];
 	snprintf(old_cookie, sizeof(old_cookie), "%s", session_cookie);
 	snprintf(session_cookie, sizeof(session_cookie), "%s", clean);
+	char old_acc[sizeof(oauth_access_token)];
+	char old_ref[sizeof(oauth_refresh_token)];
+	long old_exp = oauth_expires_at;
+	snprintf(old_acc, sizeof(old_acc), "%s", oauth_access_token);
+	snprintf(old_ref, sizeof(old_ref), "%s", oauth_refresh_token);
+	memset(oauth_access_token, 0, sizeof(oauth_access_token));
+	memset(oauth_refresh_token, 0, sizeof(oauth_refresh_token));
+	oauth_expires_at = 0;
 	if (!save_session()) {
 		snprintf(session_cookie, sizeof(session_cookie), "%s", old_cookie);
+		snprintf(oauth_access_token, sizeof(oauth_access_token), "%s", old_acc);
+		snprintf(oauth_refresh_token, sizeof(oauth_refresh_token), "%s", old_ref);
+		oauth_expires_at = old_exp;
 		memset(old_cookie, 0, sizeof(old_cookie));
+		memset(old_acc, 0, sizeof(old_acc));
+		memset(old_ref, 0, sizeof(old_ref));
 		pthread_mutex_unlock(&session_lock);
 		memset(clean, 0, YTMUSIC_COOKIE_MAX);
 		free(clean);
@@ -349,6 +392,8 @@ bool ytmusic_set_session_cookie(const char *cookie, char *error, size_t error_si
 		return false;
 	}
 	memset(old_cookie, 0, sizeof(old_cookie));
+	memset(old_acc, 0, sizeof(old_acc));
+	memset(old_ref, 0, sizeof(old_ref));
 	pthread_mutex_unlock(&session_lock);
 	memset(clean, 0, YTMUSIC_COOKIE_MAX);
 	free(clean);
@@ -429,6 +474,62 @@ static bool cookies_from_netscape(const char *file, char *out, size_t size) {
 	return ok;
 }
 
+static bool extract_cookie_from_curl_or_fetch(const char *src, char *out, size_t out_sz) {
+	if (!src || !out || out_sz < 8) return false;
+	out[0] = '\0';
+	if (strcasestr(src, "fetch(") && strcasestr(src, "\"cookie\"")) {
+		const char *p = strcasestr(src, "\"cookie\"");
+		p += 8;
+		while (*p == ' ' || *p == '\t' || *p == ':') p++;
+		if (*p == '"') {
+			p++;
+			size_t used = 0;
+			while (*p && *p != '"' && used + 1 < out_sz) {
+				if (*p == '\\' && p[1]) p++;
+				out[used++] = *p++;
+			}
+			out[used] = '\0';
+			if (has_session_cookie(out)) return true;
+		}
+	}
+	if (strcasestr(src, "curl ") || strcasestr(src, "curl\t") || strcasestr(src, "-H ") || strcasestr(src, "-b ")) {
+		static const char *const prefixes[] = {
+			"-H ^\"cookie:", "-H ^\"Cookie:", "-b ^\"", "--cookie ^\"",
+			"-H 'cookie:", "-H \"cookie:", "-H 'Cookie:", "-H \"Cookie:",
+			"-b '", "-b \"", "--cookie '", "--cookie \"",
+		};
+		for (size_t i = 0; i < sizeof(prefixes) / sizeof(prefixes[0]); i++) {
+			const char *p = strcasestr(src, prefixes[i]);
+			if (!p) continue;
+			bool is_cmd = (strstr(prefixes[i], "^\"") != NULL);
+			char q = is_cmd ? '"' : prefixes[i][strlen(prefixes[i]) - 1];
+			if (!is_cmd && q == ':') {
+				q = prefixes[i][3];
+			}
+			p += strlen(prefixes[i]);
+			while (*p == ' ' || *p == '\t') p++;
+			size_t used = 0;
+			while (*p && used + 1 < out_sz) {
+				if (is_cmd) {
+					if (p[0] == '^' && p[1] == '"') {
+						break;
+					}
+					if (p[0] == '^' && p[1] && strchr("^\"%&;=!", p[1])) {
+						p++;
+					}
+				} else {
+					if (*p == q) break;
+					if (*p == '\\' && (p[1] == q || p[1] == '\\')) p++;
+				}
+				out[used++] = *p++;
+			}
+			out[used] = '\0';
+			if (has_session_cookie(out)) return true;
+		}
+	}
+	return false;
+}
+
 bool ytmusic_import_session_text(const char *text, size_t len, char *error, size_t error_size) {
 	if (error && error_size) error[0] = '\0';
 	if (!text || len == 0 || len > YTMUSIC_SESSION_FILE_MAX) {
@@ -444,7 +545,11 @@ bool ytmusic_import_session_text(const char *text, size_t len, char *error, size
 	file[len] = '\0';
 
 	bool ok = false;
-	if (strchr(file, '\t') && (strstr(file, "youtube.com") || strstr(file, "google.com"))) {
+	char *trim = file;
+	while (*trim == ' ' || *trim == '\t' || *trim == '\r' || *trim == '\n') trim++;
+	if (trim[0] == '{' && (strstr(trim, "\"refresh_token\"") || strstr(trim, "\"access_token\""))) {
+		ok = ytmusic_oauth_import_json(trim, strlen(trim), error, error_size);
+	} else if (strchr(file, '\t') && (strstr(file, "youtube.com") || strstr(file, "google.com"))) {
 		char *header = calloc(YTMUSIC_COOKIE_MAX, 1);
 		if (header) {
 			if (cookies_from_netscape(file, header, YTMUSIC_COOKIE_MAX)) {
@@ -453,9 +558,17 @@ bool ytmusic_import_session_text(const char *text, size_t len, char *error, size
 			memset(header, 0, YTMUSIC_COOKIE_MAX);
 			free(header);
 		}
+	} else if (strcasestr(file, "curl ") || strcasestr(file, "fetch(") || strcasestr(file, "\"cookie\"")) {
+		char *header = calloc(YTMUSIC_COOKIE_MAX, 1);
+		if (header) {
+			if (extract_cookie_from_curl_or_fetch(file, header, YTMUSIC_COOKIE_MAX)) {
+				ok = ytmusic_set_session_cookie(header, error, error_size);
+			}
+			memset(header, 0, YTMUSIC_COOKIE_MAX);
+			free(header);
+		}
 	} else {
-		char *value = file;
-		while (*value == ' ' || *value == '\t' || *value == '\r' || *value == '\n') value++;
+		char *value = trim;
 		char *line_end = strpbrk(value, "\r\n");
 		if (line_end) *line_end = '\0';
 		size_t vlen = strlen(value);
@@ -535,11 +648,401 @@ void ytmusic_session_cookie(char *out, size_t size) {
 bool ytmusic_logout(void) {
 	pthread_mutex_lock(&session_lock);
 	memset(session_cookie, 0, sizeof(session_cookie));
-	char path[600];
-	session_path(path, sizeof(path));
-	bool ok = !path[0] || remove(path) == 0 || errno == ENOENT;
+	memset(oauth_access_token, 0, sizeof(oauth_access_token));
+	memset(oauth_refresh_token, 0, sizeof(oauth_refresh_token));
+	oauth_expires_at = 0;
+	bool ok;
+	if (oauth_client_id[0]) {
+		ok = save_session();
+	} else {
+		char path[600];
+		session_path(path, sizeof(path));
+		ok = !path[0] || remove(path) == 0 || errno == ENOENT;
+	}
 	pthread_mutex_unlock(&session_lock);
 	return ok;
+}
+
+static size_t oauth_url_encode(const char *src, char *out, size_t out_sz) {
+	static const char HEX[] = "0123456789ABCDEF";
+	size_t used = 0;
+	if (!src || !out || out_sz == 0) return 0;
+	for (const unsigned char *p = (const unsigned char *)src; *p && used + 1 < out_sz; p++) {
+		unsigned char c = *p;
+		if (isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') {
+			out[used++] = (char)c;
+		} else {
+			if (used + 4 > out_sz) break;
+			out[used++] = '%';
+			out[used++] = HEX[(c >> 4) & 0x0f];
+			out[used++] = HEX[c & 0x0f];
+		}
+	}
+	out[used] = '\0';
+	return used;
+}
+
+static bool oauth_post_form(const char *url, const char *form, char **body_out, int *status_out) {
+	if (body_out) *body_out = NULL;
+	if (status_out) *status_out = 0;
+#ifdef __EMSCRIPTEN__
+	(void)url;
+	(void)form;
+	return false;
+#else
+	http_req_t req = {
+		.method = "POST",
+		.user_agent = YTMUSIC_CHROME_UA,
+		.body = form,
+		.content_type = "application/x-www-form-urlencoded",
+		.want_error_body = true,
+		.no_https_downgrade = true,
+	};
+	return http_request(url, &req, body_out, NULL, 64 * 1024, 15, status_out);
+#endif
+}
+
+bool ytmusic_oauth_configured(void) {
+	pthread_mutex_lock(&session_lock);
+	bool ok = oauth_client_id[0] != '\0' && oauth_client_secret[0] != '\0';
+	pthread_mutex_unlock(&session_lock);
+	return ok;
+}
+
+bool ytmusic_oauth_attached(void) {
+	pthread_mutex_lock(&session_lock);
+	bool ok = oauth_access_token[0] != '\0' || oauth_refresh_token[0] != '\0';
+	pthread_mutex_unlock(&session_lock);
+	return ok;
+}
+
+bool ytmusic_auth_is_oauth(void) {
+	pthread_mutex_lock(&session_lock);
+	bool has_cookie = session_cookie[0] != '\0';
+	bool has_oauth = oauth_access_token[0] != '\0' || oauth_refresh_token[0] != '\0';
+	pthread_mutex_unlock(&session_lock);
+	return !has_cookie && has_oauth;
+}
+
+void ytmusic_oauth_get_client_id(char *out, size_t size) {
+	if (!out || !size) return;
+	pthread_mutex_lock(&session_lock);
+	snprintf(out, size, "%s", oauth_client_id);
+	pthread_mutex_unlock(&session_lock);
+}
+
+bool ytmusic_oauth_set_client(const char *client_id, const char *client_secret) {
+	if (!client_id || !client_secret) return false;
+	while (*client_id == ' ' || *client_id == '\t' || *client_id == '\r' || *client_id == '\n') client_id++;
+	while (*client_secret == ' ' || *client_secret == '\t' || *client_secret == '\r' || *client_secret == '\n') client_secret++;
+	if (!client_id[0] || !client_secret[0]) return false;
+	pthread_mutex_lock(&session_lock);
+	snprintf(oauth_client_id, sizeof(oauth_client_id), "%s", client_id);
+	snprintf(oauth_client_secret, sizeof(oauth_client_secret), "%s", client_secret);
+	for (size_t n = strlen(oauth_client_id); n > 0 && isspace((unsigned char)oauth_client_id[n - 1]); n--) {
+		oauth_client_id[n - 1] = '\0';
+	}
+	for (size_t n = strlen(oauth_client_secret); n > 0 && isspace((unsigned char)oauth_client_secret[n - 1]); n--) {
+		oauth_client_secret[n - 1] = '\0';
+	}
+	bool ok = save_session();
+	pthread_mutex_unlock(&session_lock);
+	return ok;
+}
+
+bool ytmusic_oauth_import_client_file(const char *card_root) {
+	if (!card_root || !card_root[0]) return false;
+	char path[600];
+	if (snprintf(path, sizeof(path), "%s/ytmusic_oauth.ini", card_root) >= (int)sizeof(path)) return false;
+	struct stat st;
+	if (lstat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 || st.st_size > 4096) return false;
+	FILE *f = fopen(path, "r");
+	if (!f) return false;
+	char buf[4097];
+	size_t got = fread(buf, 1, sizeof(buf) - 1, f);
+	buf[got] = '\0';
+	fclose(f);
+	char cid[YTMUSIC_OAUTH_CLIENT_MAX] = "";
+	char csec[YTMUSIC_OAUTH_CLIENT_MAX] = "";
+	if (buf[0] == '{') {
+		json_doc_t doc;
+		if (json_parse_limited(buf, &doc, 256)) {
+			int root = json_root(&doc);
+			if (root >= 0) {
+				json_obj_str(&doc, root, "client_id", cid, sizeof(cid));
+				json_obj_str(&doc, root, "client_secret", csec, sizeof(csec));
+			}
+			json_free(&doc);
+		}
+	} else {
+		char *p = buf;
+		while (*p) {
+			char *nl = strpbrk(p, "\r\n");
+			if (nl) *nl = '\0';
+			if (strncmp(p, "client_id=", 10) == 0) snprintf(cid, sizeof(cid), "%s", p + 10);
+			else if (strncmp(p, "client_secret=", 14) == 0) snprintf(csec, sizeof(csec), "%s", p + 14);
+			if (!nl) break;
+			p = nl + 1;
+		}
+	}
+	bool ok = ytmusic_oauth_set_client(cid, csec);
+	memset(buf, 0, sizeof(buf));
+	memset(csec, 0, sizeof(csec));
+	if (ok) remove(path);
+	return ok;
+}
+
+bool ytmusic_oauth_import_json(const char *json, size_t len, char *error, size_t error_size) {
+	if (error && error_size) error[0] = '\0';
+	if (!json || len == 0 || len > 16384) {
+		set_error(error, error_size, "ytmusic_session_file_invalid");
+		return false;
+	}
+	json_doc_t doc;
+	if (!json_parse_limited(json, &doc, 512)) {
+		set_error(error, error_size, "ytmusic_session_file_invalid");
+		return false;
+	}
+	int root = json_root(&doc);
+	char acc[1024] = "";
+	char ref[512] = "";
+	char cid[YTMUSIC_OAUTH_CLIENT_MAX] = "";
+	char csec[YTMUSIC_OAUTH_CLIENT_MAX] = "";
+	long exp_at = 0;
+	if (root >= 0) {
+		json_obj_str(&doc, root, "access_token", acc, sizeof(acc));
+		json_obj_str(&doc, root, "refresh_token", ref, sizeof(ref));
+		json_obj_str(&doc, root, "client_id", cid, sizeof(cid));
+		json_obj_str(&doc, root, "client_secret", csec, sizeof(csec));
+		exp_at = json_obj_long(&doc, root, "expires_at", 0);
+		if (exp_at <= 0) {
+			long exp_in = json_obj_long(&doc, root, "expires_in", 0);
+			if (exp_in > 0) exp_at = (long)time(NULL) + exp_in;
+		}
+	}
+	json_free(&doc);
+	if (!acc[0] && !ref[0]) {
+		set_error(error, error_size, "ytmusic_session_file_invalid");
+		return false;
+	}
+	pthread_mutex_lock(&session_lock);
+	memset(session_cookie, 0, sizeof(session_cookie));
+	if (acc[0]) snprintf(oauth_access_token, sizeof(oauth_access_token), "%s", acc);
+	if (ref[0]) snprintf(oauth_refresh_token, sizeof(oauth_refresh_token), "%s", ref);
+	if (cid[0]) snprintf(oauth_client_id, sizeof(oauth_client_id), "%s", cid);
+	if (csec[0]) snprintf(oauth_client_secret, sizeof(oauth_client_secret), "%s", csec);
+	oauth_expires_at = exp_at;
+	bool ok = save_session();
+	pthread_mutex_unlock(&session_lock);
+	memset(acc, 0, sizeof(acc));
+	memset(ref, 0, sizeof(ref));
+	memset(csec, 0, sizeof(csec));
+	if (!ok) set_error(error, error_size, "ytmusic_session_save_failed");
+	return ok;
+}
+
+bool ytmusic_oauth_start(ytmusic_oauth_login_t *out, char *error, size_t error_size) {
+	if (error && error_size) error[0] = '\0';
+	if (!out) return false;
+	memset(out, 0, sizeof(*out));
+	char cid[YTMUSIC_OAUTH_CLIENT_MAX] = "";
+	pthread_mutex_lock(&session_lock);
+	snprintf(cid, sizeof(cid), "%s", oauth_client_id);
+	bool has_secret = oauth_client_secret[0] != '\0';
+	pthread_mutex_unlock(&session_lock);
+	if (!cid[0] || !has_secret) {
+		set_error(error, error_size, "ytmusic_oauth_no_client");
+		return false;
+	}
+	char enc_id[384];
+	oauth_url_encode(cid, enc_id, sizeof(enc_id));
+	char form[512];
+	snprintf(form, sizeof(form),
+			 "client_id=%s&scope=https%%3A%%2F%%2Fwww.googleapis.com%%2Fauth%%2Fyoutube", enc_id);
+	char *body = NULL;
+	int status = 0;
+	bool got = oauth_post_form("https://oauth2.googleapis.com/device/code", form, &body, &status);
+	if (!got || !body || status < 200 || status >= 300) {
+		wipe_free(body);
+		set_error(error, error_size, got ? "ytmusic_request_refused" : "ytmusic_no_reply");
+		return false;
+	}
+	json_doc_t doc;
+	if (!json_parse_limited(body, &doc, 256)) {
+		wipe_free(body);
+		set_error(error, error_size, "ytmusic_request_refused");
+		return false;
+	}
+	int root = json_root(&doc);
+	if (root >= 0) {
+		json_obj_str(&doc, root, "device_code", out->device_code, sizeof(out->device_code));
+		json_obj_str(&doc, root, "user_code", out->user_code, sizeof(out->user_code));
+		if (!json_obj_str(&doc, root, "verification_url", out->verification_url, sizeof(out->verification_url))) {
+			json_obj_str(&doc, root, "verification_uri", out->verification_url, sizeof(out->verification_url));
+		}
+		out->expires_in = (int)json_obj_long(&doc, root, "expires_in", 1800);
+		out->interval = (int)json_obj_long(&doc, root, "interval", 5);
+	}
+	json_free(&doc);
+	wipe_free(body);
+	if (!out->verification_url[0]) {
+		snprintf(out->verification_url, sizeof(out->verification_url), "https://www.google.com/device");
+	}
+	if (out->interval < 3) out->interval = 5;
+	if (!out->device_code[0] || !out->user_code[0]) {
+		set_error(error, error_size, "ytmusic_request_refused");
+		return false;
+	}
+	return true;
+}
+
+ytmusic_oauth_poll_t ytmusic_oauth_poll(const ytmusic_oauth_login_t *login, char *error, size_t error_size) {
+	if (error && error_size) error[0] = '\0';
+	if (!login || !login->device_code[0]) return YTMUSIC_OAUTH_ERROR;
+	char cid[YTMUSIC_OAUTH_CLIENT_MAX] = "";
+	char csec[YTMUSIC_OAUTH_CLIENT_MAX] = "";
+	pthread_mutex_lock(&session_lock);
+	snprintf(cid, sizeof(cid), "%s", oauth_client_id);
+	snprintf(csec, sizeof(csec), "%s", oauth_client_secret);
+	pthread_mutex_unlock(&session_lock);
+	if (!cid[0] || !csec[0]) {
+		set_error(error, error_size, "ytmusic_oauth_no_client");
+		return YTMUSIC_OAUTH_ERROR;
+	}
+	char enc_id[384], enc_sec[384], enc_dc[640];
+	oauth_url_encode(cid, enc_id, sizeof(enc_id));
+	oauth_url_encode(csec, enc_sec, sizeof(enc_sec));
+	oauth_url_encode(login->device_code, enc_dc, sizeof(enc_dc));
+	memset(csec, 0, sizeof(csec));
+	char form[1600];
+	snprintf(form, sizeof(form),
+			 "client_id=%s&client_secret=%s&device_code=%s"
+			 "&grant_type=urn%%3Aietf%%3Aparams%%3Aoauth%%3Agrant-type%%3Adevice_code",
+			 enc_id, enc_sec, enc_dc);
+	memset(enc_sec, 0, sizeof(enc_sec));
+	char *body = NULL;
+	int status = 0;
+	bool got = oauth_post_form("https://oauth2.googleapis.com/token", form, &body, &status);
+	memset(form, 0, sizeof(form));
+	if (!got || !body) {
+		wipe_free(body);
+		return YTMUSIC_OAUTH_PENDING;
+	}
+	json_doc_t doc;
+	if (!json_parse_limited(body, &doc, 256)) {
+		wipe_free(body);
+		return YTMUSIC_OAUTH_ERROR;
+	}
+	int root = json_root(&doc);
+	if (status >= 200 && status < 300 && root >= 0) {
+		char acc[1024] = "";
+		char ref[512] = "";
+		json_obj_str(&doc, root, "access_token", acc, sizeof(acc));
+		json_obj_str(&doc, root, "refresh_token", ref, sizeof(ref));
+		long exp_in = json_obj_long(&doc, root, "expires_in", 3600);
+		json_free(&doc);
+		wipe_free(body);
+		if (!acc[0]) return YTMUSIC_OAUTH_ERROR;
+		pthread_mutex_lock(&session_lock);
+		memset(session_cookie, 0, sizeof(session_cookie));
+		snprintf(oauth_access_token, sizeof(oauth_access_token), "%s", acc);
+		if (ref[0]) snprintf(oauth_refresh_token, sizeof(oauth_refresh_token), "%s", ref);
+		oauth_expires_at = (long)time(NULL) + (exp_in > 60 ? exp_in : 3600);
+		bool saved = save_session();
+		pthread_mutex_unlock(&session_lock);
+		memset(acc, 0, sizeof(acc));
+		memset(ref, 0, sizeof(ref));
+		if (!saved) {
+			set_error(error, error_size, "ytmusic_session_save_failed");
+			return YTMUSIC_OAUTH_ERROR;
+		}
+		return YTMUSIC_OAUTH_OK;
+	}
+	char err_code[96] = "";
+	if (root >= 0) json_obj_str(&doc, root, "error", err_code, sizeof(err_code));
+	json_free(&doc);
+	wipe_free(body);
+	if (strcmp(err_code, "authorization_pending") == 0) return YTMUSIC_OAUTH_PENDING;
+	if (strcmp(err_code, "slow_down") == 0) return YTMUSIC_OAUTH_SLOW_DOWN;
+	if (strcmp(err_code, "expired_token") == 0) {
+		set_error(error, error_size, "ytmusic_oauth_expired");
+		return YTMUSIC_OAUTH_EXPIRED;
+	}
+	if (strcmp(err_code, "access_denied") == 0) {
+		set_error(error, error_size, "ytmusic_oauth_denied");
+		return YTMUSIC_OAUTH_DENIED;
+	}
+	set_error(error, error_size, err_code[0] ? err_code : "ytmusic_request_refused");
+	return YTMUSIC_OAUTH_ERROR;
+}
+
+static bool oauth_refresh_if_needed(bool force, char *out_token, size_t out_sz) {
+	if (!out_token || out_sz < 2) return false;
+	out_token[0] = '\0';
+	char cid[YTMUSIC_OAUTH_CLIENT_MAX] = "";
+	char csec[YTMUSIC_OAUTH_CLIENT_MAX] = "";
+	char ref[512] = "";
+	long exp_at = 0;
+	pthread_mutex_lock(&session_lock);
+	snprintf(out_token, out_sz, "%s", oauth_access_token);
+	snprintf(cid, sizeof(cid), "%s", oauth_client_id);
+	snprintf(csec, sizeof(csec), "%s", oauth_client_secret);
+	snprintf(ref, sizeof(ref), "%s", oauth_refresh_token);
+	exp_at = oauth_expires_at;
+	pthread_mutex_unlock(&session_lock);
+	long now = (long)time(NULL);
+	bool need = force || !out_token[0] || (exp_at > 0 && now >= exp_at - 120);
+	if (!need) return out_token[0] != '\0';
+	if (!ref[0] || !cid[0] || !csec[0]) {
+		memset(csec, 0, sizeof(csec));
+		memset(ref, 0, sizeof(ref));
+		return out_token[0] != '\0';
+	}
+	char enc_id[384], enc_sec[384], enc_ref[1024];
+	oauth_url_encode(cid, enc_id, sizeof(enc_id));
+	oauth_url_encode(csec, enc_sec, sizeof(enc_sec));
+	oauth_url_encode(ref, enc_ref, sizeof(enc_ref));
+	memset(csec, 0, sizeof(csec));
+	memset(ref, 0, sizeof(ref));
+	char form[2048];
+	snprintf(form, sizeof(form),
+			 "client_id=%s&client_secret=%s&refresh_token=%s&grant_type=refresh_token",
+			 enc_id, enc_sec, enc_ref);
+	memset(enc_sec, 0, sizeof(enc_sec));
+	memset(enc_ref, 0, sizeof(enc_ref));
+	char *body = NULL;
+	int status = 0;
+	bool got = oauth_post_form("https://oauth2.googleapis.com/token", form, &body, &status);
+	memset(form, 0, sizeof(form));
+	if (!got || !body || status < 200 || status >= 300) {
+		wipe_free(body);
+		return out_token[0] != '\0';
+	}
+	json_doc_t doc;
+	if (!json_parse_limited(body, &doc, 256)) {
+		wipe_free(body);
+		return out_token[0] != '\0';
+	}
+	int root = json_root(&doc);
+	char acc[1024] = "";
+	long exp_in = 3600;
+	if (root >= 0) {
+		json_obj_str(&doc, root, "access_token", acc, sizeof(acc));
+		exp_in = json_obj_long(&doc, root, "expires_in", 3600);
+	}
+	json_free(&doc);
+	wipe_free(body);
+	if (acc[0]) {
+		pthread_mutex_lock(&session_lock);
+		snprintf(oauth_access_token, sizeof(oauth_access_token), "%s", acc);
+		oauth_expires_at = (long)time(NULL) + (exp_in > 60 ? exp_in : 3600);
+		save_session();
+		pthread_mutex_unlock(&session_lock);
+		snprintf(out_token, out_sz, "%s", acc);
+		memset(acc, 0, sizeof(acc));
+		return true;
+	}
+	return out_token[0] != '\0';
 }
 
 // Fetches the current InnerTube key from music.youtube.com. Google embeds it
@@ -683,7 +1186,7 @@ static bool session_cookie_attached(void) {
 	ytmusic_session_cookie(cookie, sizeof(cookie));
 	bool has = cookie[0] != '\0';
 	memset(cookie, 0, sizeof(cookie));
-	return has;
+	return has || ytmusic_oauth_attached();
 }
 
 bool ytmusic_session_cookie_attached(void) { return session_cookie_attached(); }
@@ -735,6 +1238,19 @@ static bool auth_headers(char *out, size_t size, bool required, bool allow_accou
 	}
 	ytmusic_session_cookie(cookie, sizeof(cookie));
 	if (!cookie[0]) {
+		if (ytmusic_oauth_attached()) {
+			char token[1024] = "";
+			if (oauth_refresh_if_needed(false, token, sizeof(token)) && token[0]) {
+				long stamp = (long)time(NULL);
+				int n = snprintf(out, size,
+					"Authorization: Bearer %s\r\nX-Goog-Request-Time: %ld\r\nX-Origin: %s\r\n",
+					token, stamp, YTMUSIC_SITE);
+				memset(token, 0, sizeof(token));
+				memset(cookie, 0, sizeof(cookie));
+				return n > 0 && (size_t)n < size;
+			}
+			memset(token, 0, sizeof(token));
+		}
 		if (required) set_error(error, error_size, "ytmusic_library_needs_session");
 		memset(cookie, 0, sizeof(cookie));
 		return !required;
@@ -988,8 +1504,8 @@ static bool youtubei_post_ex(const char *endpoint, const char *body, bool login_
 	snprintf(version, sizeof(version), "%s", client_version);
 	pthread_mutex_unlock(&api_lock);
 	char url[512], headers[YTMUSIC_COOKIE_MAX + 1024];
-	snprintf(url, sizeof(url), "%s/youtubei/v1/%s?key=%s&prettyPrint=false", YTMUSIC_SITE, endpoint, key);
 	snprintf(headers, sizeof(headers), "Content-Type: application/json\r\nOrigin: %s\r\nReferer: %s/\r\nX-YouTube-Client-Name: 67\r\nX-YouTube-Client-Version: %s\r\n", YTMUSIC_SITE, YTMUSIC_SITE, version);
+	size_t base_len = strlen(headers);
 	char request_body[4096];
 	const char *stale = "1.20250101.00.00";
 	const char *at = strstr(body, stale);
@@ -1019,6 +1535,7 @@ static bool youtubei_post_ex(const char *endpoint, const char *body, bool login_
 	int status_code = 0;
 	bool ok = false;
 	bool retried_truncated = false;
+	bool retried_oauth = false;
 	bool anonymous = false;
 	// At most three passes: with the session, without it, and one more for a
 	// body that arrived truncated. A page that does not need an account is
@@ -1026,8 +1543,15 @@ static bool youtubei_post_ex(const char *endpoint, const char *body, bool login_
 	// what made search come back empty, and Top Songs report a refusal, for
 	// anyone who had imported one.
 	for (int attempt = 0; attempt < 3; attempt++) {
-		size_t used = strlen(headers);
+		headers[base_len] = '\0';
+		size_t used = base_len;
 		bool want_account = !anonymous && !force_anonymous;
+		bool use_oauth_url = want_account && ytmusic_auth_is_oauth();
+		if (use_oauth_url) {
+			snprintf(url, sizeof(url), "%s/youtubei/v1/%s?alt=json", YTMUSIC_SITE, endpoint);
+		} else {
+			snprintf(url, sizeof(url), "%s/youtubei/v1/%s?key=%s&prettyPrint=false", YTMUSIC_SITE, endpoint, key);
+		}
 		if (!auth_headers(headers + used, sizeof(headers) - used, login_required && want_account,
 						  want_account, error, error_size)) {
 			memset(headers, 0, sizeof(headers));
@@ -1085,6 +1609,18 @@ static bool youtubei_post_ex(const char *endpoint, const char *body, bool login_
 		if (response && *response) {
 			wipe_free(*response);
 			*response = NULL;
+		}
+
+		// If OAuth token was rejected with 401, force one refresh and retry.
+		if (!anonymous && !force_anonymous && !retried_oauth && status_code == 401 && ytmusic_auth_is_oauth()) {
+			char refreshed[1024] = "";
+			retried_oauth = true;
+			if (oauth_refresh_if_needed(true, refreshed, sizeof(refreshed)) && refreshed[0]) {
+				memset(refreshed, 0, sizeof(refreshed));
+				memset(headers + used, 0, sizeof(headers) - used);
+				continue;
+			}
+			memset(refreshed, 0, sizeof(refreshed));
 		}
 
 		// Google refused the session (an expired or logged-out cookie). Try the
@@ -3079,13 +3615,16 @@ bool ytmusic_verify_session(ytmusic_session_info_t *info) {
 	info->clock_ok = info->device_time >= 1700000000L;
 	char cookie[YTMUSIC_COOKIE_MAX];
 	ytmusic_session_cookie(cookie, sizeof(cookie));
-	info->cookie_attached = cookie[0] != '\0';
-	if (info->cookie_attached) {
+	bool has_oauth = ytmusic_oauth_attached();
+	info->cookie_attached = cookie[0] != '\0' || has_oauth;
+	if (cookie[0] != '\0') {
 		char tmp[512] = "";
 		info->has_sapisid = extract_cookie_val(cookie, "SAPISID", tmp, sizeof(tmp)) ||
 							extract_cookie_val(cookie, "__Secure-3PAPISID", tmp, sizeof(tmp)) ||
 							extract_cookie_val(cookie, "__Secure-1PAPISID", tmp, sizeof(tmp));
 		memset(tmp, 0, sizeof(tmp));
+	} else if (has_oauth) {
+		info->has_sapisid = true;
 	}
 	memset(cookie, 0, sizeof(cookie));
 	if (!info->cookie_attached) {
@@ -3108,10 +3647,15 @@ bool ytmusic_verify_session(ytmusic_session_info_t *info) {
 		if (!info->error[0]) set_error(info->error, sizeof(info->error), "ytmusic_session_expired");
 		return false;
 	}
-	if (strstr(body, "activeAccountHeaderRenderer") != NULL) {
+	bool is_oauth = ytmusic_auth_is_oauth();
+	if (strstr(body, "activeAccountHeaderRenderer") != NULL ||
+		(is_oauth && strstr(body, "accountName") != NULL)) {
 		info->authenticated = true;
 		extract_account_header(body, info->account_name, sizeof(info->account_name),
 							   info->account_handle, sizeof(info->account_handle));
+		if (is_oauth && !info->account_name[0]) {
+			snprintf(info->account_name, sizeof(info->account_name), "Google OAuth");
+		}
 		free(body);
 		ytmusic_item_t probe[8];
 		char probe_err[192] = "";
@@ -3120,6 +3664,17 @@ bool ytmusic_verify_session(ytmusic_session_info_t *info) {
 		return true;
 	}
 	free(body);
+	if (is_oauth) {
+		ytmusic_item_t probe[8];
+		char probe_err[192] = "";
+		int liked = ytmusic_browse_items("VLLM", probe, 8, probe_err, sizeof(probe_err));
+		if (liked >= 0 && !probe_err[0]) {
+			info->authenticated = true;
+			info->liked_count = liked;
+			snprintf(info->account_name, sizeof(info->account_name), "Google OAuth");
+			return true;
+		}
+	}
 	info->authenticated = false;
 	set_error(info->error, sizeof(info->error),
 			  info->clock_ok ? "ytmusic_session_expired" : "ytmusic_clock_invalid");
@@ -3372,11 +3927,7 @@ static bool web_session_audio_url(const char *video_id, char *url, size_t url_si
 								  char *artist, size_t artist_size,
 								  uint64_t *expected_bytes,
 								  char *error, size_t error_size) {
-	char cookie[YTMUSIC_COOKIE_MAX];
-	ytmusic_session_cookie(cookie, sizeof(cookie));
-	bool have = cookie[0] != '\0';
-	memset(cookie, 0, sizeof(cookie));
-	if (!have) return false;
+	if (!session_cookie_attached()) return false;
 	char request[1024], gl[3], hl[3];
 	catalogue_bounds(gl, sizeof(gl), hl, sizeof(hl));
 	snprintf(request, sizeof(request),
@@ -3485,12 +4036,8 @@ static int play_sources(char out[][YTMUSIC_SOURCE_MAX], int limit) {
 	for (int i = 0; i < instances && count < limit; i++) {
 		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%.*s", YTMUSIC_SOURCE_MAX - 1, bases[i]);
 	}
-	// 3. Imported browser cookie session (WEB_REMIX).
-	char cookie[YTMUSIC_COOKIE_MAX];
-	ytmusic_session_cookie(cookie, sizeof(cookie));
-	bool have_session = cookie[0] != '\0';
-	memset(cookie, 0, sizeof(cookie));
-	if (have_session && count < limit) {
+	// 3. Imported browser cookie or Google OAuth session (WEB_REMIX).
+	if (session_cookie_attached() && count < limit) {
 		snprintf(out[count++], YTMUSIC_SOURCE_MAX, "%s", YTMUSIC_VIA_WEB);
 	}
 	// 4. Direct InnerTube (ANDROID_VR / IOS / TV embedded / ANDROID) as final fallback.
@@ -4863,6 +5410,12 @@ static bool yt_wifi_connected(void) {
 
 static void keepalive_rotate_once(void) {
 	if (!yt_wifi_connected() || !opmode_allows_wifi() || !ytmusic_session_cookie_attached()) {
+		return;
+	}
+	if (ytmusic_auth_is_oauth()) {
+		char tok[1024] = "";
+		(void)oauth_refresh_if_needed(false, tok, sizeof(tok));
+		memset(tok, 0, sizeof(tok));
 		return;
 	}
 	char *cookie = calloc(YTMUSIC_COOKIE_MAX, 1);

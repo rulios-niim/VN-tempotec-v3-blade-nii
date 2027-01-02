@@ -73,6 +73,7 @@ static lv_obj_t *hold_menu_switch;
 static lv_obj_t *standby_switch;
 static lv_obj_t *charge_note;
 static lv_obj_t *axp_limit_switch, *axp_current_switch; // the R1's two, instead of the slider
+static lv_obj_t *full_cutoff_switch;
 static lv_obj_t *sound_switch, *sound_rows[2], *sound_values[2], *sound_files[2], *sound_file_values[2], *sound_previews[2];
 static atomic_bool preview_busy;
 
@@ -235,6 +236,7 @@ void powersettings_apply(void) {
 	} else {
 		power_set_charge_limit(CHARGE_LIMIT_MIN + (charge_index() * CHARGE_LIMIT_STEP));
 	}
+	power_set_full_charge_cutoff(config_get_bool("power", "full_charge_cutoff", false));
 
 	power_set_auto_off(config_get_bool("power", "auto_off", false), (uint32_t)AUTO_OFF[auto_off_index()].minutes);
 
@@ -270,6 +272,9 @@ static void refresh_labels(void) {
 	if (axp_limit_switch) {
 		set_checked(axp_limit_switch, config_get_bool("power", "charge_limit_80", false));
 		set_checked(axp_current_switch, config_get_bool("power", "charge_500ma", false));
+	}
+	if (full_cutoff_switch) {
+		set_checked(full_cutoff_switch, config_get_bool("power", "full_charge_cutoff", false));
 	}
 	lv_label_set_text(auto_off_value, tr(AUTO_OFF[auto_off_index()].label));
 
@@ -340,6 +345,15 @@ static void axp_current_toggled_cb(lv_event_t *e) {
 	config_set_bool("power", "charge_500ma", lv_obj_has_state(axp_current_switch, LV_STATE_CHECKED));
 	config_save();
 	powersettings_apply();
+	refresh_labels();
+}
+
+static void full_cutoff_toggled_cb(lv_event_t *e) {
+	(void)e;
+	bool on = lv_obj_has_state(full_cutoff_switch, LV_STATE_CHECKED);
+	config_set_bool("power", "full_charge_cutoff", on);
+	config_save();
+	power_set_full_charge_cutoff(on);
 	refresh_labels();
 }
 
@@ -524,6 +538,15 @@ void powersettings_init(gui_config_t *cfg) {
 		settingsrow_slider(container, "power_charge_limit", CHARGE_LIMIT_COUNT, &charge_value, &charge_slider,
 						   charge_changed_cb);
 		lv_slider_set_value(charge_slider, charge_index(), LV_ANIM_OFF);
+	}
+	if (pmic || power_charge_limit_supported()) {
+		settingsrow_toggle(container, "power_full_charge_cutoff", &full_cutoff_switch, full_cutoff_toggled_cb);
+		lv_obj_t *cutoff_note = lv_label_create(container);
+		lv_label_set_long_mode(cutoff_note, LV_LABEL_LONG_WRAP);
+		lv_obj_set_width(cutoff_note, lv_pct(100));
+		lv_obj_add_style(cutoff_note, &theme_style_text_dim, 0);
+		lv_obj_set_style_text_font(cutoff_note, &font_ui_22, 0);
+		lv_label_set_text(cutoff_note, tr("power_full_charge_cutoff_note"));
 	}
 
 	settingsrow_toggle(container, "power_led_on", &led_on_switch, led_on_toggled_cb);

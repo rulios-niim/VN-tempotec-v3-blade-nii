@@ -13,6 +13,7 @@
 #include "src/gui/settings/batteryprofilepage.h"
 #include "src/gui/settings/brand_logo.h"
 #include "src/gui/settings/fwupdate.h"
+#include "src/gui/settings/ota_auto.h"
 #include "src/gui/settings/sdhealthpage.h"
 #include "src/gui/settings/settings.h"
 #include "src/gui/shell/scrolltext.h"
@@ -171,6 +172,23 @@ static void sd_refresh(void) {
 
 static int build_taps;
 static lv_obj_t *devoptions_switch;
+static lv_obj_t *auto_ota_switch;
+
+static void sync_auto_ota_switch(void) {
+	if (!auto_ota_switch) {
+		return;
+	}
+	if (ota_auto_enabled()) {
+		lv_obj_add_state(auto_ota_switch, LV_STATE_CHECKED);
+	} else {
+		lv_obj_remove_state(auto_ota_switch, LV_STATE_CHECKED);
+	}
+}
+
+static void auto_ota_toggled_cb(lv_event_t *e) {
+	ota_auto_set_enabled(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
+	sync_auto_ota_switch();
+}
 
 bool systempage_devoptions_unlocked(void) { return config_get_int("system", "devoptions_unlocked", 0) != 0; }
 
@@ -617,6 +635,7 @@ static void source_repo_clicked_cb(lv_event_t *e) {
 static void systempage_loaded_cb(lv_event_t *e) {
 	(void)e;
 	sync_devoptions_switch();
+	sync_auto_ota_switch();
 }
 
 void systempage_init(gui_config_t *cfg) {
@@ -639,6 +658,10 @@ void systempage_init(gui_config_t *cfg) {
 	// Dedicated full-screen page with centered OTA / SD buttons and scrollable release notes.
 	row = settingsrow_add(container, "system_update_firmware", NULL, firmware_clicked_cb, NULL);
 	settingsrow_add_accent_icon(row, &icon_download);
+
+	lv_obj_t *auto_ota_row = settingsrow_toggle(container, "system_auto_ota", &auto_ota_switch, auto_ota_toggled_cb);
+	settingsrow_add_caption(auto_ota_row, "system_auto_ota_note");
+	sync_auto_ota_switch();
 
 	// Developer mode: shows or hides Developer options in the Settings list.
 	settingsrow_toggle(container, "system_developer_mode", &devoptions_switch, devoptions_toggled_cb);

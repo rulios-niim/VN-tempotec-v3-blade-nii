@@ -24,6 +24,9 @@
 #include "src/system/device/power.h"
 #include "src/system/device/backlight.h"
 #include "src/system/device/chargerattached.h"
+#ifndef HOST_BUILD
+#include "src/system/device/axpcharge.h"
+#endif
 #if !defined(HOST_BUILD) || defined(HOST_WEB_EMU)
 #include "src/system/device/led.h"
 #endif
@@ -562,11 +565,22 @@ void chargescreen_run(lv_display_t *disp, const battery_config_t *battery_cfg) {
 	bool cable = true; // a PC has no charger to take away
 #else
 	bool cable = charger_attached();
+	bool full_cutoff = config_get_bool("power", "full_charge_cutoff", false);
+	bool limit_80 = config_get_bool("power", "charge_limit_80", false);
+	bool cutoff_held = false;
+	if (axpcharge_applies() && full_cutoff && !limit_80 && cable && have && percent >= 100) {
+		axpcharge_set_charging_enabled(false);
+		cutoff_held = true;
+	}
+	bool shown_charging = cutoff_held ? false : charging;
 #endif
-	chargescreen_show(have, percent, charging, cable);
+#ifdef HOST_BUILD
+	bool shown_charging = charging;
+#endif
+	chargescreen_show(have, percent, shown_charging, cable);
 #if !defined(HOST_BUILD) || defined(HOST_WEB_EMU)
 	int last_led_state = -1;
-	update_charge_led(have, percent, charging, cable, &last_led_state);
+	update_charge_led(have, percent, shown_charging, cable, &last_led_state);
 #endif
 
 	// The panel may have come up blanked, or lit at a stale level from the
@@ -603,13 +617,35 @@ void chargescreen_run(lv_display_t *disp, const battery_config_t *battery_cfg) {
 				if (!unplugged_since) {
 					unplugged_since = now ? now : 1;
 				}
+#ifndef HOST_BUILD
+				if (cutoff_held) {
+					axpcharge_set_charging_enabled(true);
+					cutoff_held = false;
+				}
+#endif
 			} else {
 				unplugged_since = 0;
+#ifndef HOST_BUILD
+				if (axpcharge_applies() && full_cutoff && !limit_80 && have) {
+					if (!cutoff_held && percent >= 100) {
+						axpcharge_set_charging_enabled(false);
+						cutoff_held = true;
+					} else if (cutoff_held && percent <= 95) {
+						axpcharge_set_charging_enabled(true);
+						cutoff_held = false;
+					}
+				}
+#endif
 			}
 
-			chargescreen_show(have, percent, charging, cable);
+#ifndef HOST_BUILD
+			shown_charging = cutoff_held ? false : charging;
+#else
+			shown_charging = charging;
+#endif
+			chargescreen_show(have, percent, shown_charging, cable);
 #if !defined(HOST_BUILD) || defined(HOST_WEB_EMU)
-			update_charge_led(have, percent, charging, cable, &last_led_state);
+			update_charge_led(have, percent, shown_charging, cable, &last_led_state);
 #endif
 
 			if (screen_lit) {
@@ -704,6 +740,10 @@ void chargescreen_run(lv_display_t *disp, const battery_config_t *battery_cfg) {
 			printf("chargescreen: the charger is gone and the screen is dark -- switching off\n");
 			fflush(stdout);
 #ifndef HOST_BUILD
+			if (cutoff_held) {
+				axpcharge_set_charging_enabled(true);
+				cutoff_held = false;
+			}
 			led_shutdown();
 			sync();
 			reboot(RB_POWER_OFF);
@@ -733,6 +773,10 @@ void chargescreen_run(lv_display_t *disp, const battery_config_t *battery_cfg) {
 	}
 
 #ifndef HOST_BUILD
+	if (cutoff_held && !cable) {
+		axpcharge_set_charging_enabled(true);
+		cutoff_held = false;
+	}
 	close(key_fd);
 #elif !defined(HOST_WEB_EMU)
 	SDL_DelEventWatch(host_key_watch, NULL);

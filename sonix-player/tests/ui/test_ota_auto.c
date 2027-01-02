@@ -119,6 +119,7 @@ void led_notify_update_ready(void) { notice_blinks++; }
 static int fwupdate_download_starts;
 void fwupdate_start_download(void) { fwupdate_download_starts++; }
 void fwupdate_show(void) {}
+void fwupdate_show_release(void) {}
 static bool dot_visible;
 void topbar_set_update_available(bool on) { dot_visible = on; }
 static void (*dot_tap)(void);

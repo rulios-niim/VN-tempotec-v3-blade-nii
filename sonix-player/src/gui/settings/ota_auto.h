@@ -2,6 +2,7 @@
 #define OTA_AUTO_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 // The on-device update notice: "a new version of Sonix Player is available".
 //
@@ -44,5 +45,10 @@ void ota_auto_release_taken(void);
 // Whether the notice switch is on.
 bool ota_auto_enabled(void);
 void ota_auto_set_enabled(bool on);
+
+// Pending update banner state for Control Centre & Home Screen.
+bool ota_auto_has_pending(char *tag_out, size_t tag_sz, char *name_out, size_t name_sz);
+void ota_auto_dismiss_pending(void);
+void ota_auto_open_pending(void);
 
 #endif /* OTA_AUTO_H */

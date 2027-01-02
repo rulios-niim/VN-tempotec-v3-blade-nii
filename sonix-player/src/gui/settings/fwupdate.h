@@ -21,4 +21,8 @@ void fwupdate_show(void);
 // already stored in ota_release() (from a finished OTA_OK check).
 void fwupdate_start_download(void);
 
+// Opens the firmware update page showing the already-found release notes (or
+// starts a fresh check if none is loaded).
+void fwupdate_show_release(void);
+
 #endif /* FWUPDATE_H */

@@ -10,6 +10,7 @@
 #include "src/gui/fonts/fonts.h"
 #include "src/gui/nowplaying/player.h"
 #include "src/gui/settings/glassbgpage.h"
+#include "src/gui/settings/ota_auto.h"
 #include "src/gui/settings/screensaver.h"
 #include "src/gui/shell/gestures.h"
 #include "src/gui/shell/glassbg.h"
@@ -129,6 +130,10 @@ static bool hs_media_screen_on;
 static lv_obj_t *hs_bg_img;
 static lv_obj_t *hs_scrim;
 static lv_obj_t *hs_top_strip;
+static lv_obj_t *hs_ota_pill;
+static lv_obj_t *hs_ota_lbl;
+static lv_obj_t *hs_ota_skip_btn;
+static int hs_ota_tick_div;
 static lv_obj_t *hs_clock_a_box;
 static lv_obj_t *hs_clock_a_time_shadow;
 static lv_obj_t *hs_clock_a_time;
@@ -958,6 +963,35 @@ static void hs_sync_display_mode(bool active, bool screen_on) {
 	}
 }
 
+static void hs_update_ota_banner(void) {
+	if (!hs_ota_pill) {
+		return;
+	}
+	char tag[32] = "";
+	if (!hs_media_active && ota_auto_has_pending(tag, sizeof(tag), NULL, 0)) {
+		char msg[80];
+		snprintf(msg, sizeof(msg), "%s %s", tr("ota_banner_new"), tag);
+		if (hs_ota_lbl) {
+			scrolltext_set(hs_ota_lbl, msg);
+		}
+		lv_obj_set_style_border_color(hs_ota_pill, theme()->accent, 0);
+		lv_obj_set_hidden(hs_ota_pill, false);
+	} else {
+		lv_obj_set_hidden(hs_ota_pill, true);
+	}
+}
+
+static void hs_ota_open_cb(lv_event_t *e) {
+	(void)e;
+	ota_auto_open_pending();
+}
+
+static void hs_ota_skip_cb(lv_event_t *e) {
+	(void)e;
+	ota_auto_dismiss_pending();
+	hs_update_ota_banner();
+}
+
 static void hs_timer_cb(lv_timer_t *t) {
 	(void)t;
 	bool visible = hs_lock_is_visible() || (lv_screen_active() == homescreen_screen && !player_sheet_is_open());
@@ -969,6 +1003,10 @@ static void hs_timer_cb(lv_timer_t *t) {
 		hs_update_clock(false);
 		hs_update_now_playing();
 	}
+	if (++hs_ota_tick_div >= 5) {
+		hs_ota_tick_div = 0;
+		hs_update_ota_banner();
+	}
 }
 
 static void hs_slide_cleanup(void);
@@ -978,6 +1016,7 @@ static void hs_slide_exec_y(void *var, int32_t v);
 static void hs_screen_loaded_cb(lv_event_t *e) {
 	(void)e;
 	hs_reset_double_tap();
+	hs_update_ota_banner();
 	if (hs_content) {
 		lv_anim_delete(hs_content, hs_slide_exec_x);
 		lv_anim_delete(hs_content, hs_slide_exec_y);
@@ -1972,6 +2011,48 @@ static void build_home_screen(gui_config_t *cfg) {
 	lv_obj_set_style_bg_color(hs_top_strip, lv_color_black(), 0);
 	lv_obj_set_style_bg_opa(hs_top_strip, LV_OPA_30, 0);
 	lv_obj_set_clickable(hs_top_strip, false);
+
+	hs_ota_pill = lv_obj_create(hs_content);
+	lv_obj_remove_style_all(hs_ota_pill);
+	lv_obj_set_size(hs_ota_pill, cfg->screen_width - 28, 34);
+	lv_obj_align(hs_ota_pill, LV_ALIGN_TOP_MID, 0, cfg->top_bar_height + 8);
+	lv_obj_set_style_bg_color(hs_ota_pill, lv_color_make(16, 22, 34), 0);
+	lv_obj_set_style_bg_opa(hs_ota_pill, LV_OPA_80, 0);
+	lv_obj_set_style_border_color(hs_ota_pill, theme()->accent, 0);
+	lv_obj_set_style_border_opa(hs_ota_pill, LV_OPA_COVER, 0);
+	lv_obj_set_style_border_width(hs_ota_pill, 1, 0);
+	lv_obj_set_style_radius(hs_ota_pill, LV_RADIUS_CIRCLE, 0);
+	lv_obj_set_style_pad_hor(hs_ota_pill, 12, 0);
+	lv_obj_set_style_pad_gap(hs_ota_pill, 8, 0);
+	lv_obj_set_flex_flow(hs_ota_pill, LV_FLEX_FLOW_ROW);
+	lv_obj_set_flex_align(hs_ota_pill, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_set_clickable(hs_ota_pill, true);
+	lv_obj_set_event_bubble(hs_ota_pill, false);
+	lv_obj_add_event_cb(hs_ota_pill, hs_ota_open_cb, LV_EVENT_CLICKED, NULL);
+	lv_obj_set_hidden(hs_ota_pill, true);
+
+	hs_ota_lbl = lv_label_create(hs_ota_pill);
+	lv_obj_set_flex_grow(hs_ota_lbl, 1);
+	lv_obj_set_height(hs_ota_lbl, lv_font_get_line_height(&font_ui_14));
+	lv_obj_set_style_text_font(hs_ota_lbl, &font_ui_14, 0);
+	lv_obj_set_style_text_color(hs_ota_lbl, lv_color_white(), 0);
+	lv_obj_set_clickable(hs_ota_lbl, false);
+	scrolltext_apply(hs_ota_lbl);
+
+	hs_ota_skip_btn = lv_btn_create(hs_ota_pill);
+	lv_obj_remove_style_all(hs_ota_skip_btn);
+	lv_obj_set_size(hs_ota_skip_btn, 22, 22);
+	lv_obj_set_style_bg_color(hs_ota_skip_btn, lv_color_white(), 0);
+	lv_obj_set_style_bg_opa(hs_ota_skip_btn, LV_OPA_20, 0);
+	lv_obj_set_style_radius(hs_ota_skip_btn, LV_RADIUS_CIRCLE, 0);
+	lv_obj_set_clickable(hs_ota_skip_btn, true);
+	lv_obj_set_event_bubble(hs_ota_skip_btn, false);
+	lv_obj_add_event_cb(hs_ota_skip_btn, hs_ota_skip_cb, LV_EVENT_CLICKED, NULL);
+	lv_obj_t *skip_lbl = lv_label_create(hs_ota_skip_btn);
+	lv_obj_set_style_text_font(skip_lbl, &font_ui_14, 0);
+	lv_obj_set_style_text_color(skip_lbl, lv_color_white(), 0);
+	lv_label_set_text(skip_lbl, "×");
+	lv_obj_center(skip_lbl);
 
 	// --- Clock Style A (Modern horizontal inside glass card) ---
 	hs_clock_a_box = lv_obj_create(hs_content);

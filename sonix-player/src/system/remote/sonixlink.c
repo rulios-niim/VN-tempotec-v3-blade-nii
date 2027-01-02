@@ -35,10 +35,12 @@
 #include "src/system/audio/usbdac.h"
 #include "src/system/core/lang.h"
 #include "src/system/core/logging.h"
+#include "src/system/device/axpcharge.h"
 #include "src/system/device/led.h"
 #include "src/system/device/opmode.h"
 #include "src/system/device/ota.h"
 #include "src/system/device/screenshot.h"
+#include "src/system/input/keymap.h"
 #include "src/system/core/region.h"
 #include "src/system/library/albumart.h"
 #include "src/system/image/art_shrink.h"
@@ -337,6 +339,8 @@ void sonixlink_adopt_link(int fd) {
 // Provided by src/system/device/power.c without pulling lvgl.h into src/system/.
 extern int power_get_temp_c(void);
 extern bool power_thermal_throttled(void);
+extern bool power_charge_limit_supported(void);
+extern bool power_charging_held(void);
 
 bool sonixlink_is_connected(void) {
 	pthread_mutex_lock(&lock);
@@ -2700,7 +2704,7 @@ static void export_web_ui_to_sd_ex(const char *root, bool force, bool *wrote_ind
 	if (snprintf(dir, sizeof(dir), "%s/SonixLink", root) >= (int)sizeof(dir)) return;
 	mkdir(dir, 0755);
 	bool refresh = force;
-	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v21", dir) < (int)sizeof(marker)) {
+	if (snprintf(marker, sizeof(marker), "%s/.sonixlink_web_v23", dir) < (int)sizeof(marker)) {
 		if (access(marker, F_OK) != 0) refresh = true;
 	}
 	bool have_index = false;
@@ -3639,7 +3643,22 @@ static void route_settings_get(client_t *c) {
 	buf_fmt(&b, "\"led_enabled\":%s,", config_get_bool("power", "led_on", true) ? "true" : "false");
 	buf_fmt(&b, "\"led_stealth\":%s,", config_get_bool("power", "led_stealth", false) ? "true" : "false");
 	buf_fmt(&b, "\"led_idle_off\":%s,", config_get_bool("power", "led_off_standby", true) ? "true" : "false");
-	buf_fmt(&b, "\"led_brightness\":%d,", (int)config_get_int("power", "led_brightness", 3));
+	buf_fmt(&b, "\"led_brightness\":%d,", (int)config_get_int("power", "led_brightness", 5));
+	buf_fmt(&b, "\"led_transition_ms\":%d,", (int)config_get_int("power", "led_transition_ms", 400));
+	buf_fmt(&b, "\"led_visualizer\":%s,", config_get_bool("power", "led_visualizer", false) ? "true" : "false");
+	buf_fmt(&b, "\"led_visualizer_style\":%d,", (int)config_get_int("power", "led_visualizer_style", 1));
+	buf_fmt(&b, "\"led_effects_available\":%s,", led_effects_available() ? "true" : "false");
+	buf_fmt(&b, "\"charge_limit_80\":%s,", config_get_bool("power", "charge_limit_80", false) ? "true" : "false");
+	buf_fmt(&b, "\"full_charge_cutoff\":%s,", config_get_bool("power", "full_charge_cutoff", false) ? "true" : "false");
+	buf_fmt(&b, "\"charge_500ma\":%s,", config_get_bool("power", "charge_500ma", false) ? "true" : "false");
+	buf_fmt(&b, "\"charge_limit_supported\":%s,", (axpcharge_applies() || power_charge_limit_supported()) ? "true" : "false");
+	buf_fmt(&b, "\"charging_held\":%s,", power_charging_held() ? "true" : "false");
+	buf_fmt(&b, "\"standby_mem\":%s,", config_get_bool("power", "standby_mem", true) ? "true" : "false");
+	buf_fmt(&b, "\"lock_keys_screen_off\":%s,", config_get_bool("power", "lock_keys_screen_off", false) ? "true" : "false");
+	buf_fmt(&b, "\"lock_skip_screen_off\":%s,", config_get_bool("power", "lock_skip_screen_off", false) ? "true" : "false");
+	buf_fmt(&b, "\"hold_power_menu\":%s,", config_get_bool("power", "hold_power_menu", true) ? "true" : "false");
+	buf_fmt(&b, "\"yt_keepalive\":%s,", ytmusic_keepalive_get_enabled() ? "true" : "false");
+	buf_fmt(&b, "\"auto_ota\":%s,", config_get_bool("system", "auto_update_notices", true) ? "true" : "false");
 	buf_fmt(&b, "\"screenshot_enabled\":%s,", screenshot_enabled() ? "true" : "false");
 	buf_fmt(&b, "\"log_to_sd\":%s,", logging_to_sd() ? "true" : "false");
 	buf_fmt(&b, "\"log_auto_daily\":%s,", logging_auto_daily() ? "true" : "false");
@@ -3734,10 +3753,56 @@ static void route_settings_set(client_t *c, const char *query) {
 	}
 	if (param_int(c, query, "led_brightness", &iv)) {
 		if (iv < 1) iv = 1;
-		if (iv > 5) iv = 5;
+		if (iv > 10) iv = 10;
 		led_set_brightness(iv);
 		config_set_int("power", "led_brightness", iv);
 		cfg_dirty = true;
+	}
+	if (param_int(c, query, "led_transition_ms", &iv)) {
+		if (iv < 20) iv = 20;
+		if (iv > 2000) iv = 2000;
+		led_set_transition_ms(iv);
+		config_set_int("power", "led_transition_ms", iv);
+		cfg_dirty = true;
+	}
+	if (param_bool(c, query, "led_visualizer", &bv)) {
+		led_set_visualizer(bv);
+		config_set_bool("power", "led_visualizer", bv);
+		cfg_dirty = true;
+	}
+	if (param_int(c, query, "led_visualizer_style", &iv)) {
+		if (iv >= 1 && iv <= 3) {
+			led_set_visualizer_style((led_visualizer_style_t)iv);
+			config_set_int("power", "led_visualizer_style", iv);
+			cfg_dirty = true;
+		}
+	}
+	if (param_bool(c, query, "charge_limit_80", &bv)) {
+		enqueue_setting("charge_limit_80", bv ? 1 : 0);
+	}
+	if (param_bool(c, query, "full_charge_cutoff", &bv)) {
+		enqueue_setting("full_charge_cutoff", bv ? 1 : 0);
+	}
+	if (param_bool(c, query, "charge_500ma", &bv)) {
+		enqueue_setting("charge_500ma", bv ? 1 : 0);
+	}
+	if (param_bool(c, query, "standby_mem", &bv)) {
+		enqueue_setting("standby_mem", bv ? 1 : 0);
+	}
+	if (param_bool(c, query, "lock_keys_screen_off", &bv)) {
+		enqueue_setting("lock_keys_screen_off", bv ? 1 : 0);
+	}
+	if (param_bool(c, query, "lock_skip_screen_off", &bv)) {
+		enqueue_setting("lock_skip_screen_off", bv ? 1 : 0);
+	}
+	if (param_bool(c, query, "hold_power_menu", &bv)) {
+		enqueue_setting("hold_power_menu", bv ? 1 : 0);
+	}
+	if (param_bool(c, query, "yt_keepalive", &bv)) {
+		ytmusic_keepalive_set_enabled(bv);
+	}
+	if (param_bool(c, query, "auto_ota", &bv)) {
+		enqueue_setting("auto_ota", bv ? 1 : 0);
 	}
 	if (param_bool(c, query, "screenshot_enabled", &bv)) {
 		screenshot_set_enabled(bv);
@@ -4659,7 +4724,16 @@ static void yt_append_status_fields(buf_t *b) {
 	const char *relay = config_get("ytmusic", "relay_base", "");
 	const char *rtok = config_get("ytmusic", "relay_token", "");
 	const char *api_key = config_get("ytmusic", "api_key", "");
+	char oauth_cid[YTMUSIC_OAUTH_CLIENT_MAX] = "";
+	ytmusic_oauth_get_client_id(oauth_cid, sizeof(oauth_cid));
+	const char *auth_mode = ytmusic_session_cookie_attached()
+								? (ytmusic_auth_is_oauth() ? "oauth" : "cookie")
+								: "none";
 	buf_fmt(b, "\"signed_in\":%s,", ytmusic_session_cookie_attached() ? "true" : "false");
+	buf_json_field(b, "auth_mode", auth_mode, true);
+	buf_fmt(b, "\"oauth_configured\":%s,", ytmusic_oauth_configured() ? "true" : "false");
+	buf_json_field(b, "oauth_client_id", oauth_cid, true);
+	buf_fmt(b, "\"keepalive\":%s,", ytmusic_keepalive_get_enabled() ? "true" : "false");
 	buf_json_field(b, "source", source[0] ? source : "auto", true);
 	buf_json_field(b, "relay_base", relay ? relay : "", true);
 	buf_fmt(b, "\"has_relay_token\":%s,", (rtok && rtok[0]) ? "true" : "false");
@@ -4707,6 +4781,158 @@ static void route_ytmusic_logout(client_t *c) {
 	memset(&b, 0, sizeof(b));
 	buf_str(&b, "{\"ok\":true,\"signed_in\":false}");
 	reply_json(c, &b);
+}
+
+static pthread_mutex_t g_yt_oauth_lock = PTHREAD_MUTEX_INITIALIZER;
+static ytmusic_oauth_login_t g_yt_oauth_login;
+
+static void route_ytmusic_oauth_config(client_t *c, const char *query) {
+	char cid[YTMUSIC_OAUTH_CLIENT_MAX] = "";
+	char csec[YTMUSIC_OAUTH_CLIENT_MAX] = "";
+	if (query && query[0]) {
+		query_value(query, "client_id", cid, sizeof(cid));
+		query_value(query, "client_secret", csec, sizeof(csec));
+	}
+	if (c->body.data && c->body.len > 0) {
+		char *copy = malloc(c->body.len + 1);
+		if (copy) {
+			memcpy(copy, c->body.data, c->body.len);
+			copy[c->body.len] = '\0';
+			if (strpbrk(copy, "\r\n")) {
+				char *at = copy;
+				while (*at) {
+					char *eol = strpbrk(at, "\r\n");
+					if (eol) *eol = '\0';
+					if (strncmp(at, "client_id=", 10) == 0 && !cid[0]) snprintf(cid, sizeof(cid), "%s", at + 10);
+					else if (strncmp(at, "client_secret=", 14) == 0 && !csec[0]) snprintf(csec, sizeof(csec), "%s", at + 14);
+					if (!eol) break;
+					at = eol + 1;
+				}
+			} else {
+				if (!cid[0]) query_value(copy, "client_id", cid, sizeof(cid));
+				if (!csec[0]) query_value(copy, "client_secret", csec, sizeof(csec));
+			}
+			memset(copy, 0, c->body.len);
+			free(copy);
+		}
+		memset(c->body.data, 0, c->body.len);
+		c->body.len = 0;
+	}
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	if (!ytmusic_oauth_set_client(cid, csec)) {
+		memset(csec, 0, sizeof(csec));
+		buf_str(&b, "{\"ok\":false,\"error\":\"ytmusic_oauth_no_client\"}");
+		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	memset(csec, 0, sizeof(csec));
+	buf_str(&b, "{\"ok\":true,\"oauth_configured\":true}");
+	reply_json(c, &b);
+}
+
+static void route_ytmusic_oauth_start(client_t *c) {
+	ytmusic_oauth_login_t login;
+	char err[96] = "";
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	if (!ytmusic_oauth_start(&login, err, sizeof(err))) {
+		buf_str(&b, "{\"ok\":false,");
+		buf_json_field(&b, "error", err[0] ? err : "ytmusic_request_refused", false);
+		buf_str(&b, "}");
+		reply_json_status(c, "400 Bad Request", &b);
+		return;
+	}
+	pthread_mutex_lock(&g_yt_oauth_lock);
+	g_yt_oauth_login = login;
+	pthread_mutex_unlock(&g_yt_oauth_lock);
+	buf_str(&b, "{\"ok\":true,");
+	buf_json_field(&b, "user_code", login.user_code, true);
+	buf_json_field(&b, "verification_url", login.verification_url, true);
+	buf_fmt(&b, "\"expires_in\":%d,\"interval\":%d}", login.expires_in, login.interval);
+	reply_json(c, &b);
+}
+
+static void route_ytmusic_oauth_poll(client_t *c) {
+	ytmusic_oauth_login_t login;
+	pthread_mutex_lock(&g_yt_oauth_lock);
+	login = g_yt_oauth_login;
+	pthread_mutex_unlock(&g_yt_oauth_lock);
+	char err[96] = "";
+	ytmusic_oauth_poll_t st = ytmusic_oauth_poll(&login, err, sizeof(err));
+	const char *status_str = "pending";
+	if (st == YTMUSIC_OAUTH_OK) {
+		status_str = "ok";
+		pthread_mutex_lock(&g_yt_oauth_lock);
+		memset(&g_yt_oauth_login, 0, sizeof(g_yt_oauth_login));
+		pthread_mutex_unlock(&g_yt_oauth_lock);
+	} else if (st == YTMUSIC_OAUTH_SLOW_DOWN) status_str = "slow_down";
+	else if (st == YTMUSIC_OAUTH_EXPIRED) status_str = "expired";
+	else if (st == YTMUSIC_OAUTH_DENIED) status_str = "denied";
+	else if (st == YTMUSIC_OAUTH_ERROR) status_str = "error";
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	buf_str(&b, "{\"ok\":true,");
+	buf_json_field(&b, "status", status_str, true);
+	buf_json_field(&b, "error", err, false);
+	buf_str(&b, "}");
+	reply_json(c, &b);
+}
+
+static void route_keymap_get(client_t *c) {
+	buf_t b;
+	memset(&b, 0, sizeof(b));
+	buf_fmt(&b,
+			"{\"prev\":%d,\"play\":%d,\"next\":%d,\"vol_up\":%d,\"vol_down\":%d,"
+			"\"double_btn\":%d,\"double_action\":%d}",
+			(int)keymap_get(KEYMAP_BTN_PREV),
+			(int)keymap_get(KEYMAP_BTN_PLAY),
+			(int)keymap_get(KEYMAP_BTN_NEXT),
+			(int)keymap_get(KEYMAP_BTN_VOL_UP),
+			(int)keymap_get(KEYMAP_BTN_VOL_DOWN),
+			(int)keymap_double_button(),
+			(int)keymap_double_action());
+	reply_json(c, &b);
+}
+
+static void route_keymap_set(client_t *c, const char *query) {
+	bool do_reset = false;
+	if (param_bool(c, query, "reset", &do_reset) && do_reset) {
+		keymap_set(KEYMAP_BTN_PREV, KEYMAP_ACTION_PREV);
+		keymap_set(KEYMAP_BTN_PLAY, KEYMAP_ACTION_PLAY_PAUSE);
+		keymap_set(KEYMAP_BTN_NEXT, KEYMAP_ACTION_NEXT);
+		keymap_set(KEYMAP_BTN_VOL_UP, KEYMAP_ACTION_VOLUME_UP);
+		keymap_set(KEYMAP_BTN_VOL_DOWN, KEYMAP_ACTION_VOLUME_DOWN);
+		keymap_set_double(KEYMAP_BTN_PLAY, KEYMAP_ACTION_BACK);
+		route_keymap_get(c);
+		return;
+	}
+	int iv = 0;
+	if (param_int(c, query, "prev", &iv) && iv >= 0 && iv < KEYMAP_ACTION_COUNT)
+		keymap_set(KEYMAP_BTN_PREV, (keymap_action_t)iv);
+	if (param_int(c, query, "play", &iv) && iv >= 0 && iv < KEYMAP_ACTION_COUNT)
+		keymap_set(KEYMAP_BTN_PLAY, (keymap_action_t)iv);
+	if (param_int(c, query, "next", &iv) && iv >= 0 && iv < KEYMAP_ACTION_COUNT)
+		keymap_set(KEYMAP_BTN_NEXT, (keymap_action_t)iv);
+	if (param_int(c, query, "vol_up", &iv) && iv >= 0 && iv < KEYMAP_ACTION_COUNT)
+		keymap_set(KEYMAP_BTN_VOL_UP, (keymap_action_t)iv);
+	if (param_int(c, query, "vol_down", &iv) && iv >= 0 && iv < KEYMAP_ACTION_COUNT)
+		keymap_set(KEYMAP_BTN_VOL_DOWN, (keymap_action_t)iv);
+	int db = (int)keymap_double_button();
+	int da = (int)keymap_double_action();
+	bool ch_d = false;
+	if (param_int(c, query, "double_btn", &iv) && iv >= 0 && iv <= KEYMAP_BTN_COUNT) {
+		db = iv;
+		ch_d = true;
+	}
+	if (param_int(c, query, "double_action", &iv) && iv >= 0 && iv < KEYMAP_ACTION_COUNT) {
+		da = iv;
+		ch_d = true;
+	}
+	if (ch_d) {
+		keymap_set_double((keymap_button_t)db, (keymap_action_t)da);
+	}
+	route_keymap_get(c);
 }
 
 static bool stockkeys_reload_queued;
@@ -4872,6 +5098,8 @@ static void route_ytmusic_config(client_t *c, const char *query) {
 					has_key = true;
 				} else if (strcmp(at, "clear_api_key=1") == 0) {
 					clear_key = true;
+				} else if (strncmp(at, "keepalive=", 10) == 0) {
+					ytmusic_keepalive_set_enabled(at[10] == '1' || strcasecmp(at + 10, "true") == 0);
 				}
 				if (!eol) break;
 				at = eol + 1;
@@ -5197,6 +5425,26 @@ static void serve_request(client_t *c) {
 		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;
 		route_ytmusic_verify(c);
+	} else if (strcmp(target, "/api/ytmusic/oauth/config") == 0) {
+		if (!require_niihub(c, false)) return;
+		if (!require_auth(c, query)) return;
+		route_ytmusic_oauth_config(c, query);
+	} else if (strcmp(target, "/api/ytmusic/oauth/start") == 0) {
+		if (!require_niihub(c, false)) return;
+		if (!require_auth(c, query)) return;
+		route_ytmusic_oauth_start(c);
+	} else if (strcmp(target, "/api/ytmusic/oauth/poll") == 0) {
+		if (!require_niihub(c, false)) return;
+		if (!require_auth(c, query)) return;
+		route_ytmusic_oauth_poll(c);
+	} else if (strcmp(target, "/api/keymap") == 0) {
+		if (!require_niihub(c, false)) return;
+		if (!require_auth(c, query)) return;
+		if (strncmp(line, "POST ", 5) == 0 || (c->body.data && c->body.len > 0) || (query && query[0])) {
+			route_keymap_set(c, query);
+		} else {
+			route_keymap_get(c);
+		}
 	} else if (strcmp(target, "/api/stockkeys/status") == 0) {
 		if (!require_niihub(c, false)) return;
 		if (!require_auth(c, query)) return;

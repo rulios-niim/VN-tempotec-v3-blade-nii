@@ -29,6 +29,7 @@
 #include "src/system/device/opmode.h"
 #include "src/gui/library/playlistpage.h"
 #include "src/gui/settings/musicsettings.h"
+#include "src/gui/settings/ota_auto.h"
 #include "src/gui/settings/screensaver.h"
 #include "src/gui/shell/toast.h"
 #include "src/gui/shell/topbar.h"
@@ -48,6 +49,7 @@
 #include "src/system/bluetooth/bluetooth.h"
 #include "src/system/core/config.h"
 #include "src/system/core/logging.h"
+#include "src/system/device/axpcharge.h"
 #include "src/system/device/led.h"
 #include "src/system/device/power.h"
 #include "src/system/device/screenshot.h"
@@ -831,6 +833,43 @@ static void apply_command(const sonixlink_command_t *cmd) {
 			}
 		} else if (strcmp(key, "homescreen_reload") == 0) {
 			homescreen_reload_settings();
+		} else if (strcmp(key, "charge_limit_80") == 0) {
+			bool on = (val != 0);
+			config_set_bool("power", "charge_limit_80", on);
+			if (axpcharge_applies()) {
+				power_set_charge_limit(on ? 80 : 100);
+				axpcharge_set(on, config_get_bool("power", "charge_500ma", false));
+			} else {
+				power_set_charge_limit(on ? 80 : 100);
+			}
+		} else if (strcmp(key, "full_charge_cutoff") == 0) {
+			bool on = (val != 0);
+			config_set_bool("power", "full_charge_cutoff", on);
+			power_set_full_charge_cutoff(on);
+		} else if (strcmp(key, "charge_500ma") == 0) {
+			bool on = (val != 0);
+			config_set_bool("power", "charge_500ma", on);
+			if (axpcharge_applies()) {
+				axpcharge_set(config_get_bool("power", "charge_limit_80", false), on);
+			}
+		} else if (strcmp(key, "standby_mem") == 0) {
+			bool on = (val != 0);
+			config_set_bool("power", "standby_mem", on);
+			power_set_standby_enabled(on);
+		} else if (strcmp(key, "lock_keys_screen_off") == 0) {
+			bool on = (val != 0);
+			config_set_bool("power", "lock_keys_screen_off", on);
+			input_set_key_lock(on);
+		} else if (strcmp(key, "lock_skip_screen_off") == 0) {
+			bool on = (val != 0);
+			config_set_bool("power", "lock_skip_screen_off", on);
+			input_set_skip_lock(on);
+		} else if (strcmp(key, "hold_power_menu") == 0) {
+			bool on = (val != 0);
+			config_set_bool("power", "hold_power_menu", on);
+			input_set_power_hold_menu(on);
+		} else if (strcmp(key, "auto_ota") == 0) {
+			ota_auto_set_enabled(val != 0);
 		}
 		config_save();
 		break;

@@ -104,6 +104,37 @@ void ytmusic_session_cookie(char *out, size_t size);
 bool ytmusic_session_cookie_attached(void);
 bool ytmusic_logout(void);
 
+#define YTMUSIC_OAUTH_CODE_MAX 32
+#define YTMUSIC_OAUTH_URL_MAX 256
+#define YTMUSIC_OAUTH_CLIENT_MAX 160
+
+typedef struct {
+	char device_code[256];
+	char user_code[YTMUSIC_OAUTH_CODE_MAX];
+	char verification_url[YTMUSIC_OAUTH_URL_MAX];
+	int expires_in;
+	int interval;
+} ytmusic_oauth_login_t;
+
+typedef enum {
+	YTMUSIC_OAUTH_PENDING = 0,
+	YTMUSIC_OAUTH_OK,
+	YTMUSIC_OAUTH_SLOW_DOWN,
+	YTMUSIC_OAUTH_EXPIRED,
+	YTMUSIC_OAUTH_DENIED,
+	YTMUSIC_OAUTH_ERROR,
+} ytmusic_oauth_poll_t;
+
+bool ytmusic_oauth_configured(void);
+bool ytmusic_oauth_attached(void);
+bool ytmusic_auth_is_oauth(void);
+void ytmusic_oauth_get_client_id(char *out, size_t size);
+bool ytmusic_oauth_set_client(const char *client_id, const char *client_secret);
+bool ytmusic_oauth_import_client_file(const char *card_root);
+bool ytmusic_oauth_start(ytmusic_oauth_login_t *out, char *error, size_t error_size);
+ytmusic_oauth_poll_t ytmusic_oauth_poll(const ytmusic_oauth_login_t *login, char *error, size_t error_size);
+bool ytmusic_oauth_import_json(const char *json, size_t len, char *error, size_t error_size);
+
 typedef struct {
 	bool cookie_attached;
 	bool has_sapisid;

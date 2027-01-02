@@ -567,17 +567,70 @@
             <div class="yt-msg hidden" id="wp-msg"></div>
           </div>
 
+          <div class="card" id="power-card">
+            <div class="card-head">
+              <h3 data-i18n="pwr_title">Pin &amp; Bảo vệ sạc</h3>
+              <span class="status-pill pill-muted" id="set-charge-badge">--</span>
+            </div>
+            <div class="toggle-list">
+              <label class="toggle-row">
+                <span class="toggle-label-col"><span data-i18n="pwr_full_cutoff">Tự ngắt sạc khi đầy 100%</span><small class="hint-inline" data-i18n="pwr_full_cutoff_note">Tạm dừng sạc ở 100%; chỉ sạc lại khi rút cắm lại cáp hoặc tụt về ≤ 95%.</small></span>
+                <input type="checkbox" class="sw" id="set-full-cutoff">
+              </label>
+              <label class="toggle-row"><span data-i18n="pwr_limit_80">Giới hạn sạc 80% (tăng tuổi thọ pin)</span><input type="checkbox" class="sw" id="set-charge-80"></label>
+              <label class="toggle-row"><span data-i18n="pwr_500ma">Giới hạn dòng sạc USB 500 mA</span><input type="checkbox" class="sw" id="set-charge-500ma"></label>
+              <label class="toggle-row"><span data-i18n="pwr_standby">Ngủ sâu (Suspend-to-RAM)</span><input type="checkbox" class="sw" id="set-standby-mem"></label>
+              <label class="toggle-row"><span data-i18n="pwr_lock_keys">Khóa phím cứng khi tắt màn hình</span><input type="checkbox" class="sw" id="set-lock-keys"></label>
+              <label class="toggle-row"><span data-i18n="pwr_lock_skip">Khóa phím chuyển bài khi tắt màn hình</span><input type="checkbox" class="sw" id="set-lock-skip"></label>
+              <label class="toggle-row"><span data-i18n="pwr_hold_menu">Giữ nút nguồn mở menu (thay vì tắt ngay)</span><input type="checkbox" class="sw" id="set-hold-menu"></label>
+            </div>
+          </div>
+
           <div class="card">
-            <h3 data-i18n="led_title">Đèn LED trạng thái (V3 Blaze)</h3>
+            <div class="card-head">
+              <h3 data-i18n="led_title">Đèn LED &amp; Smart Visualizer</h3>
+              <span class="status-pill pill-muted" id="led-fx-badge">RGB</span>
+            </div>
             <div class="toggle-list">
               <label class="toggle-row"><span data-i18n="led_en">Bật đèn LED báo tần số mẫu</span><input type="checkbox" class="sw" id="led-en"></label>
               <label class="toggle-row"><span data-i18n="led_stealth">Chế độ tàng hình (Tắt cả khi sạc)</span><input type="checkbox" class="sw" id="led-stealth"></label>
               <label class="toggle-row"><span data-i18n="led_idle">Tắt LED khi màn hình nghỉ</span><input type="checkbox" class="sw" id="led-idleoff"></label>
+              <label class="toggle-row"><span data-i18n="led_vis">Smart LED Visualizer (theo nhạc)</span><input type="checkbox" class="sw" id="led-vis-en"></label>
             </div>
-            <div class="slider-row" style="margin-top:8px">
+            <div class="field-group" style="margin-top:8px">
+              <label class="field-label" for="led-vis-style" data-i18n="led_vis_style">Kiểu hiệu ứng Smart LED</label>
+              <select class="field" id="led-vis-style">
+                <option value="1" data-i18n="led_st_bass">Bass Pulse</option>
+                <option value="2" data-i18n="led_st_energy">Energy Glow</option>
+                <option value="3" data-i18n="led_st_rainbow">Rainbow Breath</option>
+              </select>
+            </div>
+            <div class="slider-row" style="margin-top:10px">
               <span data-i18n="led_bright">Độ sáng LED</span>
-              <input type="range" id="led-bright" min="1" max="5" step="1">
-              <strong id="led-bright-txt">3/5</strong>
+              <input type="range" id="led-bright" min="1" max="10" step="1" value="5">
+              <strong id="led-bright-txt">5/10</strong>
+            </div>
+            <div class="slider-row" style="margin-top:6px">
+              <span data-i18n="led_trans">Tốc độ chuyển màu</span>
+              <input type="range" id="led-trans-ms" min="20" max="2000" step="20" value="400">
+              <strong id="led-trans-txt">400ms</strong>
+            </div>
+          </div>
+
+          <div class="card card-span-2" id="keymap-card">
+            <div class="card-head">
+              <h3 data-i18n="km_title">Ánh xạ phím cứng (Button Remapper)</h3>
+              <button class="mini-btn" id="btn-km-reset" type="button" data-i18n="btn_reset">Đặt lại</button>
+            </div>
+            <p class="hint" style="margin-top:0" data-i18n="km_desc">Tùy chỉnh trực tiếp chức năng 5 nút vật lý và thao tác nhấn đúp trên TempoTec V3 Blaze.</p>
+            <div class="keymap-grid">
+              <div class="field-group"><label class="field-label" for="km-prev" data-i18n="km_prev">Nút Bài trước (Prev)</label><select class="field" id="km-prev"></select></div>
+              <div class="field-group"><label class="field-label" for="km-play" data-i18n="km_play">Nút Phát / Dừng (Play)</label><select class="field" id="km-play"></select></div>
+              <div class="field-group"><label class="field-label" for="km-next" data-i18n="km_next">Nút Bài tiếp (Next)</label><select class="field" id="km-next"></select></div>
+              <div class="field-group"><label class="field-label" for="km-vol-up" data-i18n="km_vup">Âm lượng + (Vol+)</label><select class="field" id="km-vol-up"></select></div>
+              <div class="field-group"><label class="field-label" for="km-vol-down" data-i18n="km_vdn">Âm lượng − (Vol−)</label><select class="field" id="km-vol-down"></select></div>
+              <div class="field-group"><label class="field-label" for="km-dbl-btn" data-i18n="km_dbl_btn">Phím nhấn đúp</label><select class="field" id="km-dbl-btn"></select></div>
+              <div class="field-group"><label class="field-label" for="km-dbl-act" data-i18n="km_dbl_act">Hành động nhấn đúp</label><select class="field" id="km-dbl-act"></select></div>
             </div>
           </div>
 
@@ -617,35 +670,86 @@
               <h3>YouTube Music</h3>
               <span class="yt-badge" id="yt-badge">...</span>
             </div>
-            <p class="hint" style="margin-top:0" data-i18n="yt_desc">Dùng máy tính cùng mạng Wi-Fi với V3 Blade Nii để nạp cookie đăng nhập YouTube Music nhanh.</p>
+            <p class="hint" style="margin-top:0" data-i18n="yt_desc">Đăng nhập trực tiếp bằng mã Google OAuth (tự động làm mới token) hoặc nạp nhanh cURL / fetch / cookies.txt / oauth.json.</p>
 
-            <div class="yt-row">
-              <label class="yt-file-btn" for="yt-file" data-i18n="yt_pick_file">Chọn file cookies.txt</label>
-              <input type="file" id="yt-file" accept=".txt,text/plain" hidden>
-              <span class="yt-filename" id="yt-filename">Chưa chọn file</span>
+            <label class="toggle-row compact" style="margin-bottom:10px">
+              <span data-i18n="yt_keepalive_lbl">Tự động làm mới phiên ngầm (Keep-Alive khi có Wi-Fi)</span>
+              <input type="checkbox" class="sw" id="yt-keepalive">
+            </label>
+
+            <div class="yt-tabs" role="tablist">
+              <button type="button" class="yt-tab active" data-yt-tab="oauth" data-i18n="yt_tab_oauth">Đăng nhập trực tiếp (OAuth / Mã)</button>
+              <button type="button" class="yt-tab" data-yt-tab="cookie" data-i18n="yt_tab_cookie">Nạp nhanh (cURL / fetch / Cookie)</button>
             </div>
 
-            <label class="yt-label" for="yt-cookie" data-i18n="yt_paste_lbl">Hoặc dán chuỗi Cookie / nội dung Netscape cookies.txt</label>
-            <textarea class="yt-textarea" id="yt-cookie" rows="4" placeholder="SAPISID=...; __Secure-3PAPISID=..."></textarea>
+            <div id="yt-pane-oauth" class="yt-pane">
+              <p class="hint" style="margin-top:6px" data-i18n="yt_oauth_desc">Đăng nhập trực tiếp trên V3 Blade Nii hoặc trình duyệt qua <code>google.com/device</code> — không cần trích xuất cookie thủ công. Chỉ cần nhập Google TV OAuth Client ID/Secret một lần.</p>
+              <div class="yt-actions">
+                <button class="action-btn" id="btn-yt-oauth-start" type="button" data-i18n="yt_oauth_start_btn">Bắt đầu đăng nhập Google</button>
+                <button class="btn-soft hidden" id="btn-yt-oauth-cancel" type="button" data-i18n="btn_cancel">Hủy</button>
+              </div>
+              <div class="oauth-code-box hidden" id="yt-oauth-box">
+                <div class="oauth-code-label" data-i18n="yt_oauth_code_lbl">Nhập mã này tại google.com/device</div>
+                <div class="oauth-code-row">
+                  <code id="yt-oauth-code">----</code>
+                  <button class="mini-btn" id="btn-yt-oauth-copy" type="button" data-i18n="btn_copy">Sao chép</button>
+                </div>
+                <div class="oauth-actions">
+                  <a class="action-btn" id="yt-oauth-link" href="https://www.google.com/device" target="_blank" rel="noopener" data-i18n="yt_oauth_open_btn">Mở google.com/device ↗</a>
+                </div>
+                <div class="oauth-status" id="yt-oauth-status"><span class="pulse-dot"></span><span data-i18n="yt_oauth_waiting">Đang chờ xác nhận trên Google...</span></div>
+              </div>
+              <details class="yt-guide" id="yt-oauth-setup" style="margin-top:10px">
+                <summary data-i18n="yt_oauth_setup_sum">Thiết lập Google TV OAuth Client (1 lần)</summary>
+                <div class="yt-guide-body">
+                  <ol style="margin-top:0">
+                    <li data-i18n="yt_oauth_s1">Mở <code>console.cloud.google.com</code> → bật <strong>YouTube Data API v3</strong>.</li>
+                    <li data-i18n="yt_oauth_s2">Tạo <strong>OAuth Client ID</strong> loại <strong>TVs and Limited Input devices</strong>.</li>
+                    <li data-i18n="yt_oauth_s3">Dán Client ID và Client Secret bên dưới rồi nhấn Lưu (không bao giờ chia sẻ secret công khai).</li>
+                  </ol>
+                  <label class="yt-label" for="yt-oauth-cid">OAuth Client ID</label>
+                  <input class="yt-input" id="yt-oauth-cid" type="text" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com">
+                  <label class="yt-label" for="yt-oauth-csec">OAuth Client Secret</label>
+                  <input class="yt-input" id="yt-oauth-csec" type="password" autocomplete="off" placeholder="GOCSPX-...">
+                  <div class="yt-actions">
+                    <button class="action-btn" id="btn-yt-oauth-save" type="button" data-i18n="btn_save">Lưu</button>
+                  </div>
+                </div>
+              </details>
+            </div>
 
-            <div class="yt-actions">
-              <button class="action-btn" id="btn-yt-save" type="button" data-i18n="yt_save_btn">Lưu &amp; Kích hoạt phiên</button>
+            <div id="yt-pane-cookie" class="yt-pane hidden">
+              <div class="yt-row" style="margin-top:8px">
+                <label class="yt-file-btn" for="yt-file" data-i18n="yt_pick_file">Chọn file cookies.txt / oauth.json</label>
+                <input type="file" id="yt-file" accept=".txt,.json,text/plain,application/json" hidden>
+                <span class="yt-filename" id="yt-filename">Chưa chọn file</span>
+              </div>
+
+              <label class="yt-label" for="yt-cookie" data-i18n="yt_paste_lbl">Dán tự động: Copy as cURL, Copy as fetch, cookies.txt, oauth.json hoặc Cookie:</label>
+              <textarea class="yt-textarea" id="yt-cookie" rows="4" placeholder="curl 'https://music.youtube.com/...' -H 'cookie: SAPISID=...'  OR  {&quot;refresh_token&quot;:&quot;...&quot;}"></textarea>
+
+              <div class="yt-actions">
+                <button class="action-btn" id="btn-yt-save" type="button" data-i18n="yt_save_btn">Lưu &amp; Kích hoạt phiên</button>
+              </div>
+
+              <details class="yt-guide">
+                <summary data-i18n="yt_guide_sum">Hướng dẫn lấy Cookie / cURL nhanh</summary>
+                <div class="yt-guide-body">
+                  <ol>
+                    <li>Mở <strong>Cửa sổ Ẩn danh (Incognito / Private)</strong> và đăng nhập <code>https://music.youtube.com</code>.</li>
+                    <li>Nhấn F12 → tab <strong>Network</strong> → chọn bất kỳ request nào của <code>music.youtube.com</code> → chuột phải → <strong>Copy → Copy as cURL</strong> (hoặc xuất <code>cookies.txt</code>).</li>
+                    <li>Dán nguyên vào ô bên trên — V3 Blade Nii tự động lọc cookie/token!</li>
+                    <li><strong>Đóng ngay cửa sổ ẩn danh — KHÔNG bấm Đăng xuất!</strong></li>
+                  </ol>
+                </div>
+              </details>
+            </div>
+
+            <div class="yt-actions" style="margin-top:10px">
               <button class="btn-soft hidden" id="btn-yt-verify" type="button" data-i18n="yt_verify_btn">Kiểm tra phiên</button>
               <button class="danger-btn hidden" id="btn-yt-logout" type="button" data-i18n="yt_logout_btn">Đăng xuất</button>
             </div>
             <div class="yt-msg hidden" id="yt-msg"></div>
-
-            <details class="yt-guide">
-              <summary data-i18n="yt_guide_sum">Hướng dẫn lấy Cookie trên máy tính</summary>
-              <div class="yt-guide-body">
-                <ol>
-                  <li>Mở <strong>Cửa sổ Ẩn danh (Incognito / Private)</strong> / Open an <strong>Incognito window</strong> (avoids PC tab rotating <code>__Secure-1PSIDTS</code>).</li>
-                  <li>Đăng nhập / Sign in to <code>https://music.youtube.com</code>, then open <code>https://www.youtube.com/robots.txt</code>.</li>
-                  <li>Export <code>cookies.txt</code> for <code>youtube.com</code> using <strong>Get cookies.txt LOCALLY</strong>, then upload/paste above and click Save.</li>
-                  <li><strong>Đóng ngay cửa sổ ẩn danh — KHÔNG bấm Đăng xuất / Close the window without signing out!</strong> (V3 Blade Nii auto-rotates <code>Set-Cookie</code>).</li>
-                </ol>
-              </div>
-            </details>
 
             <details class="yt-guide">
               <summary data-i18n="yt_adv_sum">Tùy chọn nâng cao: Nguồn phát &amp; LAN Relay</summary>
@@ -669,7 +773,12 @@
                   <option value="auto">Auto</option>
                   <option value="direct">Direct (V3 Blade Nii)</option>
                   <option value="relay">LAN Relay</option>
+                  <option value="custom" data-i18n="yt_src_custom">Custom Invidious URL</option>
                 </select>
+                <div id="yt-custom-inst-wrap" class="hidden">
+                  <label class="yt-label" for="yt-custom-inst" data-i18n="yt_custom_inst_lbl">URL máy chủ Invidious tùy chỉnh</label>
+                  <input class="yt-input" id="yt-custom-inst" type="url" placeholder="https://invidious.ritoge.com">
+                </div>
                 <label class="yt-label" for="yt-relay">Relay URL</label>
                 <input class="yt-input" id="yt-relay" type="url" placeholder="http://192.168.1.100:8010">
                 <label class="yt-label" for="yt-relay-token">Relay Token <span id="yt-relay-token-state" class="yt-badge" style="margin-left:6px;font-size:11px;padding:1px 7px;">--</span></label>
@@ -723,6 +832,7 @@
             </div>
             <div class="yt-msg hidden" id="ota-msg"></div>
             <label class="toggle-row compact"><span data-i18n="tog_shot">Cho phép phím tắt chụp màn hình</span><input type="checkbox" class="sw" id="set-shot-en"></label>
+            <label class="toggle-row compact"><span data-i18n="tog_auto_ota">Tự động kiểm tra OTA (2 lần/ngày)</span><input type="checkbox" class="sw" id="set-auto-ota"></label>
             <div class="action-grid danger-row">
               <button class="danger-btn" id="btn-reboot" type="button" data-i18n="btn_reboot">Khởi động lại V3</button>
               <button class="danger-btn" id="btn-poweroff" type="button" data-i18n="btn_poweroff">Tắt nguồn</button>
